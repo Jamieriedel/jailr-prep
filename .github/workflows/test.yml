@@ -1,0 +1,34 @@
+# Baut die App und führt die Browser-Tests bei jedem Push und Pull Request aus.
+name: Build und Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y ffmpeg
+      - run: python3 src/build.py
+      - run: node tests/run.mjs
+      - name: Screenshots bei Fehler
+        if: failure()
+        run: node tests/screens.mjs ci || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screens
+          path: docs/screens/ci

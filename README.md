@@ -57,4 +57,20 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 Live: https://jamieriedel.com/JAILR-Prep/ (Ordner `JAILR-Prep/` im Repo jamieriedel-website). `python3 src/build.py` baut die App aus `src/src.html` nach `dist/index.html` und die Umzugsseite der alten Adresse nach `index.html`: bettet die Schrift ein und setzt den CSP-Hash des Skripts.
 Schrift: Space Grotesk (SIL Open Font License).
 
+### Tests
+
+```
+npm ci && npx playwright install chromium   # einmalig
+npm test                                    # baut und führt alle Browser-Tests aus
+node tests/run.mjs cues                     # nur eine Datei (Filter auf den Dateinamen)
+UPDATE_GOLDEN=1 node tests/run.mjs cues     # Referenzwerte der Cue-Logik bewusst neu schreiben
+node tests/screens.mjs aktuell              # Screenshots Desktop/Mobil nach docs/screens/aktuell
+```
+
+- `tests/gen_xml.py` erzeugt synthetische rekordbox-Collections (macOS/Windows-Pfade, NFD-Umlaute, rekordbox 6/7, 10.000+ Tracks, alle Formate, variable Grids, ohne Grid).
+- `tests/gen_audio.py` erzeugt Tracks mit bekanntem Grid (Kick, Bass, Break, Outro) als WAV/AIFF, weitere Formate per ffmpeg.
+- `tests/fixtures/golden.json` hält die Cue-, Loop-, Grid- und Energie-Ergebnisse fest. Jede Abweichung lässt den Test fehlschlagen.
+- Die GitHub Action `.github/workflows/test.yml` baut und testet bei jedem Push.
+- `docs/screens/basis/` sind die Ausgangs-Screenshots vor den Go-live-Änderungen.
+
 Made by JAILR.

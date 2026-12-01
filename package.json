@@ -1,0 +1,13 @@
+{
+  "name": "jailr-prep",
+  "private": true,
+  "description": "Tests für JAILR Prep (die App selbst hat keine Abhängigkeiten)",
+  "scripts": {
+    "build": "python3 src/build.py",
+    "test": "python3 src/build.py && node tests/run.mjs",
+    "screens": "node tests/screens.mjs aktuell"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

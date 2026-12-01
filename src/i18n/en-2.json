@@ -635,5 +635,14 @@
 "{N} BPM (Double Time)": "{N} BPM (double time)",
 "Apple Lossless (ALAC) nicht lesbar": "Apple Lossless (ALAC) can't be read",
 "Browser können ALAC nicht dekodieren. Den Track in Musik/iTunes oder rekordbox als AIFF oder WAV umwandeln (verlustfrei) und neu einlesen.": "Browsers can't decode ALAC. Convert the track to AIFF or WAV (lossless) in Music/iTunes or rekordbox and load it again.",
-"Fehler: Apple Lossless (ALAC) nicht lesbar": "Error: Apple Lossless (ALAC) can't be read"
+"Fehler: Apple Lossless (ALAC) nicht lesbar": "Error: Apple Lossless (ALAC) can't be read",
+"Geändert wird nur diese eine Markierung in den Analyse-Dateien. Jede Datei wird vorher gesichert (Ordner {Q} auf dem Stick), geschrieben und zurückgelesen. Eigene Active Loops bleiben. Rückgängig: Einstellungen → Sicherungen.": "Only this one flag in the analysis files is changed. Every file is backed up first (folder {Q} on the stick), written and read back. Your own active loops stay. Undo: Settings → Backups.",
+"{N} Loops sind jetzt Active Loops. Stick vor dem Abziehen auswerfen.": "{N} loops are now active loops. Eject the stick before unplugging.",
+"{N} Loops sind wieder normale Loops. Stick vor dem Abziehen auswerfen.": "{N} loops are normal loops again. Eject the stick before unplugging.",
+"Serato: {N} Dateien mit Cues, {N} Crates geschrieben": "Serato: {N} files with cues, {N} crates written",
+"Active Loops setzen": "Set active loops",
+"Active Loops ausschalten": "Turn off active loops",
+"schon aktiv": "already active",
+"schon aus": "already off",
+"In die Originaldateien schreiben ist ausgeschaltet (Einstellungen → Riskante Schreibwege).": "Writing into original files is off (Settings → Risky writes)."
 }

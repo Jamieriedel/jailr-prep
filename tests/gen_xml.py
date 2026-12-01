@@ -40,7 +40,7 @@ def main():
     tracks = []
     for i in range(1, a.n + 1):
         os_ = a.os if a.os != 'mixed' else ('win' if i % 2 else 'mac')
-        ext = fmts[i % len(fmts)]
+        ext = fmts[i % len(fmts)] if not a.dupnames else 'mp3'
         title = f'{R.choice(WORDS)} {R.choice(WORDS)} {i}'
         artist = R.choice(ARTISTS)
         folder = R.choice(['House', 'Techno', 'Ünterordner', 'Disco & Funk', 'Afro']) if not a.dupnames else f'Crate {i % 3}'

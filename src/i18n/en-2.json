@@ -632,5 +632,8 @@
 "Key-Clash danach": "Key clash after",
 "Key fehlt danach": "Key missing after",
 "{N} BPM (Half Time)": "{N} BPM (half time)",
-"{N} BPM (Double Time)": "{N} BPM (double time)"
+"{N} BPM (Double Time)": "{N} BPM (double time)",
+"Apple Lossless (ALAC) nicht lesbar": "Apple Lossless (ALAC) can't be read",
+"Browser können ALAC nicht dekodieren. Den Track in Musik/iTunes oder rekordbox als AIFF oder WAV umwandeln (verlustfrei) und neu einlesen.": "Browsers can't decode ALAC. Convert the track to AIFF or WAV (lossless) in Music/iTunes or rekordbox and load it again.",
+"Fehler: Apple Lossless (ALAC) nicht lesbar": "Error: Apple Lossless (ALAC) can't be read"
 }

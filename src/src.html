@@ -350,7 +350,7 @@ canvas#tlz{width:100%;height:80px;display:block;border-radius:12px;background:va
 .cuesw .kn{width:26px;height:15px;border-radius:99px;background:var(--line2);position:relative;margin:0}.cuesw .kn:after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:var(--bone);transition:.15s}.cuesw.on .kn{background:var(--ok)}.cuesw.on .kn:after{left:13px}
 .ctog{border:1px dashed var(--line2);background:none;border-radius:7px;color:var(--dim);font-size:11.5px;padding:3px 8px;cursor:pointer;white-space:nowrap}.ctog:hover{color:var(--bone);border-color:var(--dim)}
 .cuebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#btnAcc[hidden]{display:none}#btnAcc.in{color:var(--ok)}.foot-legal,.side-legal{color:var(--dim);font-size:12.5px}.foot-legal{margin-top:26px}.side-legal{padding:18px 20px}.foot-legal a,.side-legal a,.foot-legal .lnk,.side-legal .lnk{color:var(--dim);font-size:12.5px;text-decoration:underline}.modal a{color:var(--smoke)}
+#btnAcc[hidden]{display:none}.mver{padding:8px 14px 4px;color:var(--dim);font-size:11.5px;border-top:1px solid var(--line);margin-top:4px}.reppre{white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;color:var(--smoke);margin:6px 0}#repTxt{width:100%;margin-top:8px;font:12px/1.5 ui-monospace,monospace}#repDesc{width:100%;resize:vertical;height:auto;padding:8px 10px;font:inherit}.field.col{grid-template-columns:1fr}textarea.inp{height:auto;padding:8px 10px}#btnAcc.in{color:var(--ok)}.foot-legal,.side-legal{color:var(--dim);font-size:12.5px}.foot-legal{margin-top:26px}.side-legal{padding:18px 20px}.foot-legal a,.side-legal a,.foot-legal .lnk,.side-legal .lnk{color:var(--dim);font-size:12.5px;text-decoration:underline}.modal a{color:var(--smoke)}
 .shl{display:flex;gap:8px;margin-top:12px}.shl .inp{flex:1;min-width:0}.shr{max-height:46vh;overflow:auto}.shr td{vertical-align:middle;white-space:normal}.shr table{width:100%}.shr td .kn{margin:0}.shr tr.miss td{opacity:.55}.shr tr.miss td:last-child{opacity:1}@media (max-width:760px){.modal .foot{flex-wrap:wrap}.shr td:nth-child(4),.shr td:nth-child(5){display:none}.shr td{padding-left:6px;padding-right:6px}.shl{flex-wrap:wrap}.shl .inp{flex-basis:100%}.shl .btn{width:100%}}
 /* hear transitions */
 .hear{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);background:none;color:var(--smoke);display:grid;place-items:center;cursor:pointer;padding:0;margin-left:-32px;margin-right:-1px}.hear svg{width:11px;height:11px;fill:currentColor}.hear:hover{color:var(--bone);border-color:var(--dim)}.hear.on{background:var(--ok);border-color:var(--ok);color:var(--night)}.hi{width:12px;height:12px;fill:currentColor}#pAllHear.on{background:var(--ok);border-color:var(--ok);color:var(--night)}
@@ -468,7 +468,7 @@ body.planning aside{display:block}
   <button class="btn ghost icon" id="btnAcc" hidden title="Konto" aria-label="Konto"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg></button>
   <button class="btn ghost icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
   <div class="menu-wrap no-m"><button class="btn ghost icon" data-menu="helpMenu" title="Hilfe" aria-label="Hilfe" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
-    <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button></div></div>
+    <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button><button id="btnReport" role="menuitem" hidden><div>Problem melden<small>Per E-Mail, mit Version und Problemliste</small></div></button><div class="mver" id="mVer"></div></div></div>
 </header>
 <aside id="side" aria-label="Playlists"></aside>
 <div class="bar" id="bar">
@@ -2082,7 +2082,7 @@ const ACC={on:!!(CFG.api&&CFG.key),s:null,busy:false,state:'',timer:0,last:'',
   async logout(wipe){try{await this.req('/auth/v1/logout',{method:'POST'})}catch(e){}this.s=null;for(const k of['jailr-session','jailr-sync','jailr-dirty'])this.ls(k,null);
     if(wipe){for(const st of['manual','sets'])for(const k of(await IDB.all(st)).keys())await IDB.put(st,k,null);S={...DEFAULTS};saveS();await reloadLocal()}this.show('')},
   async remove(){await this.req('/rest/v1/rpc/jailr_delete_account',{method:'POST',body:{}});this.s=null;for(const k of['jailr-session','jailr-sync','jailr-dirty'])this.ls(k,null);this.show('')},
-  init(){if(!this.on){$('#btnAcc').hidden=true;return}$('#btnAcc').hidden=false;this.s=this.ls('jailr-session');this.show('');$('#btnAcc').onclick=()=>openModal('account');if(this.s)this.sync();
+  init(){if(!this.on){$('#btnAcc').remove();return}$('#btnAcc').hidden=false;this.s=this.ls('jailr-session');this.show('');$('#btnAcc').onclick=()=>openModal('account');if(this.s)this.sync();
     addEventListener('online',()=>this.sync());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&this.s)this.sync()})}
 };
 function accountHtml(){
@@ -2107,7 +2107,7 @@ async function accAct(a,btn){btn.disabled=true;try{
  }catch(e){toast(e.message,1)}finally{btn.disabled=false}}
 const HIN=eta=>{const t=eta==null?'Läuft auf Kaffee.':eta<15?'Kurz genug für einen Ristretto.':eta<50?'Reicht für einen Espresso.':'Zeit für einen Filterkaffee.';return`<i class="ember"></i><span>${t} <a href="https://hinoko.coffee" target="_blank" rel="noopener sponsored">hinoko®</a> <small>Anzeige, meine Marke</small></span>`};
 function hin(eta){for(const e of $$('.hin')){const k=eta==null?'':eta<15?'a':eta<50?'b':'c';e.classList.toggle('glow',eta!=null);if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=HIN(eta)}}}
-const LEGAL=()=>`<a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <button class="lnk" data-legal>Rechtliches</button>`;
+const LEGAL=()=>`<a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <button class="lnk" data-legal>Rechtliches</button>${CFG.support?' · <button class="lnk" data-report>Problem melden</button>':''}`;
 
 /* ================= Set Master: audio core. Runs in a worker, reads the recording in blocks, never holds the whole set in memory. ================= */
 function SMCORE(){
@@ -2562,15 +2562,29 @@ async function shareAct(a){
   else if(a==='pick')$('#shFile').click()}
 
 /* ================= problem list (CSV) ================= */
-function exportCsv(){
+function problemCsv(){
   const rows=[['Titel','Artist','Status','Problem','Was tun']];
   for(const id of sortedIds(listIds())){const t=state.tracks.get(id),s=statusOf(t);
     for(const h of hints(t))rows.push([t.title,t.artist,s==='err'||s==='nofile'?'Fehler':s==='open'?'Offen':'Prüfen',h.l+(h.why?': '+h.why:''),h.fix])}
-  if(rows.length===1){toast('Keine Probleme in dieser Playlist 🎉');return}
-  const csv='﻿'+rows.map(r=>r.map(v=>{const s=String(v??'');return /[";\n]|^[=+\-@]/.test(s)?'"'+s.replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"':s}).join(';')).join('\r\n');
-  download(`Problemliste_${safeName(state.cur>=0?state.playlists[state.cur].name:'Collection')}_${today()}.csv`,csv,'text/csv;charset=utf-8');toast(`${rows.length-1} Einträge in der Problemliste`);
+  const csv='\ufeff'+rows.map(r=>r.map(v=>{const s=String(v??'');return /[";\n]|^[=+\-@]/.test(s)?'"'+s.replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"':s}).join(';')).join('\r\n');
+  return{csv,n:rows.length-1,name:`Problemliste_${safeName(state.cur>=0?state.playlists[state.cur].name:'Collection')}_${today()}.csv`}}
+function exportCsv(){const p=problemCsv();if(!p.n){toast('Keine Probleme in dieser Playlist 🎉');return}
+  download(p.name,p.csv,'text/csv;charset=utf-8');toast(`${p.n} Einträge in der Problemliste`);
 }
 
+/* ================= report a problem: a prepared e-mail, nothing is sent by the app itself ================= */
+const REP={
+  browser(){const u=navigator.userAgent,m=u.match(/(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/),b=m?({Edg:'Edge',OPR:'Opera',Version:/Safari/.test(u)?'Safari':'Browser'}[m[1]]||m[1])+' '+m[2]:'unbekannt';
+    const os=/Windows/.test(u)?'Windows':/iPhone|iPad/.test(u)?'iOS':/Mac OS X/.test(u)?'macOS':/Android/.test(u)?'Android':/Linux/.test(u)?'Linux':'unbekannt';return`${b}, ${os}`},
+  text(desc,att){const all=[...state.tracks.values()],an=all.filter(t=>t.analysis).length,err=all.filter(t=>t.status==='error').length;
+    return[desc?desc.trim()+'\n':'(Bitte kurz beschreiben, was passiert ist und was du erwartet hast.)\n','---',`JAILR Prep ${BUILD}`,`Browser: ${this.browser()}`,`Sprache: ${navigator.language||''}`,`Bildschirm: ${innerWidth}×${innerHeight}${matchMedia('(pointer:coarse)').matches?', Touch':''}`,
+      `Installiert: ${matchMedia('(display-mode: standalone)').matches?'ja':'nein'}`,`Quelle: ${state.source==='xml'?'rekordbox XML'+(state.product?' (rekordbox '+state.product+')':''):state.source==='usb'?'USB-Stick':'keine'}`,`Tracks: ${all.length}, analysiert ${an}, Fehler ${err}`,
+      att?`Anhang: ${att} (bitte an diese Mail anhängen)`:'Anhang: keiner'].join('\n')},
+  mail(desc,att){return`mailto:${encodeURIComponent(CFG.support)}?subject=${encodeURIComponent('JAILR Prep: Problem ('+BUILD+')')}&body=${encodeURIComponent(this.text(desc,att))}`}};
+function reportGo(){const desc=$('#repDesc').value,csv=$('#repCsv')&&$('#repCsv').checked?problemCsv():null;let att='';
+  if(csv&&csv.n){download(csv.name,csv.csv,'text/csv;charset=utf-8');att=csv.name}
+  $('#repTxt').value=REP.text(desc,att);$('#repAfter').hidden=false;
+  setTimeout(()=>{const a=document.createElement('a');a.href=REP.mail(desc,att);a.rel='noopener';document.body.append(a);a.click();a.remove()},att?600:0)} // after the download has started, else the mail client steals it
 /* ================= modals ================= */
 let lastFocus=null;
 function diffHtml(cx){
@@ -2640,8 +2654,16 @@ function openModal(kind,ctx){
     <div class="note">Geteilt werden Titel, Artist, BPM, Key, Energie und Reihenfolge. Musik, Dateipfade und Kommentare nicht. Wer den Link hat, kann das Set sehen. Er enthält alles selbst, auf keinem Server liegt etwas.</div></div>
     <div class="foot"><button class="btn ghost" data-close>Schließen</button><button class="btn" id="shNative" data-sh="native" hidden>Senden …</button><button class="btn" data-sh="file">Als Datei</button></div>`;
   }else if(kind==='shareopen'){h=`<h2>Geteiltes Set öffnen</h2><div class="body"><div class="shl"><input class="inp" id="shIn" placeholder="Link einfügen" aria-label="Link einfügen"><button class="btn primary" data-sh="paste">Öffnen</button></div><input type="file" id="shFile" accept=".json,application/json" hidden></div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn" data-sh="pick">Datei wählen</button></div>`;
+  }else if((kind==='account'||kind==='accmerge')&&!ACC.on){return
   }else if(kind==='account'){h=accountHtml();
   }else if(kind==='accmerge'){h=`<h2>Zwei Stände gefunden</h2><p class="sub">Bei ${ctx.n} Einträgen unterscheiden sich dieses Gerät und dein Konto.</p><div class="body"><p style="color:var(--smoke);line-height:1.6">Welcher Stand soll gelten? Alles, was nur auf einer Seite existiert, bleibt in jedem Fall erhalten.</p></div><div class="foot"><button class="btn ghost" data-mg="x">Abbrechen</button><button class="btn" data-mg="dev">Dieses Gerät</button><button class="btn primary" data-mg="acc">Mein Konto</button></div>`;
+  }else if(kind==='report'){const p=state.source?problemCsv():{n:0};
+    h=`<h2>Problem melden</h2><p class="sub">Öffnet eine vorbereitete E-Mail an ${esc(CFG.support)}. Die App selbst sendet nichts.</p><div class="body">
+    <div class="field col"><label for="repDesc">Was ist passiert?<small>Welche Schritte, was hast du erwartet? Gerne mit Titel des Tracks.</small></label><textarea class="inp" id="repDesc" rows="4"></textarea></div>
+    ${p.n?`<label class="pchk"><input type="checkbox" id="repCsv" checked> Problemliste (CSV, ${p.n} Einträge) herunterladen, um sie an die Mail anzuhängen</label>`:''}
+    <details class="mo"><summary>Das steht zusätzlich in der Mail</summary><pre class="reppre">${esc(REP.text('',p.n?'Problemliste_….csv':'').split('---\n')[1])}</pre><p class="pnote">Keine Pfade, keine Musik, keine Tracktitel. Die Problemliste enthält Titel, Artist und Hinweise der betroffenen Tracks, du siehst sie vor dem Anhängen.</p></details>
+    <div id="repAfter" hidden><div class="note">Kein Mailprogramm aufgegangen? Text kopieren und an <b>${esc(CFG.support)}</b> schicken.</div><textarea class="inp" id="repTxt" rows="6" readonly></textarea><button class="btn sm" data-rep="copy" style="margin-top:6px">Text kopieren</button></div>
+    </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-rep="go">E-Mail öffnen</button></div>`;
   }else if(kind==='legal'){h=`<h2>Rechtliches</h2><div class="body"><p><a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <a href="${CFG.nutzung}" target="_blank" rel="noopener">Nutzungsbedingungen</a></p>
     <h3>Marken</h3><p style="color:var(--smoke);line-height:1.6">JAILR Prep ist ein unabhängiges Werkzeug. Es steht in keiner Verbindung zu AlphaTheta, Pioneer DJ oder Serato und wird von ihnen weder angeboten noch unterstützt. rekordbox, Pioneer DJ und Serato sind Marken ihrer jeweiligen Inhaber und werden nur genannt, um die Kompatibilität zu beschreiben.</p>
     <h3>Nutzung auf eigene Verantwortung</h3><p style="color:var(--smoke);line-height:1.6">Sichere deine Library, bevor du Dateien importierst oder schreiben lässt. Verwende nur Musik, die du nutzen darfst.</p>
@@ -2738,6 +2760,7 @@ function openModal(kind,ctx){
   if(kind==='smintro'){try{$('#smNo').checked=localStorage.getItem('jailr-smintro')==='1'}catch(e){}$('#smNo').onchange=e=>{try{e.target.checked?localStorage.setItem('jailr-smintro','1'):localStorage.removeItem('jailr-smintro')}catch(x){}}}
   if(kind==='share'){m.oninput=()=>renderShare();renderShare()}
   if(kind==='shareopen')$('#shFile').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<3e6)SHARE.open(await f.text())};
+  if(kind==='report')m.onclick=async e=>{const b=e.target.closest('[data-rep]');if(!b)return;if(b.dataset.rep==='go')reportGo();else{try{await navigator.clipboard.writeText($('#repTxt').value);toast('Kopiert')}catch(x){$('#repTxt').select();document.execCommand('copy')}}};
   if(kind==='account')m.onclick=e=>{const b=e.target.closest('[data-acc]');if(b)accAct(b.dataset.acc,b)};
   if(kind==='accmerge')m.onclick=e=>{const b=e.target.closest('[data-mg]');if(!b)return;const r=b.dataset.mg;ctx.done=1;closeModal();ctx.res(r==='x'?null:r==='dev')};
   if(kind==='needdir')m.onclick=e=>{const a=e.target.closest('[data-act=pickMore]');if(a){closeModal();pickDir(ctx.h)}};
@@ -2762,7 +2785,8 @@ $('#btnSettings').onclick=()=>openModal('settings');$('#btnHelp').onclick=()=>op
 window.addEventListener('dragenter',()=>{$('#drop').textContent=SM.on?'WAV-Aufnahme und CUE hier ablegen':'XML, Musikordner oder USB-Stick hier ablegen'});
 $('#btnAnalyze').onclick=()=>analyzeIds(PLAN.on?poolIds():state.sel.size>1?[...state.sel]:state.view);
 $('#btnExport').dataset.menu='exportMenu';
-document.addEventListener('click',e=>{if(e.target.closest('[data-legal],#btnLegal')){openModal('legal');document.body.classList.remove('showside')}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-legal],#btnLegal')){openModal('legal');document.body.classList.remove('showside')}if(e.target.closest('[data-report],#btnReport')&&CFG.support){openModal('report');document.body.classList.remove('showside')}});
+$('#btnReport').hidden=!CFG.support;$('#mVer').textContent='Version '+BUILD;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]'),id=b&&b.dataset.menu;if(b&&!b.disabled){const m=$('#'+id),on=!m.classList.contains('open');$$('.menu.open').forEach(x=>x.classList.remove('open'));m.classList.toggle('open',on);return}if(!e.target.closest('.menu.keep'))$$('.menu.open').forEach(x=>x.classList.remove('open'))});
 $('#exportMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#exportMenu').classList.remove('open');if(b.dataset.act==='csv')exportCsv();else if(b.dataset.act==='share')openModal('share');else if(b.dataset.act==='active')openModal('activeintro');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='xml')openModal('planxml');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='serato')planSerato();else openModal(b.dataset.act)};
 $('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});

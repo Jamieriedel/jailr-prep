@@ -3,6 +3,11 @@
 import fs from 'node:fs';
 import { assert, eq } from './run.mjs';
 import { open, audioLib, genAudio, ffmpeg } from './helpers.mjs';
+// CI: Chromium on the GitHub runner crashes when an OPFS handle is stored in IndexedDB (real folder handles are fine and used since 4.0).
+// The list of backups therefore stays in memory during these tests; backup, read-back and restore themselves run unchanged.
+const memIdb = page => page.evaluate(() => { const g = IDB.get.bind(IDB), p = IDB.put.bind(IDB), mem = new Map();
+  IDB.get = (st, k) => st === 'handles' && k === 'backups' ? Promise.resolve(mem.get(k) || null) : g(st, k);
+  IDB.put = (st, k, v) => st === 'handles' && k === 'backups' ? (mem.set(k, v), Promise.resolve()) : p(st, k, v); });
 const stick = (page, files) => page.evaluate(async files => { // fresh "stick" folder in OPFS with the given files {path: base64}
   const o = await navigator.storage.getDirectory(); try { await o.removeEntry('STICK', { recursive: true }); } catch (e) {}
   const root = await o.getDirectoryHandle('STICK', { create: true });
@@ -31,7 +36,7 @@ export default [
   } },
   { name: 'Sicherung → Schreiben → Rücklesen → Wiederherstellen (auch neu angelegte Dateien)', fn: async ({ page, url }) => {
     await open(page, url);
-    await stick(page, { 'Contents/a.mp3': Buffer.from('ORIGINAL-A').toString('base64') });
+    await memIdb(page); await stick(page, { 'Contents/a.mp3': Buffer.from('ORIGINAL-A').toString('base64') });
     await page.evaluate(async () => { const ss = SAFE.begin(window.__root, 'Test', 'x'); await SAFE.write(ss, 'Contents/a.mp3', new TextEncoder().encode('NEU-A')); await SAFE.write(ss, '_Serato_/Subcrates/n.crate', new TextEncoder().encode('CRATE')); await SAFE.finish(ss); window.__ss = ss; });
     eq(Buffer.from(await read(page, 'Contents/a.mp3'), 'base64').toString(), 'NEU-A', 'geschrieben');
     const dir = await page.evaluate(() => window.__ss.dir);
@@ -50,7 +55,7 @@ export default [
   { name: 'Active Loop auf dem Stick: aus → an, gesichert, wiederherstellbar', fn: async ({ page, url }) => {
     await open(page, url);
     const rel = 'USBANLZ/P001/00000001/ANLZ0000.DAT', dat = anlz();
-    await stick(page, { ['PIONEER/' + rel]: dat.toString('base64') });
+    await memIdb(page); await stick(page, { ['PIONEER/' + rel]: dat.toString('base64') });
     const r = await page.evaluate(async rel => {
       const pio = await window.__root.getDirectoryHandle('PIONEER'), fh = await ACT.file(pio, rel), buf = await (await fh.getFile()).arrayBuffer(), l = ACT.scan(buf)[0];
       const R = { jobs: [{ t: { title: 'T' }, fh, rel, buf, o: l.o }] };
@@ -68,7 +73,7 @@ export default [
     const lib = audioLib('ser.xml', [{ file: mp3, bpm: 126, offset: 0.25, dur: 30, title: 'Ser', kind: 'MP3 File', loc: 'file://localhost/Volumes/STICK/Contents/ser.mp3', marks: [{ num: 0, start: 0.25, name: 'Mein A' }] }]);
     await open(page, url);
     await page.setInputFiles('#inXml', lib); await page.waitForFunction(() => state.tracks.size === 1);
-    await stick(page, { 'Contents/ser.mp3': orig.toString('base64') });
+    await memIdb(page); await stick(page, { 'Contents/ser.mp3': orig.toString('base64') });
     await page.evaluate(() => { window.showDirectoryPicker = async () => window.__root; openModal('serato'); });
     assert(await page.$eval('input[name=scue][value=inplace]', b => b.disabled), 'ohne Freigabe gesperrt');
     await page.check('[data-risky]');

@@ -644,5 +644,10 @@
 "Active Loops ausschalten": "Turn off active loops",
 "schon aktiv": "already active",
 "schon aus": "already off",
-"In die Originaldateien schreiben ist ausgeschaltet (Einstellungen → Riskante Schreibwege).": "Writing into original files is off (Settings → Risky writes)."
+"In die Originaldateien schreiben ist ausgeschaltet (Einstellungen → Riskante Schreibwege).": "Writing into original files is off (Settings → Risky writes).",
+"): Der Import ersetzt die Cues dieser Tracks durch die aus der Datei, deine eigenen sind darin enthalten.": "): the import replaces the cues of these tracks with the ones from the file, your own cues are included.",
+". Nicht über": ". Not via",
+". Vorher die Library sichern (": ". Back up your library first (",
+": bei": ": under",
+"nur Serato-Daten werden ergänzt · unlock below first": "only Serato data is added · unlock below first"
 }

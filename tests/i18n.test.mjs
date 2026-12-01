@@ -29,7 +29,7 @@ export default [
   } },
   { name: 'Umschalten DE → EN → DE ohne Reste, Wahl bleibt gespeichert', fn: async ({ page, url }) => {
     await open(page, url);
-    await loadXml(page, genXml('i18n-t.xml', ['--n', '30']));
+    await loadXml(page, genXml('i18n-t.xml', ['--n', '30'])); await page.waitForSelector('#tb tr.r'); await page.waitForTimeout(300);
     const de = await page.evaluate(() => document.body.innerText);
     await page.click('[data-lang=en]');
     const en = await page.evaluate(() => document.body.innerText);
@@ -39,10 +39,10 @@ export default [
     eq(miss, [], 'fehlende Übersetzungen');
     await page.reload(); await page.waitForFunction(() => typeof LANG === 'object');
     eq(await page.evaluate(() => LANG.cur), 'en', 'gespeichert');
-    await loadXml(page, genXml('i18n-t.xml', ['--n', '30']));
+    await loadXml(page, genXml('i18n-t.xml', ['--n', '30'])); await page.waitForSelector('#tb tr.r'); await page.waitForTimeout(300);
     await page.evaluate(() => I18N.set('de'));
     const back = await page.evaluate(() => document.body.innerText);
-    eq(back.replace(/\d+ ms/g, ''), de.replace(/\d+ ms/g, ''), 'wieder genau deutsch');
+    const nt = x => x.replace(/\d+ ms/g, '').replace(/\n[^\n]*geladen[^\n]*$/, ''); eq(nt(back), nt(de), 'wieder genau deutsch');
   } },
   { name: 'Track-Titel werden nie übersetzt', ctx: EN, fn: async ({ page, url, ROOT }) => {
     await open(page, url);

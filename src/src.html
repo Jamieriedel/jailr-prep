@@ -524,7 +524,7 @@ const safeName=s=>String(s).replace(/[\/\\:*?"<>|%\x00-\x1f]/g,'-').replace(/^\.
 const ALG_V=13;const APP_V='4.1',BUILD='__BUILD__';
 const RATING_VAL=[0,51,102,153,204,255];
 const ENERGY_T=[48,56,63,70];
-const DEFAULTS={mixBars:8,mixV:2,loopMax:16,loopBars:8,sens:3,overwrite:false,energyMode:'abs',writeRating:true,writeComment:true,phrase:8,requireConfirm:true,maxMin:20,mixTarget:'outro',playOnDrop:true,risky:false,cueProfile:'jailr',cueProfiles:null,plModes:{},eScale:5,writeColor:'off',keyFmt:'camelot',cTpl:'',cTplHist:[]};
+const DEFAULTS={autoGrid:true,mixBars:8,mixV:2,loopMax:16,loopBars:8,sens:3,overwrite:false,energyMode:'abs',writeRating:true,writeComment:true,phrase:8,requireConfirm:true,maxMin:20,mixTarget:'outro',playOnDrop:true,risky:false,cueProfile:'jailr',cueProfiles:null,plModes:{},eScale:5,writeColor:'off',keyFmt:'camelot',cTpl:'',cTplHist:[]};
 /* B1: cue profiles. The analysis always finds the same seven roles: A start, B bass swap, D/X first transition, F/G mix-out window, L emergency loop.
    A profile decides what is written for each role: on/off, hot cue slot A–H or memory cue, name, colour, length. "JAILR (Standard)" is exactly the 4.0 layout. */
 const ROLES=['A','B','D','X','F','G','L'],STD_LBL={A:'A',B:'B',D:'D',X:'F',F:'G',G:'H',L:'Loop'},SLOTS='ABCDEFGH';
@@ -574,7 +574,7 @@ const IDB={db:undefined,
   async put(st,k,v){if(st==='manual')ACC.mark('track',k);else if(st==='sets')ACC.mark('set',k);const db=await this.open();if(!db)return;return new Promise(res=>{try{const tx=db.transaction(st,'readwrite');v==null?tx.objectStore(st).delete(k):tx.objectStore(st).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}})}
 };
 const mKey=t=>nfc(t.fname).toLowerCase()+'|'+t.size;
-const aKey=t=>ALG_V+'|'+mKey(t)+'|'+(t.tempos[0]?t.tempos[0].t.toFixed(3)+'@'+t.tempos[0].bpm:'-');
+const aKey=t=>ALG_V+'|'+mKey(t)+'|'+(t.tempos[0]&&!t.gridSrc?t.tempos[0].t.toFixed(3)+'@'+t.tempos[0].bpm:'-');
 
 /* ================= state ================= */
 const state={source:null,libName:'',volName:'',tracks:new Map(),order:[],playlists:[],tree:[],cur:-1,collapsed:new Set(),
@@ -617,7 +617,7 @@ function libInfo(lib){ // is this really the collection – or one of our own ex
   return{own,stick,files:files.length,stickMost:files.length>0&&stick/files.length>0.5}}
 function loadXml(text,name){
   const lib=parseLib(text),doc=lib.doc,byLoc=lib.byLoc;
-  if(state.source==='usb'&&state.tracks.size){attachLib(lib,name);return}
+  if(stickish()&&state.tracks.size){attachLib(lib,name);return}
   resetLib();state.source='xml';state.libName=name;state.product=lib.product;state.libInfo=libInfo(lib);
   for(const t of lib.tracks){if(!state.tracks.has(t.id))state.order.push(t.id);state.tracks.set(t.id,t);state.locSet.add(t.loc)}
   const walk=(node,depth,path)=>{for(const ch of [...node.children].filter(c=>c.tagName==='NODE')){const nm=ch.getAttribute('Name')||'';
@@ -754,7 +754,7 @@ async function afterLoad(keep){
   if(!keep){state.cur=state.playlists.length?0:-1;state.sel.clear();state.focus=null}
   if(state.source==='xml')matchFiles();
   const[an,mn]=await Promise.all([IDB.all('analysis'),IDB.all('manual')]);let n=0;
-  for(const t of state.tracks.values()){const m=mn.get(mKey(t));if(m){t.manual=m;applyMeta(t)}const a=an.get(aKey(t));if(a&&a.v===ALG_V&&(a.aw||!/\.aif[fc]?$/i.test(t.fname))){t.analysis=a;t.status='done';n++}else if(keep&&t.analysis){t.analysis=null;t.status='idle'}}
+  for(const t of state.tracks.values()){const m=mn.get(mKey(t));if(m){t.manual=m;applyMeta(t)}const a=an.get(aKey(t));if(a&&a.v===ALG_V&&(a.aw||!/\.aif[fc]?$/i.test(t.fname))){if(!t.dur)t.dur=a.dur;if(a.gridSrc&&!t.tempos.length){t.tempos=a.tempos;t.gridSrc=a.gridSrc;if(!t.bpm)t.bpm=t.tempos[0].bpm}t.analysis=a;t.status='done';n++}else if(keep&&t.analysis){t.analysis=null;t.status='idle'}}
   await planLoad();renderAll();if(SHARE.cur&&!keep&&!SHARE.seen){SHARE.seen=1;SHARE.match();setTimeout(()=>{if(!$('#modalBg').classList.contains('on'))openModal('shared')},500)}
   const nf=[...state.tracks.values()].filter(t=>!t.tempos.length).length;
   if(!keep)toast(`${state.tracks.size} Tracks · ${state.playlists.length} Playlists geladen${n?` · ${n} frühere Analysen wiederhergestellt`:''}${nf?` · ${nf} ohne Beatgrid`:''}`);
@@ -781,7 +781,7 @@ function prefixMatch(t){ // rekordbox USB exports shorten long file names: "Long
   if(!hits.length)return null;const tp=t.path.toLowerCase().split('/');const sc=hits.map(x=>({x,s:x.rp.toLowerCase().split('/').filter(seg=>tp.includes(seg)).length+stem(x.f.name).length/1000})).sort((a,b)=>b.s-a.s);
   if(sc.length>1&&Math.floor(sc[0].s)===Math.floor(sc[1].s)&&Math.abs(sc[0].s-sc[1].s)<1e-9)t.fileAmb=true;return sc[0].x.f}
 function matchFiles(){
-  for(const t of state.tracks.values()){if(state.source==='usb')continue;
+  for(const t of state.tracks.values()){if(state.source==='usb'||t.loose)continue;
     const c=state.files.get(nfc(t.fname).toLowerCase());t.fileAmb=false;
     if(!c||!c.length){t.file=prefixMatch(t);continue}
     if(c.length===1){t.file=c[0].f;continue}
@@ -796,6 +796,26 @@ async function readDropEntries(items){
   for(const it of items){const e=it.webkitGetAsEntry&&it.webkitGetAsEntry();if(e)await walk(e,'')}
   return out;
 }
+/* ================= loose folders (B5): music without rekordbox – every audio file becomes a track, every folder a playlist ================= */
+const stickish=()=>state.source==='usb'||state.source==='files'; // tracks whose paths are not those of a rekordbox collection
+function id3Dec(d,e){let s='';try{s=e===0?new TextDecoder('latin1').decode(d):e===3?new TextDecoder('utf-8').decode(d):e===1?new TextDecoder(d[0]===0xfe?'utf-16be':'utf-16le').decode(d.subarray(2)):new TextDecoder('utf-16be').decode(d)}catch(x){}return s.replace(/\u0000[\s\S]*$/,'').trim()}
+function id3Text(u,f){const e=u[f.b],d=u.subarray(f.b+1,f.b+f.len);let s='';try{s=e===0?new TextDecoder('latin1').decode(d):e===3?new TextDecoder('utf-8').decode(d):e===1?new TextDecoder(d[0]===0xfe?'utf-16be':'utf-16le').decode(d.subarray(2)):new TextDecoder('utf-16be').decode(d)}catch(x){}return s.replace(/\u0000.*$/s,'').trim()}
+async function tagsOf(file){const o={};if(!/\.(mp3|aiff?)$/i.test(file.name))return o;try{let u=new Uint8Array(await file.slice(0,10).arrayBuffer());let off=0;
+  if(!(u[0]===0x49&&u[1]===0x44&&u[2]===0x33)){if(!/\.aif/i.test(file.name))return o;const b=new Uint8Array(await file.slice(0,2e5).arrayBuffer());for(let i=12;i+8<b.length;i++)if(b[i]===0x49&&b[i+1]===0x44&&b[i+2]===0x33&&b[i+3]===0x20){off=i+8;break}if(!off)return o;u=new Uint8Array(await file.slice(off,off+10).arrayBuffer())}
+  const sz=10+ssz(u,6);if(sz>3e6)return o;u=new Uint8Array(await file.slice(off,off+sz).arrayBuffer());const M={TIT2:'title',TPE1:'artist',TALB:'album',TCON:'genre',TBPM:'bpm',TKEY:'key',COMM:'comment'};
+  for(const f of id3Frames(u)){const k=M[f.id];if(!k||o[k])continue;if(k==='comment'){const e=u[f.b];let p=f.b+4;if(e===1||e===2){while(p+1<f.b+f.len&&!(u[p]===0&&u[p+1]===0))p+=2;p+=2}else{while(p<f.b+f.len&&u[p])p++;p++}o.comment=id3Dec(u.subarray(p,f.b+f.len),e)}else o[k]=id3Text(u,f)}}catch(e){}return o}
+async function loadLoose(list){
+  const files=list.filter(f=>AUDIO_RE.test(f.name)&&!/(^|\/)\._/.test(relOf(f)));if(!files.length)return false;
+  const root=(nfc(relOf(files[0])).split('/')[0])||'Musik';resetLib();state.source='files';state.libName=root;state.volName=root;state.product='';
+  const kindOf=n=>({mp3:'MP3 File',wav:'WAV File',aif:'AIFF File',aiff:'AIFF File',flac:'FLAC File',m4a:'M4A File',mp4:'M4A File'}[(n.split('.').pop()||'').toLowerCase()]||'');
+  files.sort((a,b)=>relOf(a).localeCompare(relOf(b)));const byDir=new Map();let i=0;
+  for(const f of files){const rel=nfc(relOf(f)),parts=rel.split('/'),fname=parts.pop(),dir=parts.slice(1).join('/'),tg=await tagsOf(f),base=fname.replace(/\.[^.]+$/,''),m=base.match(/^(.+?)\s+[-–]\s+(.+)$/);
+    const t=mkTrack({id:'f'+(++i),title:tg.title||(m?m[2]:base),artist:tg.artist||(m?m[1]:''),album:tg.album||'',genre:tg.genre||'',bpm:parseFloat(tg.bpm)||0,keyRaw:tg.key||'',comments:tg.comment||'',size:f.size,fname,kind:kindOf(fname),
+      path:rel,usbRel:'/'+rel.split('/').slice(1).join('/')});t.loc='file:'+rel;t.file=f;t.loose=true;t.stickPath='/Volumes/'+root+t.usbRel;state.tracks.set(t.id,t);state.order.push(t.id);
+    if(!byDir.has(dir))byDir.set(dir,[]);byDir.get(dir).push(t.id);if(i%40===0)await sleep(0)}
+  for(const[dir,ids]of[...byDir].sort((a,b)=>a[0].localeCompare(b[0]))){const nm=dir||root;const idx=state.playlists.length;state.playlists.push({name:nm,folder:[],ids});state.tree.push({type:'list',name:nm,depth:0,idx,parent:''})}
+  state.fileCount=files.length;for(const f of files){const k=nfc(f.name).toLowerCase();if(!state.files.has(k))state.files.set(k,[]);state.files.get(k).push({f,rp:nfc(relOf(f))})}
+  await afterLoad();toast(tr(`${files.length} Audiodateien als Library geladen. Ohne rekordbox-Grid erkennt die App Beat und Takt selbst.`,`${files.length} audio files loaded as a library. Without a rekordbox grid the app detects beat and bar itself.`));return true}
 async function handleFiles(files,vol){
   if(files.length===1&&/\.json$/i.test(files[0].name)&&files[0].size<3e6){const tx=await files[0].text();if(/^\s*\{\s*"app"\s*:\s*"JAILR Set"/.test(tx))await SHARE.open(tx);else await backupLoad(files[0]);return}
   const xml=files.find(f=>/\.xml$/i.test(f.name)&&!/(^|\/)\._/.test(relOf(f)));
@@ -804,6 +824,7 @@ async function handleFiles(files,vol){
   if(pdb&&!state.source){try{await loadUsb(files,vol);return}catch(e){toast('USB-Stick konnte nicht gelesen werden: '+e.message,1)}}
   if(pdb&&state.source==='xml')toast('Stick erkannt. Die Audiodateien werden genutzt, deine Collection-XML bleibt Grundlage.');
   if(!pdb&&state.source==='usb'&&files.some(f=>AUDIO_RE.test(f.name))){addFiles(files,true);linkUsbAudio();renderAll();toast(`${[...state.tracks.values()].filter(t=>t.file).length} von ${state.tracks.size} Stick-Tracks mit Musik verbunden`);return}
+  if(!state.source&&!xml&&!pdb&&files.some(f=>AUDIO_RE.test(f.name))){await loadLoose(files);return}
   if(files.some(f=>AUDIO_RE.test(f.name)))addFiles(files);
 }
 
@@ -993,20 +1014,22 @@ const POOL={idle:[],all:0,off:false,url:null,wait:[],max:(()=>{try{return clamp(
     let w=this.idle.pop();if(!w){if(this.all<this.max){try{w=this.make()}catch(e){this.off=true;return analyzePcm(t,buf)}}else w=await new Promise(r=>this.wait.push(r))}
     const ch=[];for(let c=0;c<Math.min(2,buf.numberOfChannels);c++)ch.push(new Float32Array(buf.getChannelData(c)));
     try{return await new Promise((ok,no)=>{w.onmessage=e=>{const m=e.data;m.r?ok(m.r):no(m.code?new AErr(m.code,m.e):new Error(m.e))};w.onerror=e=>{e.preventDefault&&e.preventDefault();w.dead=1;no(new Error(e.message||'Worker'))};
-      w.postMessage({t:{tempos:t.tempos,dur:t.dur,srate:t.srate,kbps:t.kbps,bpm:t.bpm,size:t.size},sr:buf.sampleRate,ch,S:{...S}},ch.map(x=>x.buffer))})}
+      w.postMessage({t:{tempos:t.tempos,dur:t.dur,srate:t.srate,kbps:t.kbps,bpm:t.bpm,size:t.size,shift:t.autoShift||0},sr:buf.sampleRate,ch,S:{...S}},ch.map(x=>x.buffer))})}
     catch(e){if(w.dead){this.all--;this.off=true;return analyzePcm(t,buf)}throw e}
     finally{if(!w.dead){const n=this.wait.shift();n?n(w):this.idle.push(w)}else{const n=this.wait.shift();if(n){try{n(this.make())}catch(e){}}}}}
 };
 async function analyzeTrack(t){
   if(!t.file)throw new AErr('nofile');
-  if(!t.tempos.length)throw new AErr('nogrid');
+  if(!t.tempos.length&&/\.mp3$/i.test(t.file.name)){const g=await seratoGridOf(t.file);if(g){t.tempos=g;t.gridSrc='serato';if(!t.bpm)t.bpm=g[0].bpm}}
+  if(!t.tempos.length){if(S.autoGrid===false)throw new AErr('nogrid');t.autoShift=/\.mp3$/i.test(t.file.name)?await mp3Delay(t.file,t.srate):0}
   if((t.dur&&t.dur>S.maxMin*60)||t.file.size>250e6)throw new AErr('toolong',`Länger als ${S.maxMin} Minuten`);
-  const buf=await decodeFile(t.file,22050),r=await POOL.run(t,buf);if(/\.aif[fc]?$/i.test(t.file.name))r.aw=1;return r} // aw: AIFF decoded like WAV (since 4.1)
+  const buf=await decodeFile(t.file,22050),r=await POOL.run(t.gridSrc==='auto'?{...t,tempos:[]}:t,buf);if(r.gridSrc==='auto'){t.tempos=r.tempos;t.gridSrc='auto';if(!t.bpm)t.bpm=r.auto.bpm}else if(t.gridSrc==='serato'){r.tempos=t.tempos;r.gridSrc='serato'}if(/\.aif[fc]?$/i.test(t.file.name))r.aw=1;return r} // aw: AIFF decoded like WAV (since 4.1)
 async function analyzePcm(t,buf){
   const sr=buf.sampleRate;
   if(buf.duration>S.maxMin*60)throw new AErr('toolong',`Länger als ${S.maxMin} Minuten`);
   const nc=Math.min(2,buf.numberOfChannels),chs=[];for(let c=0;c<nc;c++)chs.push(buf.getChannelData(c));
   const L=chs[0],R=chs[1]||chs[0],n=L.length,dur=n/sr;if(dur<20)throw new AErr('decode','Datei zu kurz oder leer');
+  let auto=null;if(!t.tempos.length){auto=detectGrid(L,R,sr);if(!auto)throw new AErr('nogrid');t.tempos=auto.tempos.map(x=>({...x,t:Math.round((x.t+(t.shift||0))*1000)/1000}));t.bpm=t.bpm||auto.bpm} // own grid, in file time
   const loud=lufs(chs,sr);await sleep(0);
   let pk=0,clip=0;for(const ch of chs)for(let i=0;i<ch.length;i++){const v=Math.abs(ch[i]);if(v>pk)pk=v;if(v>=0.995)clip++}
   const HOP=256,nh=Math.floor(n/HOP);const eA=new Float32Array(nh),eL=new Float32Array(nh),eM=new Float32Array(nh),eH=new Float32Array(nh);
@@ -1032,7 +1055,7 @@ async function analyzePcm(t,buf){
   const sT=clamp((bpm-120)/55),sD=clamp((opb-0.4)/2.2),sA=clamp((full-0.4)/0.5),sB=clamp((bassRel+7)/6),sH=clamp((hiRatio+30)/22);
   const score=Math.round(100*(0.3*sT+0.25*sD+0.2*sA+0.15*sB+0.1*sH));
   return{v:ALG_V,dur:r1(dur),db:db.map(x=>Math.round(x*1000)/1000),rms,low,mid,hi,bf,kk,off:gc.off,grid:gc,phase,lufs:r1(loud),peak:r1(20*Math.log10(pk+1e-9)),clip:Math.round(clip/(n*nc)*1e5)/1e5,
-    opb:Math.round(opb*100)/100,hiRatio:r1(hiRatio),score,parts:[sT,sD,sA,sB,sH].map(x=>Math.round(x*100)),full:Math.round(full*100),bassRel:r1(bassRel)};
+    ...(auto?{tempos:t.tempos,gridSrc:'auto',auto:{bpm:auto.bpm,down:auto.down,beat:auto.beatScore}}:{}),opb:Math.round(opb*100)/100,hiRatio:r1(hiRatio),score,parts:[sT,sD,sA,sB,sH].map(x=>Math.round(x*100)),full:Math.round(full*100),bassRel:r1(bassRel)};
 }
 
 /* ================= cue logic ================= */
@@ -1229,6 +1252,7 @@ const GRID_T=6,DRIFT_T=10;
 function gridState(t){ // what is wrong with the rekordbox grid of this track? null = not analysed, [] = fine
   const a=t.analysis;if(!a||!a.grid)return null;const g=a.grid,out=[];
   const dr=Math.abs(g.drift)>=DRIFT_T&&g.loc.length>=6&&g.spread<6;
+  if(t.gridSrc==='auto')out.push({k:'auto',l:'Beatgrid von JAILR Prep erkannt',why:'Kein Grid aus rekordbox oder Serato. Mit dem Klick anhören, Takt 1 prüfen.'});
   if(g.q<1.5&&!dr){out.push({k:'unk',l:'Grid nicht messbar',why:'Keine klaren Anschläge auf den Beats gefunden. Mit dem Klick anhören.'});return out}
   if(a.phase)out.push({k:'bar',l:`Takt 1 liegt ${a.phase} Beat${a.phase>1?'s':''} daneben`,why:'Kick-Einsätze und Breaks fallen nicht auf Beat 1 des Grids.'});
   if(dr)out.push({k:'drift',l:`Grid läuft um ${Math.round(Math.abs(g.drift))} ms weg`,why:'Am Ende des Tracks sitzt das Grid anders als am Anfang.'});
@@ -1286,6 +1310,40 @@ const openKey=k=>k?((k.n-8+12)%12+1)+(k.l==='B'?'d':'m'):'';
 function keyTxt(t,f){const k=t.key;if(!k)return t.keyRaw||'';f=f||S.keyFmt;return f==='openkey'?openKey(k):f==='classic'?(CAM2KEY[t.cam]||t.keyRaw):t.cam}
 const keySub=t=>S.keyFmt==='classic'?t.cam:(CAM2KEY[t.cam]||t.keyRaw);
 
+/* ================= own beat grid (B5): for tracks without a rekordbox or Serato grid =================
+   Onset envelope (spectral flux, 11.6 ms) → tempo by autocorrelation with a soft preference around 122 BPM → BPM and phase by fitting a constant grid
+   to the whole track → downbeat where the low end and the overall sound change most (bar boundaries). Constant tempo, as in most electronic music;
+   a drifting track shows up later in the quantize check like any other grid. Times are in decoded-audio time. */
+const BEAT_BIAS=0.009; // onset envelope rises ~9 ms before the transient's centre (measured on click tracks)
+function detectGrid(L,R,sr){
+  const N=1024,H=256,n=L.length,nf=Math.floor((n-N)/H);if(nf<400)return null;
+  const re=new Float32Array(N),im=new Float32Array(N),prev=new Float32Array(N/2),env=new Float32Array(nf),low=new Float32Array(nf),kmax=Math.min(N/2,Math.round(5000/sr*N)),klow=Math.max(2,Math.round(180/sr*N));
+  for(let f=0;f<nf;f++){const o=f*H;for(let i=0;i<N;i++){re[i]=(L[o+i]+R[o+i])*0.5*HANN[i];im[i]=0}fftMag(re,im);let fl=0,lo=0;
+    for(let k=1;k<kmax;k++){const v=Math.log1p(100*Math.sqrt(re[k]*re[k]+im[k]*im[k])),d=v-prev[k];if(d>0){fl+=d;if(k<klow)lo+=d}prev[k]=v}env[f]=fl;low[f]=lo}
+  // remove slow trend, half-wave rectify
+  const W=Math.round(0.4*sr/H),cs=new Float64Array(nf+1);for(let f=0;f<nf;f++)cs[f+1]=cs[f]+env[f];
+  const on=new Float32Array(nf);for(let f=0;f<nf;f++){const a=Math.max(0,f-W),b=Math.min(nf,f+W+1);on[f]=Math.max(0,env[f]-(cs[b]-cs[a])/(b-a))}
+  const cl=new Float64Array(nf+1);for(let f=0;f<nf;f++)cl[f+1]=cl[f]+low[f];const onL=new Float32Array(nf);for(let f=0;f<nf;f++){const a=Math.max(0,f-W),b=Math.min(nf,f+W+1);onL[f]=Math.max(0,low[f]-(cl[b]-cl[a])/(b-a))}
+  {let ma=0,ml=0;for(let f=0;f<nf;f++){ma+=on[f];ml+=onL[f]}const k=ml>0?ma/ml:0;for(let f=0;f<nf;f++)onL[f]=0.35*on[f]+0.65*k*onL[f]} // beats sit on the kick, not on hats or offbeat bass
+  const fps=sr/H,lag=b=>60*fps/b,amin=Math.floor(lag(180)),amax=Math.ceil(lag(70));let best=0,bl=0;const ac=new Float64Array(amax+2);
+  for(let l=amin-1;l<=amax+1;l++){let x=0;for(let f=0;f+l<nf;f++)x+=on[f]*on[f+l];ac[l]=x/(nf-l)}
+  for(let l=amin;l<=amax;l++){const bpm=60*fps/l,w=Math.exp(-0.5*Math.pow(Math.log2(bpm/122)/0.6,2)),v=ac[l]*(0.6+0.4*w)+0.5*(ac[2*l]||0)*(0.6+0.4*w);if(v>best){best=v;bl=l}}
+  if(!bl)return null;let bpm0=60*fps/bl;
+  // fit BPM and phase on the whole track: sum of the onset envelope at every predicted beat
+  const at=x=>{const i=Math.floor(x),fr=x-i;return i>=0&&i+1<nf?onL[i]*(1-fr)+onL[i+1]*fr:0};
+  const fit=(b0,b1,bs,ps)=>{let r={s:-1};for(let b=b0;b<=b1+1e-9;b+=bs){const P=60*fps/b;for(let ph=0;ph<P;ph+=ps){let s=0;for(let x=ph;x<nf;x+=P)s+=at(x);if(s>r.s)r={s,bpm:b,ph}}}return r};
+  let r=fit(bpm0*0.985,bpm0*1.015,0.02,0.5);r=fit(r.bpm-0.03,r.bpm+0.03,0.002,0.125);
+  const P=60*fps/r.bpm,beats=[];for(let x=r.ph;x<nf;x+=P)beats.push(x);
+  // downbeat: compare the sound of the 4 beats after and before each beat; bar starts carry the changes
+  const bandE=(x)=>{let a=0,l=0;const i0=Math.max(0,Math.round(x)),i1=Math.min(nf,Math.round(x+P));for(let i=i0;i<i1;i++){a+=env[i];l+=low[i]}return[a,l]};
+  const be=beats.map(bandE),sc=[0,0,0,0];
+  for(let b=4;b+4<be.length;b++){let d=0;for(let j=0;j<2;j++){let p=0,q=0;for(let i=1;i<=4;i++){p+=be[b-i][j];q+=be[b+i-1][j]}d+=Math.abs(q-p)/(p+q+1e-9)}sc[b%4]+=d}
+  // bar accents: beat 1 usually carries more (chord, crash, open hat); measured on the onset envelope right at each beat
+  const ac4=[0,0,0,0],n4=[0,0,0,0];beats.forEach((x,b)=>{let m=0;for(let d=-1;d<=2;d++)m=Math.max(m,at(x+d)+on[Math.max(0,Math.min(nf-1,Math.round(x+d)))]);ac4[b%4]+=m;n4[b%4]++});
+  const nS=v=>{const t=v.reduce((a,b)=>a+b,0)||1;return v.map(x=>x/t)},A=nS(ac4.map((v,i)=>v/(n4[i]||1))),B=nS(sc);const comb=A.map((v,i)=>v+B[i]);
+  let ph=0;for(let i=1;i<4;i++)if(comb[i]>comb[ph])ph=i;const tot=comb.reduce((a,b)=>a+b,0),conf=tot?comb[ph]/tot:0;
+  const t0=(beats[ph]*H+N/2)/sr+BEAT_BIAS;const per=60/r.bpm;let first=t0;while(first-4*per>=0)first-=4*per;
+  return{tempos:[{t:Math.round(first*1000)/1000,bpm:Math.round(r.bpm*100)/100,beat:1}],bpm:Math.round(r.bpm*100)/100,down:Math.round(conf*100)/100,beatScore:Math.round(r.s/beats.length*100)/100}}
 /* ANALYSIS-END */
 /* ================= language: German source, English via dictionary =================
    Existing UI text is written in German and translated where it lands in the DOM (text nodes, title, aria-label, placeholder).
@@ -1378,7 +1436,7 @@ function renderAll(){renderTop();renderSide();renderBar();renderMain();renderDet
 function musicLabel(){const all=[...state.tracks.values()],found=all.filter(t=>t.file).length;return state.fileCount?(all.length?`Musik: ${found}/${all.length} gefunden`:`${state.fileCount} Dateien`):'Musik verbinden'}
 function renderTop(){
   const pl=$('#pillLib'),pm=$('#pillMusic'),all=[...state.tracks.values()],found=all.filter(t=>t.file).length,lw=state.source==='usb'&&!state.lib;
-  pl.className=lw?'warn':state.source?'ok':'';pl.querySelector('.mt').textContent=state.source==='usb'?(state.lib?`${state.volName}, Collection verknüpft`:`${state.volName}, Collection fehlt`):state.source?`${state.libName}, ${state.tracks.size} Tracks`:'Library laden';
+  pl.className=lw?'warn':state.source?'ok':'';pl.querySelector('.mt').textContent=state.source==='files'?tr(`Ordner „${state.libName}“, ${state.tracks.size} Tracks`,`Folder “${state.libName}”, ${state.tracks.size} tracks`):state.source==='usb'?(state.lib?`${state.volName}, Collection verknüpft`:`${state.volName}, Collection fehlt`):state.source?`${state.libName}, ${state.tracks.size} Tracks`:'Library laden';
   pm.className=state.fileCount&&found?'ok':state.source?'warn':'';pm.querySelector('.mt').textContent=state.fileCount?(all.length?`Musik: ${found} von ${all.length} gefunden`:`${state.fileCount} Dateien`):'Musik verbinden';
   $('#btnSrc').className='pill'+(state.source?(lw||!found?' warn':' ok'):'');$('#srcTxt').textContent=!state.source?'Quelle wählen':lw?'Collection fehlt':!found?'Musik verbinden':state.source==='usb'?state.volName:`${state.tracks.size} Tracks`;
   $('#srcRe').innerHTML=DIRS.list.slice(0,2).map((d,i)=>`<button data-re="${i}" role="menuitem"><span class="dot"></span><div>„${esc(d.name)}“ wieder verbinden</div></button>`).join('');
@@ -1634,7 +1692,7 @@ async function analyzeIds(ids,force){
   let done=0;const errs={};const total=q.length,t0=performance.now();
   const upd=()=>{const el=(performance.now()-t0)/1000,eta=done?el/done*(total-done):0;$('#progTxt').textContent=`${done}/${total}${done?` · noch ~${fmtT(eta)}`:''}`;$('#progBar').style.width=(done/total*100)+'%';hin(done?eta:total*0.5)};upd();
   const worker=async()=>{while(q.length&&!state.cancel){const t=q.shift();t.status='busy';t.error='';t.errCode='';updateRow(t);
-    try{t.analysis=await analyzeTrack(t);t.status='done';IDB.put('analysis',aKey(t),t.analysis)}
+    const k0=aKey(t);try{t.analysis=await analyzeTrack(t);t.status='done';if(!t.dur)t.dur=t.analysis.dur;IDB.put('analysis',k0,t.analysis)}
     catch(e){t.status='error';t.errCode=e.code||'other';t.error=e.message||String(e);if(!e.code)console.warn('Analyse',t.title,e);errs[t.errCode]=(errs[t.errCode]||0)+1}
     done++;upd();relCache=null;updateRow(t);if(t.id===state.focus)renderDetail();await sleep(0)}};
   await Promise.all(Array.from({length:Math.max(2,Math.min(POOL.max+1,total))},worker));
@@ -1653,7 +1711,7 @@ const curPl=()=>state.cur>=0?state.playlists[state.cur]:null;
 const cuesOn=t=>{const m=t.manual||{};return m.cue!=null?!!m.cue:(!!m.ok||MK.some(k=>m[k]!=null))}; // cues are opt-in per track; edited or confirmed tracks count as on
 function planTrack(t,pl){
   const md=modeOf(t,pl===undefined?curPl():pl),p={t,mode:md,changed:false,cues:false,reason:'',cueReason:'',rows:[],ratingOld:Math.round((t.rating||0)/51),ratingNew:null};
-  if(state.source==='usb'&&!t.libT&&!state.forceStick){p.reason='nicht in deiner Collection gefunden';p.excluded=true;return p}
+  if(stickish()&&!t.libT&&!state.forceStick){p.reason='nicht in deiner Collection gefunden';p.excluded=true;return p}
   if(t.status==='error')p.reason=ERR[t.errCode]||'Fehler';
   else if(!t.analysis)p.reason=t.file?'nicht analysiert':'keine Datei';
   if(p.reason)return p;
@@ -1691,6 +1749,7 @@ function buildTrackEl(doc,t,plan,locOverride){
     for(const tm of t.tempos){const e=doc.createElement('TEMPO');e.setAttribute('Inizio',tm.t.toFixed(3));e.setAttribute('Bpm',tm.bpm.toFixed(2));e.setAttribute('Metro','4/4');e.setAttribute('Battito',String(tm.beat||1));el.appendChild(e)}
     for(const m of t.marks){const e=doc.createElement('POSITION_MARK');e.setAttribute('Name',m.name||'');e.setAttribute('Type',String(m.type||0));e.setAttribute('Start',m.start.toFixed(3));if(m.end!=null)e.setAttribute('End',m.end.toFixed(3));e.setAttribute('Num',String(m.num));el.appendChild(e)}}
   if(locOverride)el.setAttribute('Location',locOverride);
+  if(t.gridSrc&&!gridOn(t)&&!el.querySelector('TEMPO')){const first=el.querySelector('POSITION_MARK');for(const tm of t.tempos){const e=doc.createElement('TEMPO');e.setAttribute('Inizio',tm.t.toFixed(3));e.setAttribute('Bpm',tm.bpm.toFixed(2));e.setAttribute('Metro','4/4');e.setAttribute('Battito',String(tm.beat||1));el.insertBefore(e,first)}if(!+el.getAttribute('AverageBpm'))el.setAttribute('AverageBpm',t.tempos[0].bpm.toFixed(2))}
   if(gridOn(t)){for(const e of[...el.querySelectorAll('TEMPO')])e.remove();const first=el.querySelector('POSITION_MARK');for(const tm of fixedTempos(t)){const e=doc.createElement('TEMPO');e.setAttribute('Inizio',tm.t.toFixed(3));e.setAttribute('Bpm',tm.bpm.toFixed(2));e.setAttribute('Metro','4/4');e.setAttribute('Battito',String(tm.beat));el.insertBefore(e,first)}}
   if(hasMeta(t)){const map={title:'Name',artist:'Artist',album:'Album',genre:'Genre',keyRaw:'Tonality',comments:'Comments'};for(const[k,attr]of Object.entries(map))if(t.manual.meta[k]!=null)el.setAttribute(attr,t.manual.meta[k])}
   if(plan&&plan.changed){const ct=plan.ct;if(plan.cues){
@@ -1719,7 +1778,7 @@ function buildXmlDoc(cx){
   const nl=(p,d)=>p.appendChild(doc.createTextNode('\n'+'  '.repeat(d)));
   nl(R,1);const pr=doc.createElement('PRODUCT');pr.setAttribute('Name','JAILR Prep');pr.setAttribute('Version',APP_V);pr.setAttribute('Company','JAILR');R.appendChild(pr);
   nl(R,1);const col=doc.createElement('COLLECTION');const uniqPlans=[...new Map(cx.plans.map(p=>[outId(p.t),p])).values()];col.setAttribute('Entries',String(uniqPlans.length));R.appendChild(col);
-  for(const p of uniqPlans){nl(col,2);col.appendChild(buildTrackEl(doc,p.t,p,state.source==='usb'&&!p.t.libT?encLoc(cx.root+p.t.usbRel):null))}
+  for(const p of uniqPlans){nl(col,2);col.appendChild(buildTrackEl(doc,p.t,p,stickish()&&!p.t.libT?encLoc(cx.root+p.t.usbRel):null))}
   nl(col,1);nl(R,1);const pls=doc.createElement('PLAYLISTS');R.appendChild(pls);nl(pls,2);
   const root=doc.createElement('NODE');root.setAttribute('Type','0');root.setAttribute('Name','ROOT');root.setAttribute('Count','1');pls.appendChild(root);
   const folders=cx.mode==='over'&&cx.pl?cx.pl.folder:['JAILR Prep'];let parent=root,d=3;
@@ -1777,7 +1836,7 @@ const enc16=s=>{const b=new Uint8Array(s.length*2);for(let i=0;i<s.length;i++){c
 function tag(name,payload){const p=payload instanceof Uint8Array?payload:enc16(String(payload));const b=new Uint8Array(8+p.length);for(let i=0;i<4;i++)b[i]=name.charCodeAt(i);new DataView(b.buffer).setUint32(4,p.length);b.set(p,8);return b}
 const cat=arrs=>{const n=arrs.reduce((a,b)=>a+b.length,0),o=new Uint8Array(n);let p=0;for(const a of arrs){o.set(a,p);p+=a.length}return o};
 const u32=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v>>>0);return b};
-const sPath=t=>state.source==='usb'?(t.stickPath||'/Volumes/'+state.volName+t.usbRel):t.path;
+const sPath=t=>stickish()?(t.stickPath||'/Volumes/'+state.volName+t.usbRel):t.path;
 function seratoLoc(path){let m=path.match(/^\/Volumes\/([^/]+)\/(.*)$/);if(m)return{vol:m[1],rel:m[2]};m=path.match(/^([A-Za-z]):\/(.*)$/);if(m)return{vol:m[1].toUpperCase()+'-Laufwerk',rel:m[2]};return{vol:'Systemlaufwerk',rel:path.replace(/^\//,'')}}
 function crateBytes(rels){return cat([tag('vrsn','1.0/Serato ScratchLive Crate'),tag('osrt',cat([tag('tvcn','song'),tag('brev',new Uint8Array([0]))])),...['song','artist','bpm','key'].map(c=>tag('ovct',cat([tag('tvcn',c),tag('tvcw','0')]))),...rels.map(r=>tag('otrk',tag('ptrk',r)))])}
 function dbBytes(tracks){const parts=[tag('vrsn','2.0/Serato Scratch LIVE Database')];const now=Math.floor(Date.now()/1000);
@@ -1829,6 +1888,15 @@ function seratoEntries(t,existing){
 }
 const ss32=(u,o)=>(u[o]&0x7f)<<21|(u[o+1]&0x7f)<<14|(u[o+2]&0x7f)<<7|(u[o+3]&0x7f);
 const toSS=v=>new Uint8Array([(v>>>21)&0x7f,(v>>>14)&0x7f,(v>>>7)&0x7f,v&0x7f]);
+/* Serato BeatGrid (ID3 GEOB "Serato BeatGrid"): 2 bytes version, uint32 marker count, markers of float32 position + (uint32 beats to next | float32 BPM for the last) */
+function id3Frames(u){if(!(u[0]===0x49&&u[1]===0x44&&u[2]===0x33))return[];const ver=u[3],fl=u[5],size=ssz(u,6),out=[];if((ver!==3&&ver!==4)||fl&0x80)return out;let p=10;if(fl&0x40)p+=ver===4?ssz(u,10):4+((u[10]<<24|u[11]<<16|u[12]<<8|u[13])>>>0);
+  while(p+10<=Math.min(u.length,10+size)){const id=String.fromCharCode(u[p],u[p+1],u[p+2],u[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;const fs=ver===4?ssz(u,p+4):((u[p+4]<<24|u[p+5]<<16|u[p+6]<<8|u[p+7])>>>0);if(fs<=0||p+10+fs>u.length)break;out.push({id,b:p+10,len:fs});p+=10+fs}return out}
+function seratoGridFrom(u){for(const f of id3Frames(u)){if(f.id!=='GEOB')continue;const d=new TextDecoder('latin1').decode(u.subarray(f.b,Math.min(f.b+64,f.b+f.len)));if(!d.includes('Serato BeatGrid'))continue;
+    const pl=m2Payload(u,f.b,f.len),dv=new DataView(pl.buffer,pl.byteOffset,pl.byteLength);if(pl.length<6)return null;const n=dv.getUint32(2);if(!n||6+n*8>pl.length)return null;const m=[];for(let i=0;i<n;i++)m.push({t:dv.getFloat32(6+i*8),x:i<n-1?dv.getUint32(10+i*8):dv.getFloat32(10+i*8)});
+    const T=[];for(let i=0;i<n;i++){const bpm=i<n-1?60*m[i].x/((m[i+1].t-m[i].t)||1):m[i].x;if(!(bpm>40&&bpm<250)||!isFinite(m[i].t))return null;T.push({t:Math.round(Math.max(0,m[i].t)*1000)/1000,bpm:Math.round(bpm*100)/100,beat:1})}return T.length?T:null}return null}
+async function seratoGridOf(file){try{const h=new Uint8Array(await file.slice(0,10).arrayBuffer());if(!(h[0]===0x49&&h[1]===0x44&&h[2]===0x33))return null;const sz=10+ssz(h,6);if(sz>8e6)return null;return seratoGridFrom(new Uint8Array(await file.slice(0,sz).arrayBuffer()))}catch(e){return null}}
+/* MP3 with a LAME/Info header: the browser decodes gaplessly, rekordbox counts the encoder delay (1105 samples). An own grid is shifted by that to rekordbox time. */
+async function mp3Delay(file,sr){try{const u=new Uint8Array(await file.slice(0,12e4).arrayBuffer());let p=0;if(u[0]===0x49&&u[1]===0x44&&u[2]===0x33)p=10+ssz(u,6);for(let i=p;i<Math.min(u.length-4,p+4096);i++)if(u[i]===0xff&&(u[i+1]&0xe0)===0xe0){const s=new TextDecoder('latin1').decode(u.subarray(i,i+200));return/Xing|Info/.test(s)&&/LAME|Lavc|Lavf/.test(s)?1105/(sr||44100):0}}catch(e){}return 0}
 function isM2Frame(u,body,len){const s=new TextDecoder('latin1').decode(u.subarray(body,Math.min(body+80,body+len)));return s.includes('Serato Markers2')}
 function m2Payload(u,body,len){let p=body+1;const end=body+len;for(let n=0;n<3;n++){while(p<end&&u[p])p++;p++}return u.subarray(p,end)}
 function writeSeratoMp3(buf,t){
@@ -2747,6 +2815,24 @@ function profSave(){const p=cleanProfile(profFormState());if(profErrors(p).lengt
 async function profAct(a){if(a==='save')return profSave();if(a==='export'){const p=cleanProfile(profFormState());download(safeName(p.name)+'.jailr-cues.json',JSON.stringify({app:'JAILR Prep',type:'cue-profile',v:1,profile:p},null,1),'application/json');return}
   if(a==='import'){const f=$('#peFile');f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());const p=cleanProfile(d&&d.type==='cue-profile'?d.profile:d);if(!p)throw 0;p.id='c'+Date.now().toString(36);PE=p;openModal('profile')}catch(e){toast(tr('Das ist kein Cue-Profil.','This is not a cue profile.'),1)}};f.click();return}
   if(a==='delete'){if(!confirm(tr(`Profil „${PE.name}“ löschen?`,`Delete profile “${PE.name}”?`)))return;S.cueProfiles=(S.cueProfiles||[]).filter(x=>x.id!==PE.id);closeModal();setProfile('jailr')}}
+/* ================= B5: measure the own beat detection against rekordbox grids (your tracks stay local) ================= */
+const BCMP={rows:[],run:false};
+async function beatCompare(){const ts=listIds().map(id=>state.tracks.get(id)).filter(t=>t&&t.file&&t.tempos.length&&!t.gridSrc);if(!ts.length){toast(tr('In dieser Playlist gibt es keine Tracks mit rekordbox-Grid und verbundener Datei.','No tracks with a rekordbox grid and a connected file in this playlist.'),1);return}
+  BCMP.rows=[];BCMP.run=true;state.cancel=false;openModal('beatcmp');let i=0;
+  for(const t of ts){if(state.cancel||!BCMP.run)break;i++;const st=$('#bcState');if(st)st.textContent=`${i}/${ts.length} · ${t.title}`;
+    try{const buf=await decodeFile(t.file,22050),d=detectGrid(buf.getChannelData(0),buf.getChannelData(1)||buf.getChannelData(0),22050);if(!d)throw new Error(tr('kein Beat gefunden','no beat found'));
+      const off=-(/\.mp3$/i.test(t.file.name)?await mp3Delay(t.file,t.srate):0),own=d.tempos[0].t-off; // decoder offset by format (MP3: encoder delay), not the measured one – that would hide detection errors // own grid in rekordbox time
+      const T=t.tempos,rb=T[0],per=60/rb.bpm,beats=gridBeats(t,buf.duration-off);let best=null;for(const b of beats){const e=own-b[0];if(!best||Math.abs(e)<Math.abs(best.e))best={e,n:b[1]}}
+      const dBpm=d.bpm-rb.bpm;BCMP.rows.push({t,rbBpm:rb.bpm,bpm:d.bpm,dBpm,ms:Math.round(best.e*10000)/10,down:best.n===1,var:T.length>1,conf:d.down})}
+    catch(e){BCMP.rows.push({t,err:e.message||String(e)})}if(modalKind==='beatcmp')$('#bcBody')&&($('#bcBody').innerHTML=bcmpTable());await sleep(0)}
+  BCMP.run=false;if(modalKind==='beatcmp')openModal('beatcmp')}
+function bcmpSum(){const ok=BCMP.rows.filter(r=>!r.err),n=ok.length||1,p=f=>Math.round(ok.filter(f).length/n*100);return{n:ok.length,bpm:p(r=>Math.abs(r.dBpm)<=0.05),half:p(r=>Math.abs(r.dBpm)>0.05&&(Math.abs(r.bpm*2-r.rbBpm)<0.1||Math.abs(r.bpm/2-r.rbBpm)<0.1)),ms10:p(r=>Math.abs(r.ms)<=10&&Math.abs(r.dBpm)<=0.05),down:p(r=>r.down&&Math.abs(r.ms)<=30&&Math.abs(r.dBpm)<=0.05),med:Math.round(med(ok.map(r=>Math.abs(r.ms)))*10)/10}}
+function bcmpTable(){const s=bcmpSum();return`<div class="sum"><div><b>${s.n}</b><span>${tr('Tracks','tracks')}</span></div><div><b>${s.bpm} %</b><span>BPM ±0,05</span></div><div><b>${s.ms10} %</b><span>${tr('Beat ±10 ms','beat ±10 ms')}</span></div><div><b>${s.down} %</b><span>${tr('Takt 1 richtig','bar 1 right')}</span></div></div>
+  <p class="pnote">${tr(`Median-Abweichung ${s.med} ms. Doppelt/halb erkannt: ${s.half} %.`,`Median deviation ${s.med} ms. Double/half tempo: ${s.half} %.`)}</p>
+  <div class="diff"><table><thead><tr><th>Track</th><th>rekordbox</th><th>JAILR</th><th>ms</th><th>${tr('Takt 1','Bar 1')}</th></tr></thead><tbody>${BCMP.rows.map(r=>r.err?`<tr><td translate="no">${esc(r.t.title)}</td><td colspan="4">${esc(r.err)}</td></tr>`:`<tr><td translate="no">${esc(r.t.title)}${r.var?' <small>(var.)</small>':''}</td><td>${r.rbBpm.toFixed(2)}</td><td class="${Math.abs(r.dBpm)<=0.05?'':'bad'}">${r.bpm.toFixed(2)}</td><td class="${Math.abs(r.ms)<=10?'':'bad'}">${r.ms>0?'+':''}${r.ms}</td><td>${r.down?'✓':'✗'}</td></tr>`).join('')}</tbody></table></div>`}
+function bcmpCsv(){const rows=[['Titel','Artist','Format','rekordbox BPM','JAILR BPM','Abweichung BPM','Abweichung ms','Takt 1 richtig','rekordbox-Grid variabel','Downbeat-Sicherheit','Fehler']];
+  for(const r of BCMP.rows)rows.push(r.err?[r.t.title,r.t.artist,(r.t.fname.split('.').pop()||''),'','','','','','','',r.err]:[r.t.title,r.t.artist,(r.t.fname.split('.').pop()||''),r.rbBpm.toFixed(2),r.bpm.toFixed(2),r.dBpm.toFixed(3).replace('.',','),String(r.ms).replace('.',','),r.down?'ja':'nein',r.var?'ja':'nein',String(r.conf).replace('.',','),'']);
+  const csv='\ufeff'+rows.map(r=>r.map(v=>{const s=String(v??'');return /[";\n]|^[=+\-@]/.test(s)?'"'+s.replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"':s}).join(';')).join('\r\n');download(`Beat-Vergleich_${today()}.csv`,csv,'text/csv;charset=utf-8')}
 /* ================= report a problem: a prepared e-mail, nothing is sent by the app itself ================= */
 const REP={
   browser(){const u=navigator.userAgent,m=u.match(/(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/),b=m?({Edg:'Edge',OPR:'Opera',Version:/Safari/.test(u)?'Safari':'Browser'}[m[1]]||m[1])+' '+m[2]:'unbekannt';
@@ -2776,7 +2862,7 @@ function diffHtml(cx){
     <details class="mo"><summary>Alle Änderungen ansehen</summary><div class="diff"><table><thead><tr><th>Track</th><th>A</th><th>B</th><th>D</th><th>F</th><th>G</th><th>H</th><th>Loop</th><th>Rating</th><th>Kommentar</th></tr></thead><tbody>${rows}</tbody></table></div></details>`}
 function renderXmlDiff(){
   if(!$('#xDiff'))return;const cx=exportCtx();$('#xDiff').innerHTML=diffHtml(cx);
-  const nm=cx.plans.filter(p=>hasMeta(p.t)).length,ok=cx.plans.some(p=>p.changed)||nm;$('#xGo').disabled=!ok||(state.source==='usb'&&!state.lib&&!state.forceStick);$('#xInfo').textContent=ok?(nm?`${nm} Tracks mit geänderten Infos`:''):'Nichts zu exportieren';
+  const nm=cx.plans.filter(p=>hasMeta(p.t)).length,ok=cx.plans.some(p=>p.changed)||nm;$('#xGo').disabled=!ok||(stickish()&&!state.lib&&!state.forceStick);$('#xInfo').textContent=ok?(nm?`${nm} Tracks mit geänderten Infos`:''):'Nichts zu exportieren';
 }
 let tourDj='rb';
 const TOUR=[
@@ -2821,6 +2907,8 @@ function openModal(kind,ctx){
     <div class="field"><label>Empfindlichkeit für den Energieabfall<small>Fein: auch sanfte Outros zählen. Deutlich: nur klare Abfälle.</small></label><select id="sSens"><option value="1.5" ${S.sens<2.5?'selected':''}>Fein</option><option value="3" ${S.sens>=2.5&&S.sens<4.5?'selected':''}>Normal</option><option value="6" ${S.sens>=4.5?'selected':''}>Deutlich</option></select></div>
     <div class="field"><label>Nach dem Verschieben weiterspielen<small>Läuft der Track, springt die Wiedergabe beim Loslassen zum neuen Marker.</small></label>${sw('sDrop',S.playOnDrop)}</div>
     <div class="field"><label>Energie-Skala<small>Fest: gleicher Maßstab für alle Tracks (empfohlen fürs Rating). Relativ: 1–5 gleichmäßig verteilt in der aktuellen Playlist.</small></label><select id="sMode"><option value="abs" ${S.energyMode==='abs'?'selected':''}>Fest</option><option value="rel" ${S.energyMode==='rel'?'selected':''}>Relativ zur Playlist</option></select></div>
+    <div class="field"><label>${tr('Eigenes Beatgrid, wenn keins da ist','Own beatgrid when there is none')}<small>${tr('Für Tracks ohne rekordbox- oder Serato-Grid und für lose Ordner. Erkennt Tempo und Takt 1 selbst.','For tracks without a rekordbox or Serato grid and for loose folders. Detects tempo and bar 1 itself.')}</small></label>${sw('sAuto',S.autoGrid!==false)}</div>
+    <div class="field"><label>${tr('Beat-Erkennung prüfen','Check beat detection')}<small>${tr('Misst die eigene Erkennung an deinen Tracks mit rekordbox-Grid (aktuelle Playlist), Bericht als CSV.','Measures the own detection on your tracks with a rekordbox grid (current playlist), report as CSV.')}</small></label><button class="btn sm" data-act="beatcmp" ${state.source?'':'disabled'}>${tr('Vergleich öffnen','Open comparison')}</button></div>
     <div class="field"><label>Unsichere Tracks nur nach Bestätigung exportieren<small>Empfohlen. Betrifft Tracks mit Sicherheit „niedrig“.</small></label>${sw('sConf',S.requireConfirm)}</div>
     <div class="field"><label>Maximale Tracklänge<small>Längere Dateien (Mixe) werden übersprungen, damit der Browser nicht abstürzt.</small></label><select id="sMax">${[10,20,30].map(v=>`<option ${S.maxMin===v?'selected':''} value="${v}">${v} Minuten</option>`).join('')}</select></div>
     </details>
@@ -2852,6 +2940,9 @@ function openModal(kind,ctx){
     ${ss&&ss.files.length?`<div class="note">${tr(`${ss.files.length} Dateien wurden vorher gesichert und nach dem Schreiben geprüft. Sicherung auf „${esc(ss.root.name)}“ im Ordner „${esc(ss.dir)}“.`,`${ss.files.length} files were backed up first and checked after writing. Backup on “${esc(ss.root.name)}” in the folder “${esc(ss.dir)}”.`)}</div>`:''}</div>
     <div class="foot">${ss&&ss.files.length?`<button class="btn ghost" data-restore="0" style="margin-right:auto">${tr('Alles wiederherstellen','Restore everything')}</button>`:''}<button class="btn primary" data-close>${tr('Fertig','Done')}</button></div>`;
   }else if(kind==='profile'){if(ctx&&ctx.id)PE=cleanProfile(JSON.parse(JSON.stringify(ctx)));h=profHtml();
+  }else if(kind==='beatcmp'){h=`<h2>${tr('Beat-Erkennung prüfen','Check beat detection')}</h2><p class="sub">${tr('Die eigene Erkennung (für Tracks ohne Grid) gegen dein rekordbox-Grid in dieser Playlist. Alles bleibt auf deinem Rechner.','The own detection (for tracks without a grid) against your rekordbox grid in this playlist. Everything stays on your computer.')}</p>
+    <div class="body"><div class="note" id="bcState">${BCMP.run?'…':BCMP.rows.length?tr('Fertig','Done'):''}</div><div id="bcBody">${BCMP.rows.length?bcmpTable():''}</div></div>
+    <div class="foot">${BCMP.run?`<button class="btn ghost" data-bc="stop">${tr('Stopp','Stop')}</button>`:`<button class="btn ghost" data-bc="csv" ${BCMP.rows.length?'':'disabled'} style="margin-right:auto">${tr('Bericht als CSV','Report as CSV')}</button><button class="btn" data-bc="go">${tr(BCMP.rows.length?'Neu messen':'Messen','Measure'+(BCMP.rows.length?' again':''))}</button>`}<button class="btn primary" data-close>${tr('Schließen','Close')}</button></div>`;
   }else if(kind==='legal'){h=`<h2>Rechtliches</h2><div class="body"><p><a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <a href="${CFG.nutzung}" target="_blank" rel="noopener">Nutzungsbedingungen</a></p>
     <h3>Marken</h3><p style="color:var(--smoke);line-height:1.6">JAILR Prep ist ein unabhängiges Werkzeug. Es steht in keiner Verbindung zu AlphaTheta, Pioneer DJ oder Serato und wird von ihnen weder angeboten noch unterstützt. rekordbox, Pioneer DJ und Serato sind Marken ihrer jeweiligen Inhaber und werden nur genannt, um die Kompatibilität zu beschreiben.</p>
     <h3>Nutzung auf eigene Verantwortung</h3><p style="color:var(--smoke);line-height:1.6">Sichere deine Library, bevor du Dateien importierst oder schreiben lässt. Verwende nur Musik, die du nutzen darfst.</p>
@@ -2860,7 +2951,7 @@ function openModal(kind,ctx){
     <h3>${tr('Daten','Data')}</h3><p style="color:var(--smoke);line-height:1.6">${tr('Alles läuft lokal in deinem Browser, die App kann technisch keine Daten senden. Geteilte Links enthalten das Set selbst; „Problem melden“ öffnet nur dein Mailprogramm.','Everything runs locally in your browser, the app technically cannot send data. Shared links contain the set itself; “Report a problem” only opens your mail app.')}</p>
     <h3>Schrift</h3><p style="color:var(--smoke);line-height:1.6">Space Grotesk, © The Space Grotesk Project Authors, lizenziert unter der SIL Open Font License 1.1 (openfontlicense.org).</p></div><div class="foot"><button class="btn primary" data-close>Schließen</button></div>`;
   }else if(kind==='xml'){
-    const usb=state.source==='usb',needLib=usb&&!state.lib;
+    const usb=stickish(),needLib=usb&&!state.lib;
     h=`<h2>Nach rekordbox exportieren</h2><div class="body">
     ${needLib?`<div class="note err"><b>Erst deine Collection-XML laden.</b> Du arbeitest vom Stick. Ohne deine Collection würde rekordbox jeden Track <b>doppelt</b> anlegen, weil die Pfade auf den Stick zeigen.<br><br>rekordbox → ${RBM('xml')}, dann hier laden. Die App ordnet die Tracks selbst zu.<div class="row" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm primary" data-act="loadLib">Collection-XML laden</button></div>
       <label style="display:flex;gap:8px;margin-top:12px;align-items:flex-start"><input type="checkbox" id="xForce" ${state.forceStick?'checked':''}> <span>Trotzdem mit Stick-Pfaden exportieren (nur für einen Rechner, auf dem die Tracks nicht in der Library sind)</span></label></div>`:''}
@@ -2874,7 +2965,7 @@ function openModal(kind,ctx){
     ${fileBox()}<div id="xDiff"></div></div>
     </div><div class="foot"><span class="info" id="xInfo"></span><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" id="xGo" data-act="doXml">${xmlApi()?'Prüfen & speichern':'Prüfen & herunterladen'}</button></div>`;
   }else if(kind==='planxml'){const cx=planCx();
-    const needLib=state.source==='usb'&&!state.lib;
+    const needLib=stickish()&&!state.lib;
     h=`<h2>Set als rekordbox-Playlist</h2><p class="sub">„${esc(cx.name)}“ mit ${cx.ids.length} Tracks in genau dieser Reihenfolge.</p><div class="body">
     ${needLib?`<div class="note err"><b>Erst deine Collection-XML laden</b>, sonst legt rekordbox die Tracks doppelt an. <div style="margin-top:8px"><button class="btn sm primary" data-act="loadLib">Collection-XML laden</button></div></div>`:''}
     ${fileBox()}${diffHtml(cx)}
@@ -2939,7 +3030,7 @@ function openModal(kind,ctx){
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="doSerato" id="sGo">ZIP herunterladen</button></div>`;
   }
   m.innerHTML=h;m.onchange=null;m.oninput=null;m.onclick=null;m.classList.remove('wide');$('#modalBg').classList.add('on');m.scrollTop=0;
-  if(kind==='settings'){$('#sProf').onchange=e=>setProfile(e.target.value);const prev=()=>{const t=state.tracks.get(state.focus)||[...state.tracks.values()].find(x=>x.analysis);const el=$('#tplPrev');if(el)el.textContent=t&&t.analysis?tr('Beispiel','Example')+` (${t.title}): `+withTag(t.comments,commentTag(t)):tr('Beispiel: ','Example: ')+cTpl().replace(/\{(energie|energy)\}/g,'4').replace('{max}',eMax()).replace('{gaintext}','Gain +3 dB').replace('{gain}','+3 dB').replace('{lufs}','-7.9').replace(/\{(key|camelot)\}/g,'8A').replace('{openkey}','1m').replace('{classic}','Am').replace('{bpm}','126').replace('{stars}','★★★★☆')};prev();
+  if(kind==='settings'){$('#sAuto').onchange=e=>{S.autoGrid=e.target.checked;saveS()};$('#sProf').onchange=e=>setProfile(e.target.value);const prev=()=>{const t=state.tracks.get(state.focus)||[...state.tracks.values()].find(x=>x.analysis);const el=$('#tplPrev');if(el)el.textContent=t&&t.analysis?tr('Beispiel','Example')+` (${t.title}): `+withTag(t.comments,commentTag(t)):tr('Beispiel: ','Example: ')+cTpl().replace(/\{(energie|energy)\}/g,'4').replace('{max}',eMax()).replace('{gaintext}','Gain +3 dB').replace('{gain}','+3 dB').replace('{lufs}','-7.9').replace(/\{(key|camelot)\}/g,'8A').replace('{openkey}','1m').replace('{classic}','Am').replace('{bpm}','126').replace('{stars}','★★★★☆')};prev();
     $('#sTpl').oninput=e=>{const v=e.target.value;if((S.cTpl||'').trim()&&!(S.cTplHist||[]).includes(S.cTpl.trim()))S.cTplHist=[S.cTpl.trim(),...(S.cTplHist||[])].slice(0,8);S.cTpl=v;saveS();prev()};
     $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const i=$('#sTpl');if(!i.value)i.value=cTpl();const p=i.selectionStart??i.value.length;i.value=i.value.slice(0,p)+'{'+b.dataset.ph+'}'+i.value.slice(p);i.dispatchEvent(new Event('input'));i.focus()});
     $('#sEScale').onchange=e=>{S.eScale=+e.target.value;saveS();relCache=null;renderAll();prev()};$('#sKeyFmt').onchange=e=>{S.keyFmt=e.target.value;saveS();renderAll();if(PLAN.on)renderPlan();prev()};$('#sColor').onchange=e=>{S.writeColor=e.target.value;saveS()};
@@ -2959,6 +3050,7 @@ function openModal(kind,ctx){
   if(kind==='share'){m.oninput=()=>renderShare();renderShare()}
   if(kind==='shareopen')$('#shFile').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<3e6)SHARE.open(await f.text())};
   if(kind==='profile'){m.onclick=e=>{const b=e.target.closest('[data-pa]');if(b)profAct(b.dataset.pa)};m.onchange=m.oninput=e=>{if(!e.target.dataset.pe&&e.target.id!=='peName')return;PE=cleanProfile(profFormState());PE.dirty=1;const er=profErrors(PE),sv=$('[data-pa=save]');if(sv)sv.disabled=er.length>0;let n=$('#modal .note.err');if(er.length){if(!n){n=document.createElement('div');n.className='note err';$('#modal .body').append(n)}n.textContent=er.join(' · ')}else if(n)n.remove()}}
+  if(kind==='beatcmp')m.onclick=e=>{const b=e.target.closest('[data-bc]');if(!b)return;const a=b.dataset.bc;if(a==='go')beatCompare();else if(a==='stop'){BCMP.run=false;state.cancel=true}else if(a==='csv')bcmpCsv()};
   if(kind==='report')m.onclick=async e=>{const b=e.target.closest('[data-rep]');if(!b)return;if(b.dataset.rep==='go')reportGo();else{try{await navigator.clipboard.writeText($('#repTxt').value);toast('Kopiert')}catch(x){$('#repTxt').select();document.execCommand('copy')}}};
   if(kind==='account')m.onclick=e=>{const b=e.target.closest('[data-acc]');if(b)accAct(b.dataset.acc,b)};
   if(kind==='accmerge')m.onclick=e=>{const b=e.target.closest('[data-mg]');if(!b)return;const r=b.dataset.mg;ctx.done=1;closeModal();ctx.res(r==='x'?null:r==='dev')};
@@ -2990,7 +3082,7 @@ $('#btnReport').hidden=!CFG.support;$('#mVer').textContent=BUILD;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]'),id=b&&b.dataset.menu;if(b&&!b.disabled){const m=$('#'+id),on=!m.classList.contains('open');$$('.menu.open').forEach(x=>x.classList.remove('open'));m.classList.toggle('open',on);return}if(!e.target.closest('.menu.keep'))$$('.menu.open').forEach(x=>x.classList.remove('open'))});
 $('#exportMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#exportMenu').classList.remove('open');if(b.dataset.act==='csv')exportCsv();else if(b.dataset.act==='share')openModal('share');else if(b.dataset.act==='active')openModal('activeintro');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='xml')openModal('planxml');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='serato')planSerato();else openModal(b.dataset.act)};
 $('#modalBg').addEventListener('change',e=>{if(e.target.matches('[data-risky]')){S.risky=e.target.checked;saveS();openModal(modalKind,modalCtx)}});
-$('#modalBg').addEventListener('click',e=>{const rb=e.target.closest('[data-restore]');if(rb){if(confirm(tr('Die gesicherten Dateien zurückschreiben? Was die App geschrieben hat, wird damit ersetzt bzw. entfernt.','Write the backed-up files back? What the app wrote will be replaced or removed.')))restoreBackup(+rb.dataset.restore);return}if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='profEdit'){openModal('profile',profOf(S.cueProfile||'jailr'))}if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
+$('#modalBg').addEventListener('click',e=>{const rb=e.target.closest('[data-restore]');if(rb){if(confirm(tr('Die gesicherten Dateien zurückschreiben? Was die App geschrieben hat, wird damit ersetzt bzw. entfernt.','Write the backed-up files back? What the app wrote will be replaced or removed.')))restoreBackup(+rb.dataset.restore);return}if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='beatcmp'){BCMP.rows=[];openModal('beatcmp')}if(a.dataset.act==='profEdit'){openModal('profile',profOf(S.cueProfile||'jailr'))}if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
 function saveMeta(reset){const t=state.tracks.get(state.focus);if(!t)return;applyMeta(t);let meta=null;
   if(!reset){meta={};for(const[k]of META){const v=$('#me_'+k).value.trim();if(v!==String(t.orig[k]??''))meta[k]=v}if(!Object.keys(meta).length)meta=null}
   if(meta&&meta.keyRaw&&!parseKey(meta.keyRaw)){toast('Key nicht erkannt – z.B. 8A, Am oder F#m',1);return}

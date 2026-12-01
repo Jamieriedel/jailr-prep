@@ -7,9 +7,16 @@ def csp(s,connect,worker="'none'"):
 s=open('src/src.html').read()
 # build version: app version + hash over everything that ends up in dist → new deploy = new service worker = update notice
 _app=re.search(r"APP_V='([^']+)'",s).group(1)
-_h=hashlib.sha256(s.encode()+open(os.environ.get('JAILR_CONFIG','src/config.json'),'rb').read()+b''.join(open('pwa/'+f,'rb').read() for f in sorted(os.listdir('pwa')))).hexdigest()[:8]
+_h=hashlib.sha256(s.encode()+b''.join(open('src/i18n/'+f,'rb').read() for f in sorted(os.listdir('src/i18n')))+open(os.environ.get('JAILR_CONFIG','src/config.json'),'rb').read()+b''.join(open('pwa/'+f,'rb').read() for f in sorted(os.listdir('pwa')))).hexdigest()[:8]
 BUILD=_app+'-'+_h
 s=s.replace('__BUILD__',BUILD)
+_en={}
+for _f in sorted(os.listdir('src/i18n')):
+    if _f.endswith('.json'):
+        for k,v in json.load(open('src/i18n/'+_f,encoding='utf-8')).items():
+            assert k not in _en or _en[k]==v,'i18n doppelt: '+k
+            _en[k]=v
+s=s.replace('__I18N_EN__',json.dumps(_en,ensure_ascii=False,separators=(',',':')).replace('</','<\\/'))
 s=s.replace('__FONT__',base64.b64encode(open('src/space-grotesk-latin-wght-normal.woff2','rb').read()).decode())
 cfg=json.load(open(os.environ.get('JAILR_CONFIG','src/config.json')))
 s=csp(s.replace('__CONFIG__',json.dumps(cfg)),cfg['api'] or "'none'","blob: 'self'")

@@ -468,7 +468,7 @@ body.planning aside{display:block}
   <button class="btn ghost icon" id="btnAcc" hidden title="Konto" aria-label="Konto"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg></button>
   <button class="btn ghost icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
   <div class="menu-wrap no-m"><button class="btn ghost icon" data-menu="helpMenu" title="Hilfe" aria-label="Hilfe" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
-    <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button><button id="btnReport" role="menuitem" hidden><div>Problem melden<small>Per E-Mail, mit Version und Problemliste</small></div></button><div class="mver" id="mVer"></div></div></div>
+    <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button><button id="btnReport" role="menuitem" hidden><div>Problem melden<small>Per E-Mail, mit Version und Problemliste</small></div></button><button data-lang="x" id="btnLang" role="menuitem" translate="no"><div>Deutsch · English<small>Sprache / Language</small></div></button><div class="mver" id="mVer" translate="no"></div></div></div>
 </header>
 <aside id="side" aria-label="Playlists"></aside>
 <div class="bar" id="bar">
@@ -486,7 +486,7 @@ body.planning aside{display:block}
   <div class="grab"></div><button class="btn ghost icon dclose" id="dClose" aria-label="Details schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="dh">
     <button class="btn icon" id="btnPlay" title="Abspielen / Stopp (Leertaste)" aria-label="Abspielen oder stoppen"><svg class="i" viewBox="0 0 24 24" id="playIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
-    <div id="dArt"></div><div style="min-width:0"><div class="tn" id="dTitle"></div><div class="ta" id="dArtist"></div></div>
+    <div id="dArt"></div><div style="min-width:0"><div class="tn" id="dTitle" translate="no"></div><div class="ta" id="dArtist" translate="no"></div></div>
     <div class="facts" id="dFacts"></div>
     <div class="spacer"></div>
     <div class="jumps" id="dJumps"></div>
@@ -1227,6 +1227,34 @@ function autoStars(t){const a=t.analysis;if(!a)return 0;
 function stars(t){return t.manual&&t.manual.E?t.manual.E:autoStars(t)}
 
 /* ANALYSIS-END */
+/* ================= language: German source, English via dictionary =================
+   Existing UI text is written in German and translated where it lands in the DOM (text nodes, title, aria-label, placeholder).
+   Numbers and „quoted“ names are placeholders, so "12 Tracks analysiert" and "3 Tracks analysiert" share one entry.
+   New code says both directly: tr('Neu laden','Reload'). User data (titles, artists, playlist names) sits under translate="no" and is never touched. */
+const LANG={cur:'de',miss:new Set(),D:null,
+  pick(){let l='';try{l=localStorage.getItem('jailr-lang')||''}catch(e){}if(l!=='de'&&l!=='en')l=/^de\b/i.test(navigator.language||'')||(navigator.languages||[]).slice(0,1).some(x=>/^de\b/i.test(x))?'de':'en';return l},
+  dict(){if(!this.D){const d=__I18N_EN__;this.D={s:new Map(Object.entries(d))}}return this.D}};
+const NUM_RE=/[+\-−]?\d+(?:[.,]\d+)?/g,Q_RE=/„([^“]*)“/g;
+function L(s){if(LANG.cur==='de'||s==null)return s;s=String(s);const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),core=m[2];if(!core||!/\p{L}{2}/u.test(core))return s;const D=LANG.dict().s;
+  let r=D.get(core);if(r==null){const qs=[],ns=[];const k=core.replace(Q_RE,(_,q)=>{qs.push(q);return'{Q}'}).replace(NUM_RE,x=>{ns.push(x);return'{N}'});
+    r=k!==core?D.get(k):null;if(r!=null){let qi=0,ni=0;r=r.replace(/\{Q\}/g,()=>'“'+(qs[qi++]??'')+'”').replace(/\{N\}/g,()=>{const x=ns[ni++]??'';return x.replace(/^(\d+),(\d+)$/,'$1.$2')})}
+    else{if(/[a-zäöüß]{3}/i.test(core)&&LANG.miss.size<5000)LANG.miss.add(k);return s}}
+  return m[1]+r+m[3]}
+const tr=(de,en)=>LANG.cur==='en'?en:de;
+const I18N={attrs:['title','aria-label','placeholder'],
+  skip(n){const e=n.nodeType===1?n:n.parentElement;return!e||!!e.closest('[translate=no],script,style,textarea')},
+  text(n){if(this.skip(n))return;const de=n.__de!=null&&n.data===n.__en?n.__de:n.data;if(LANG.cur==='de'){if(n.__de!=null&&n.data===n.__en){n.data=n.__de}n.__de=null;return}
+    const en=L(de);if(en!==de){n.__de=de;n.__en=en;if(n.data!==en)n.data=en}},
+  attr(e,a){if(!e.hasAttribute(a)||this.skip(e))return;const v=e.getAttribute(a),st=e.__deA||(e.__deA={}),de=st[a]&&v===st[a].en?st[a].de:v;
+    if(LANG.cur==='de'){if(st[a]&&v===st[a].en)e.setAttribute(a,st[a].de);delete st[a];return}const en=L(de);if(en!==de){st[a]={de,en};if(v!==en)e.setAttribute(a,en)}},
+  walk(root){if(!root)return;if(root.nodeType===3){this.text(root);return}if(root.nodeType!==1||this.skip(root))return;
+    for(const a of this.attrs)this.attr(root,a);const w=document.createTreeWalker(root,5,{acceptNode:n=>n.nodeType===1&&n.closest('[translate=no],script,style,textarea')?2:1});let n;
+    while(n=w.nextNode()){if(n.nodeType===3)this.text(n);else for(const a of this.attrs)if(n.hasAttribute(a))this.attr(n,a)}},
+  init(){LANG.cur=LANG.pick();document.documentElement.lang=LANG.cur;
+    this.mo=new MutationObserver(ms=>{if(LANG.cur==='de')return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>this.walk(n));else if(m.type==='characterData')this.text(m.target);else this.attr(m.target,m.attributeName)}});
+    this.mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:this.attrs});if(LANG.cur!=='de'){this.walk(document.body);document.title=L(document.title)}},
+  set(l){if(l===LANG.cur)return;LANG.cur=l;try{localStorage.setItem('jailr-lang',l)}catch(e){}document.documentElement.lang=l;document.title=l==='en'?L('JAILR Prep – Cue & Energy Lab'):'JAILR Prep – Cue & Energy Lab';
+    this.walk(document.body);renderAll();if(PLAN.on)renderPlan();if(SM.on)renderSm();if($('#modalBg').classList.contains('on')&&modalKind)openModal(modalKind,modalCtx)}};
 /* ================= manual edits + undo ================= */
 const HIST=[],REDO=[];
 const cloneM=m=>m?JSON.parse(JSON.stringify(m)):null;
@@ -1302,9 +1330,9 @@ function renderSide(){
   const hidden=p=>{for(const c of state.collapsed)if(p===c||p.startsWith(c+'/'))return true;return false};
   for(const n of state.tree){
     if(n.type==='folder'){const par=n.key.split('/').slice(0,-1).join('/');if(par&&hidden(par))continue;
-      h+=`<div class="pl folder ${state.collapsed.has(n.key)?'collapsed':''}" data-folder="${esc(n.key)}" tabindex="0" style="padding-left:${8+n.depth*14}px"><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="nm">${esc(n.name)}</span></div>`}
+      h+=`<div class="pl folder ${state.collapsed.has(n.key)?'collapsed':''}" data-folder="${esc(n.key)}" tabindex="0" style="padding-left:${8+n.depth*14}px"><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="nm" translate="no">${esc(n.name)}</span></div>`}
     else{if(n.parent&&hidden(n.parent))continue;const p=state.playlists[n.idx];
-      h+=`<div class="pl ${state.cur===n.idx?'active':''}" data-pl="${n.idx}" tabindex="0" style="padding-left:${8+n.depth*14+(n.depth?4:0)}px"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="nm">${esc(p.name)}</span>${prog(p.ids)}<span class="ct">${p.ids.length}</span></div>`}}
+      h+=`<div class="pl ${state.cur===n.idx?'active':''}" data-pl="${n.idx}" tabindex="0" style="padding-left:${8+n.depth*14+(n.depth?4:0)}px"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span class="nm" translate="no">${esc(p.name)}</span>${prog(p.ids)}<span class="ct">${p.ids.length}</span></div>`}}
   el.innerHTML=h+`<div class="hin ${state.busy?'glow':''}">${HIN(null)}</div><div class="side-legal">${LEGAL()}</div>`;
 }
 function renderBar(){
@@ -1325,7 +1353,7 @@ function rowHtml(t,pos){
   const a=t.analysis,s=stars(t),ct=a?computeCues(t):null;
   const cb=k=>{if(!ct||!con)return`<span class="cb ${k}">${LBL[k]}</span>`;let st=slotState(t,k);const bw=k!=='L'&&st!=='kept'&&st!=='none'?blocked(t,cueTimes(t),k):'';return`<span class="cb ${k} ${st==='kept'?'kept':st==='none'||bw?'none':'on'}" title="${k==='L'?'Emergency Loop':CUE[k].name}${bw?' – wird nicht gesetzt: '+esc(bw):st==='kept'?' – vorhandener Cue bleibt':st==='none'?' – keine passende Stelle':st==='repl'?' – ersetzt vorhandenen':''}">${LBL[k]}</span>`};
   const cls=['r',state.sel.has(t.id)?'sel':'',state.focus===t.id?'focus':'',PB.id===t.id&&PB.st!=='stop'?'isplay':''].join(' ');const con=cuesOn(t);
-  return`<tr data-id="${esc(t.id)}" class="${cls}"><td class="num">${pos}</td><td class="tt" title="${esc(t.path)}"><div class="ttw">${artTag(t,'',t.file)}<div class="ttx"><div class="ti">${esc(t.title)}${hasMeta(t)?'<span class="edt" title="Infos bearbeitet">●</span>':''}</div><div class="ar">${esc(t.artist)||'&nbsp;'}</div></div></div></td>
+  return`<tr data-id="${esc(t.id)}" class="${cls}"><td class="num">${pos}</td><td class="tt" title="${esc(t.path)}"><div class="ttw">${artTag(t,'',t.file)}<div class="ttx" translate="no"><div class="ti">${esc(t.title)}${hasMeta(t)?'<span class="edt" title="Infos bearbeitet">●</span>':''}</div><div class="ar">${esc(t.artist)||'&nbsp;'}</div></div></div></td>
   <td class="r">${t.bpm?t.bpm.toFixed(1):'–'}</td>
   <td>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span><span class="kn">${esc(t.keyName)}</span>`:`<span class="kn">${esc(t.keyRaw)||'–'}</span>`}</td>
   <td>${a?`<span class="meter" data-s="${s}"><i></i><i></i><i></i><i></i><i></i></span>${t.manual&&t.manual.E?'<span class="man" title="manuell gesetzt">●</span>':''}<span class="esc">${a.score}</span>`:'<span class="meter"><i></i><i></i><i></i><i></i><i></i></span>'}</td>
@@ -1435,8 +1463,8 @@ function drawTL(){
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const F='"Space Grotesk",sans-serif';
   if(!a&&t.pwav){const v=t.pwav,n=v.length,mid=h*0.6;for(let i=0;i<n;i++){const X=i/n*w,bw=Math.max(1,w/n-0.8),hh=v[i]/31*(mid-14);c.fillStyle='rgba(115,109,99,.55)';c.fillRect(X,mid-hh,bw,hh);c.fillStyle='rgba(115,109,99,.28)';c.fillRect(X,mid+1,bw,hh*0.45)}
-    c.fillStyle='#ABA499';c.font=`12px ${F}`;c.fillText('Vorschau aus rekordbox – analysieren für Cues und Energie',12,18);return}
-  if(!a){c.fillStyle='#736D63';c.font=`13px ${F}`;c.fillText(t.status==='error'?'Analyse fehlgeschlagen':t.file?'Noch keine Analyse – Enter drücken':'Keine Audiodatei verbunden',14,h/2+4);return}
+    c.fillStyle='#ABA499';c.font=`12px ${F}`;c.fillText(L('Vorschau aus rekordbox – analysieren für Cues und Energie'),12,18);return}
+  if(!a){c.fillStyle='#736D63';c.font=`13px ${F}`;c.fillText(L(t.status==='error'?'Analyse fehlgeschlagen':t.file?'Noch keine Analyse – Enter drücken':'Keine Audiodatei verbunden'),14,h/2+4);return}
   const ct=cueTimes(t),cc=ct.c,n=a.rms.length,TOP=24,BOT=h-14,mid=TOP+(BOT-TOP)*0.62,up=mid-TOP-2,dn=BOT-mid-2;
   const rT=pct(a.rms,0.97),lT=pct(a.low,0.97),m9=pct(a.mid,0.9),nv=(v,top)=>clamp((v-(top-30))/30);
   const SC={intro:'#5B8CFF',main:'#F0443A',groove:'#FFB224',break:'#736D63',build:'#B07CFF',outro:'#4CD07D'},SN={intro:'Intro',main:'Drop',groove:'Groove',break:'Break',build:'Build',outro:'Outro'};
@@ -1809,7 +1837,7 @@ function trans(a,b,cx,want){ // a→b: score 0–100, reason, warnings
   let s=wk*k.s+wb*p.s+we*(0.55*es+0.45*sm);const artist=a.artist&&a.artist===b.artist;if(artist)s-=0.05;
   if(k.clash)s-=0.1;if(p.jump)s-=0.08;
   const sa=stars0(a),sb=stars0(b),ds=sa!=null&&sb!=null?sb-sa:null,warn=[];if(k.clash)warn.push('Key-Clash');if(p.jump)warn.push('BPM-Sprung');if(k.k==='?')warn.push('Key fehlt');
-  const why=`${k.t}${k.boost&&PLAN.boost?' (Boost)':''}, ${p.t}${ds==null?'':ds===0?', Energie gleich':`, Energie ${ds>0?'+':'−'}${Math.abs(ds)}`}${artist?', gleicher Artist':''}`;
+  const why=`${k.t}${k.boost&&PLAN.boost?' (Boost)':''}, ${L(p.t)}${ds==null?'':ds===0?tr(', Energie gleich',', same energy'):`, ${tr('Energie','energy')} ${ds>0?'+':'−'}${Math.abs(ds)}`}${artist?tr(', gleicher Artist',', same artist'):''}`;
   return{s:Math.round(100*clamp(s)),why,warn,k,p,de}}
 const stars0=t=>t.manual&&t.manual.E?t.manual.E:t.analysis?autoStars(t):t.rating?Math.round(t.rating/51):null;
 const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -1898,7 +1926,7 @@ function renderPlan(){
 }
 const planWant=(T,i,tot)=>{const m=x=>(T[x].s+T[x].L/2)/tot;return curveAt(m(i))-curveAt(m(i-1))};
 function trHtml(x,i){const hot=x.warn.length||x.s<65;return`<div class="ptr ${scCls(x.s)}" data-tr="${i}" title="Übergangs-Score ${x.s} von 100"><button class="hear ${MIX.i===i&&MIX.st!=='stop'?'on':''}" data-hear="${i}" aria-label="Übergang anhören" title="Übergang anhören"><svg viewBox="0 0 24 24">${MIX.i===i&&MIX.st!=='stop'?ICO_STOP:ICO_PLAY}</svg></button><i></i><span class="pwhy">${esc(x.why.replace(/, /g,' · '))}</span>${x.warn.map(w=>`<span class="pw">${w}</span>`).join('')}${hot?`<button class="lnk" data-bridge="${i}" title="Track suchen, der zwischen beide passt">Brücke suchen</button>`:''}<span class="psc">${x.s}</span></div>${MIX.i===i?MIX.html(i):''}`}
-function piHtml(t,i,T,cx){const s=stars0(t),lk=isLk(t.id,i);return`<div class="pi ${PLAN.sel===t.id?'sel':''} ${lk?'lock':''} ${PB.id===t.id&&PB.st!=='stop'?'isplay':''}" role="listitem" data-id="${esc(t.id)}" data-i="${i}" tabindex="0"><span class="pgrip" data-grip="${i}" title="${lk?'Fixiert':'Ziehen zum Umsortieren'}" aria-hidden="true">⠿</span><span class="pnum">${i+1}</span>${artTag(t,'',t.file)}<div class="ptx"><div class="ptitle">${esc(t.title)}</div><div class="part">${esc(t.artist)||'&nbsp;'}</div></div>
+function piHtml(t,i,T,cx){const s=stars0(t),lk=isLk(t.id,i);return`<div class="pi ${PLAN.sel===t.id?'sel':''} ${lk?'lock':''} ${PB.id===t.id&&PB.st!=='stop'?'isplay':''}" role="listitem" data-id="${esc(t.id)}" data-i="${i}" tabindex="0"><span class="pgrip" data-grip="${i}" title="${lk?'Fixiert':'Ziehen zum Umsortieren'}" aria-hidden="true">⠿</span><span class="pnum">${i+1}</span>${artTag(t,'',t.file)}<div class="ptx" translate="no"><div class="ptitle">${esc(t.title)}</div><div class="part">${esc(t.artist)||'&nbsp;'}</div></div>
   <span class="pmeta">${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span>`:'<span class="kn">–</span>'}<span class="pbpm">${t.bpm?t.bpm.toFixed(0):'–'}</span><span class="meter" data-s="${s||0}" title="${s?`Energie ${s}/5`:'nicht analysiert'}"><i></i><i></i><i></i><i></i><i></i></span></span>
   <span class="pbtn"><button data-lock="${esc(t.id)}" class="${PLAN.lock.has(t.id)?'on':''}" aria-pressed="${PLAN.lock.has(t.id)}" aria-label="Fixieren" title="An dieser Stelle fixieren (F)"><svg class="i" viewBox="0 0 24 24"><path d="${PLAN.lock.has(t.id)?'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z':'M7 11V8a5 5 0 0 1 9.6-2M5 11h14v9H5z'}"/></svg></button><button data-rm="${esc(t.id)}" aria-label="Aus dem Set entfernen" title="Entfernen (Entf)">×</button></span></div>`}
 function suggest(afterI,cx,T,tot,mode){ // mode 'next': after track i · 'swap': instead of i · 'bridge': between i-1 and i
@@ -1908,7 +1936,7 @@ function suggest(afterI,cx,T,tot,mode){ // mode 'next': after track i · 'swap':
     const s=x&&y?0.45*x.s+0.4*y.s+0.15*ef:x?0.8*x.s+0.2*ef:y?0.8*y.s+0.2*ef:ef;return{t,s:Math.round(s),why:x?x.why:y?y.why:'',warn:[...(x?x.warn:[]),...(y?y.warn.map(w=>w+' danach'):[])],y}}).sort((a,b)=>b.s-a.s).slice(0,8)}
 function sugHtml(cx,T,tot){const i=PLAN.ids.indexOf(PLAN.sel),mode=PLAN.smode||'next',n=PLAN.moreSug?8:4,L=suggest(i,cx,T,tot,mode);
   return`<div class="psug"><div class="pshead"><div class="seg"><button data-sm="next" class="${mode==='next'?'on':''}">Danach</button><button data-sm="bridge" class="${mode==='bridge'?'on':''}" ${i?'':'disabled'}>Davor</button><button data-sm="swap" class="${mode==='swap'?'on':''}">Ersetzen</button></div><button class="lnk" data-p="closeSug">schließen</button></div>
-  ${L.slice(0,n).map(x=>`<div class="psi ${PB.id===x.t.id&&PB.st!=='stop'?'isplay':''}" data-id="${esc(x.t.id)}">${artTag(x.t,'',x.t.file)}<div class="ptx"><div class="ptitle">${esc(x.t.title)}</div><div class="pwhy">${esc(x.why.replace(/, /g,' · '))}${x.warn.length?` <span class="pw">${esc(x.warn.join(', '))}</span>`:''}</div></div><span class="psc ${scCls(x.s)}t">${x.s}</span><button class="btn sm" data-add="${esc(x.t.id)}">${mode==='swap'?'Tauschen':'Einfügen'}</button></div>`).join('')||'<div class="pnote">Keine weiteren Tracks in der Auswahl.</div>'}${L.length>n?'<button class="lnk" data-p="moreSug">Mehr zeigen</button>':''}</div>`}
+  ${L.slice(0,n).map(x=>`<div class="psi ${PB.id===x.t.id&&PB.st!=='stop'?'isplay':''}" data-id="${esc(x.t.id)}">${artTag(x.t,'',x.t.file)}<div class="ptx"><div class="ptitle" translate="no">${esc(x.t.title)}</div><div class="pwhy">${esc(x.why.replace(/, /g,' · '))}${x.warn.length?` <span class="pw">${esc(x.warn.join(', '))}</span>`:''}</div></div><span class="psc ${scCls(x.s)}t">${x.s}</span><button class="btn sm" data-add="${esc(x.t.id)}">${mode==='swap'?'Tauschen':'Einfügen'}</button></div>`).join('')||'<div class="pnote">Keine weiteren Tracks in der Auswahl.</div>'}${L.length>n?'<button class="lnk" data-p="moreSug">Mehr zeigen</button>':''}</div>`}
 function drawCurve(){const cv=$('#pCv');if(!cv)return;const w=cv.clientWidth,h=cv.clientHeight,dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const T=planTimes(),tot=T.reduce((x,y)=>x+y.L,0),full=PLAN.all?Math.max(1,tot):Math.max(tot,PLAN.min*60),cx=planCtx(),y=e=>h-14-(e-1)/4*(h-26),col=['#5B8CFF','#45C2D8','#7BD65A','#FFB224','#F0443A'];
   c.strokeStyle='#24221f';for(let e=1;e<=5;e++){c.beginPath();c.moveTo(0,y(e));c.lineTo(w,y(e));c.stroke()}
@@ -1941,7 +1969,7 @@ function bindPlan(){
       else if(a==='clear')planDo(()=>{PLAN.ids=[];PLAN.lock.clear();PLAN.sel=null});
       else if(a==='save'){const n=planName();await IDB.put('sets',n,planData());if(!PLAN.names.includes(n))PLAN.names.push(n);toast(`Set „${n}“ gespeichert`);renderPlan()}return}
     if(b=q('[data-load]')){const d=await IDB.get('sets',b.dataset.load);if(d){PLAN.hist.push(planSnap());const miss=planApply(d);planSave();renderPlan();toast(miss?`${miss} Tracks dieses Sets sind nicht in der geladenen Library`:'Set geladen')}return}
-    if(b=q('[data-del]')){const n=b.dataset.del;if(!confirm(`Set „${n}“ löschen?`))return;await IDB.put('sets',n,null);PLAN.names=PLAN.names.filter(x=>x!==n);renderPlan();return}
+    if(b=q('[data-del]')){const n=b.dataset.del;if(!confirm(L(`Set „${n}“ löschen?`)))return;await IDB.put('sets',n,null);PLAN.names=PLAN.names.filter(x=>x!==n);renderPlan();return}
     if(b=q('summary')){const d=b.parentElement;if(d.dataset.d)PLAN.open[d.dataset.d]=!d.open;return}if(q('label.pchk'))return;
     if(b=q('[data-cv]')){const k=b.dataset.cv;planDo(()=>{if(k==='free')PLAN.pts=Array.from({length:CN},(_,i)=>curveAt(i/(CN-1)));else{PLAN.curve=k;PLAN.pts=null}});return}
     if(b=q('[data-sm]')){PLAN.smode=b.dataset.sm;renderPlan();return}
@@ -2107,7 +2135,7 @@ async function accAct(a,btn){btn.disabled=true;try{
  }catch(e){toast(e.message,1)}finally{btn.disabled=false}}
 const HIN=eta=>{const t=eta==null?'Läuft auf Kaffee.':eta<15?'Kurz genug für einen Ristretto.':eta<50?'Reicht für einen Espresso.':'Zeit für einen Filterkaffee.';return`<i class="ember"></i><span>${t} <a href="https://hinoko.coffee" target="_blank" rel="noopener sponsored">hinoko®</a> <small>Anzeige, meine Marke</small></span>`};
 function hin(eta){for(const e of $$('.hin')){const k=eta==null?'':eta<15?'a':eta<50?'b':'c';e.classList.toggle('glow',eta!=null);if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=HIN(eta)}}}
-const LEGAL=()=>`<a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <button class="lnk" data-legal>Rechtliches</button>${CFG.support?' · <button class="lnk" data-report>Problem melden</button>':''}`;
+const LEGAL=()=>`<a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <button class="lnk" data-legal>Rechtliches</button>${CFG.support?' · <button class="lnk" data-report>Problem melden</button>':''} · <button class="lnk" data-lang="${LANG.cur==='de'?'en':'de'}" translate="no" lang="${LANG.cur==='de'?'en':'de'}">${LANG.cur==='de'?'English':'Deutsch'}</button>`;
 
 /* ================= Set Master: audio core. Runs in a worker, reads the recording in blocks, never holds the whole set in memory. ================= */
 function SMCORE(){
@@ -2449,7 +2477,7 @@ const MIX={i:null,st:'stop',req:0,nodes:null,all:false,o:{},cache:new Map(),PRE:
     const one=(d,y0,al)=>{const n=d.n;for(let x=0;x<w;x++){const i=Math.min(n-1,Math.floor(x/w*n)),t=x/w*m.dur,a=al(t);if(a<=0.01)continue;const mid=y0+lane/2,H=lane/2-2,lo=d.lo[i]*(a),mi=d.mi[i]*a,hi=d.hi[i]*a,kl=d.kill(t);c.globalAlpha=t<now?1:.62;c.fillStyle=css3.lo;let k=lo*kl*H;c.fillRect(x,mid-k,1,k*2);c.fillStyle=css3.mi;k=mi*H;c.fillRect(x,mid-k,1,k*2);c.fillStyle=css3.hi;k=hi*H;c.fillRect(x,mid-k,1,k*2)}c.globalAlpha=1},css3={lo:css('--cL'),mi:css('--cF'),hi:css('--bone')};
     const S=m.tsw,b=m.beat;W.x.kill=t=>clamp(1-(t-(S-b))/b,0.05,1);W.y.kill=t=>clamp((t-(S-b))/b,0.05,1);
     one(W.x,0,t=>t<S?1:t<S+8*b?1-.2*(t-S)/(8*b):clamp(.8*(1-(t-S-8*b)/Math.max(.1,m.dur-b-S-8*b))));one(W.y,lane+2,t=>t<m.tin?0:clamp(.05+(t-m.tin)/(8*b)));
-    const sx=S*P;c.fillStyle=css('--cB');c.fillRect(sx-1,0,2,h-16);c.font='600 10.5px '+F;c.fillText('Bass Swap',clamp(sx+5,0,w-60),h-4);c.fillStyle=css('--cA');c.fillRect(m.tin*P-.5,lane+2,1.5,lane);c.fillStyle=css('--dim');c.fillText('Einstieg',clamp(m.tin*P+4,0,w-50),h-4);
+    const sx=S*P;c.fillStyle=css('--cB');c.fillRect(sx-1,0,2,h-16);c.font='600 10.5px '+F;c.fillText(L('Bass Swap'),clamp(sx+5,0,w-60),h-4);c.fillStyle=css('--cA');c.fillRect(m.tin*P-.5,lane+2,1.5,lane);c.fillStyle=css('--dim');c.fillText('Einstieg',clamp(m.tin*P+4,0,w-50),h-4);
     c.font='600 11px '+F;for(const[t,y]of[[state.tracks.get(PLAN.ids[this.i-1]),12],[state.tracks.get(PLAN.ids[this.i]),lane+14]])if(t){c.fillStyle='rgba(17,16,15,.7)';c.fillRect(4,y-11,Math.min(w-8,c.measureText(t.title).width+8),15);c.fillStyle=css('--bone');c.fillText(t.title,8,y)}
     if(now>0){c.fillStyle='#fff';c.fillRect(now*P-.75,0,1.5,h-16)}}
 };
@@ -2577,9 +2605,9 @@ const REP={
   browser(){const u=navigator.userAgent,m=u.match(/(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/),b=m?({Edg:'Edge',OPR:'Opera',Version:/Safari/.test(u)?'Safari':'Browser'}[m[1]]||m[1])+' '+m[2]:'unbekannt';
     const os=/Windows/.test(u)?'Windows':/iPhone|iPad/.test(u)?'iOS':/Mac OS X/.test(u)?'macOS':/Android/.test(u)?'Android':/Linux/.test(u)?'Linux':'unbekannt';return`${b}, ${os}`},
   text(desc,att){const all=[...state.tracks.values()],an=all.filter(t=>t.analysis).length,err=all.filter(t=>t.status==='error').length;
-    return[desc?desc.trim()+'\n':'(Bitte kurz beschreiben, was passiert ist und was du erwartet hast.)\n','---',`JAILR Prep ${BUILD}`,`Browser: ${this.browser()}`,`Sprache: ${navigator.language||''}`,`Bildschirm: ${innerWidth}×${innerHeight}${matchMedia('(pointer:coarse)').matches?', Touch':''}`,
-      `Installiert: ${matchMedia('(display-mode: standalone)').matches?'ja':'nein'}`,`Quelle: ${state.source==='xml'?'rekordbox XML'+(state.product?' (rekordbox '+state.product+')':''):state.source==='usb'?'USB-Stick':'keine'}`,`Tracks: ${all.length}, analysiert ${an}, Fehler ${err}`,
-      att?`Anhang: ${att} (bitte an diese Mail anhängen)`:'Anhang: keiner'].join('\n')},
+    return[desc?desc.trim()+'\n':tr('(Bitte kurz beschreiben, was passiert ist und was du erwartet hast.)','(Please describe briefly what happened and what you expected.)')+'\n','---',`JAILR Prep ${BUILD}`,`Browser: ${this.browser()}`,`${tr('Sprache','Language')}: ${navigator.language||''} / App ${LANG.cur}`,`${tr('Bildschirm','Screen')}: ${innerWidth}×${innerHeight}${matchMedia('(pointer:coarse)').matches?', Touch':''}`,
+      `${tr('Installiert','Installed')}: ${matchMedia('(display-mode: standalone)').matches?tr('ja','yes'):tr('nein','no')}`,`${tr('Quelle','Source')}: ${state.source==='xml'?'rekordbox XML'+(state.product?' (rekordbox '+state.product+')':''):state.source==='usb'?tr('USB-Stick','USB stick'):tr('keine','none')}`,`Tracks: ${all.length}, ${tr('analysiert','analysed')} ${an}, ${tr('Fehler','errors')} ${err}`,
+      att?tr(`Anhang: ${att} (bitte an diese Mail anhängen)`,`Attachment: ${att} (please attach it to this e-mail)`):tr('Anhang: keiner','Attachment: none')].join('\n')},
   mail(desc,att){return`mailto:${encodeURIComponent(CFG.support)}?subject=${encodeURIComponent('JAILR Prep: Problem ('+BUILD+')')}&body=${encodeURIComponent(this.text(desc,att))}`}};
 function reportGo(){const desc=$('#repDesc').value,csv=$('#repCsv')&&$('#repCsv').checked?problemCsv():null;let att='';
   if(csv&&csv.n){download(csv.name,csv.csv,'text/csv;charset=utf-8');att=csv.name}
@@ -2625,11 +2653,13 @@ function fileBox(){
   if(!xmlApi())return`<div class="note warn">Dieser Browser kann keine feste Datei überschreiben. Die XML landet als <b>JAILR Prep.xml</b> im Download-Ordner. Damit rekordbox sie findet: <b>alte „JAILR Prep.xml“ vorher löschen</b> oder die neue Datei („JAILR Prep (1).xml“) so umbenennen und die alte ersetzen. Mit Chrome oder Edge geht das automatisch.</div>`;
   return`<div class="note" id="xFile">${XMLF.handle?`Überschreibt <b>${esc(XMLF.handle.name)}</b>. <button class="lnk" data-act="xmlOther">Andere Datei wählen</button>`:'Du wählst gleich einmal den Speicherort. Danach wird immer diese Datei überschrieben.'}</div>`}
 let modalCtx=null;
+let modalKind='';
 function openModal(kind,ctx){
-  modalCtx=ctx;lastFocus=document.activeElement;const m=$('#modal');let h='';const pl=state.cur>=0?state.playlists[state.cur]:null;
+  modalKind=kind;modalCtx=ctx;lastFocus=document.activeElement;const m=$('#modal');let h='';const pl=state.cur>=0?state.playlists[state.cur]:null;
   const sw=(id,on)=>`<label class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></label>`;
   if(kind==='settings'){
     h=`<h2>Einstellungen</h2><div class="body">
+    <div class="field"><label>Sprache<small translate="no">${LANG.cur==='de'?'Language':'Sprache'}</small></label><select id="sLang" translate="no"><option value="de" ${LANG.cur==='de'?'selected':''}>Deutsch</option><option value="en" ${LANG.cur==='en'?'selected':''}>English</option></select></div>
     <div class="field"><label>Wo soll der Mix-Out liegen?<small>Outro: am letzten Energieabfall. Breakdown: am deutlichsten Break, wenn du früher rausmischst.</small></label><select id="sTgt"><option value="outro" ${S.mixTarget!=='break'?'selected':''}>Outro (letzter Abfall)</option><option value="break" ${S.mixTarget==='break'?'selected':''}>Haupt-Breakdown</option></select></div>
     <div class="field"><label>Mix-Out-Fenster G → H<small>H sitzt am Ende der letzten Energiephase.</small></label><select id="sMix">${[4,8,16,32].map(v=>`<option ${S.mixBars===v?'selected':''} value="${v}">${v*4} Beats (${v} Takte)</option>`).join('')}</select></div>
     <div class="field"><label>Vorhandene Hot Cues A/G/H überschreiben<small>Aus: bestehende Cues auf A, G oder H bleiben.</small></label>${sw('sOver',S.overwrite)}</div>
@@ -2661,7 +2691,7 @@ function openModal(kind,ctx){
     h=`<h2>Problem melden</h2><p class="sub">Öffnet eine vorbereitete E-Mail an ${esc(CFG.support)}. Die App selbst sendet nichts.</p><div class="body">
     <div class="field col"><label for="repDesc">Was ist passiert?<small>Welche Schritte, was hast du erwartet? Gerne mit Titel des Tracks.</small></label><textarea class="inp" id="repDesc" rows="4"></textarea></div>
     ${p.n?`<label class="pchk"><input type="checkbox" id="repCsv" checked> Problemliste (CSV, ${p.n} Einträge) herunterladen, um sie an die Mail anzuhängen</label>`:''}
-    <details class="mo"><summary>Das steht zusätzlich in der Mail</summary><pre class="reppre">${esc(REP.text('',p.n?'Problemliste_….csv':'').split('---\n')[1])}</pre><p class="pnote">Keine Pfade, keine Musik, keine Tracktitel. Die Problemliste enthält Titel, Artist und Hinweise der betroffenen Tracks, du siehst sie vor dem Anhängen.</p></details>
+    <details class="mo"><summary>Das steht zusätzlich in der Mail</summary><pre class="reppre" translate="no">${esc(REP.text('',p.n?'Problemliste_….csv':'').split('---\n')[1])}</pre><p class="pnote">Keine Pfade, keine Musik, keine Tracktitel. Die Problemliste enthält Titel, Artist und Hinweise der betroffenen Tracks, du siehst sie vor dem Anhängen.</p></details>
     <div id="repAfter" hidden><div class="note">Kein Mailprogramm aufgegangen? Text kopieren und an <b>${esc(CFG.support)}</b> schicken.</div><textarea class="inp" id="repTxt" rows="6" readonly></textarea><button class="btn sm" data-rep="copy" style="margin-top:6px">Text kopieren</button></div>
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-rep="go">E-Mail öffnen</button></div>`;
   }else if(kind==='legal'){h=`<h2>Rechtliches</h2><div class="body"><p><a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <a href="${CFG.nutzung}" target="_blank" rel="noopener">Nutzungsbedingungen</a></p>
@@ -2748,6 +2778,7 @@ function openModal(kind,ctx){
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="doSerato" id="sGo">ZIP herunterladen</button></div>`;
   }
   m.innerHTML=h;m.onchange=null;m.oninput=null;m.onclick=null;m.classList.remove('wide');$('#modalBg').classList.add('on');m.scrollTop=0;
+  if(kind==='settings')$('#sLang').onchange=e=>I18N.set(e.target.value);
   if(kind==='settings'){const on=(id,fn)=>$('#'+id).addEventListener('change',e=>{fn(e.target);saveS();relCache=null;renderMain();renderBar();renderDetail()});
     on('sMix',e=>S.mixBars=+e.value);on('sLoop',e=>S.loopMax=+e.value);on('sSens',e=>S.sens=+e.value);on('sTgt',e=>S.mixTarget=e.value);on('sDrop',e=>S.playOnDrop=e.checked);on('sMode',e=>S.energyMode=e.value);on('sConf',e=>S.requireConfirm=e.checked);
     on('sOver',e=>S.overwrite=e.checked);on('sRate',e=>S.writeRating=e.checked);on('sCom',e=>S.writeComment=e.checked);on('sMax',e=>S.maxMin=+e.value)}
@@ -2785,8 +2816,8 @@ $('#btnSettings').onclick=()=>openModal('settings');$('#btnHelp').onclick=()=>op
 window.addEventListener('dragenter',()=>{$('#drop').textContent=SM.on?'WAV-Aufnahme und CUE hier ablegen':'XML, Musikordner oder USB-Stick hier ablegen'});
 $('#btnAnalyze').onclick=()=>analyzeIds(PLAN.on?poolIds():state.sel.size>1?[...state.sel]:state.view);
 $('#btnExport').dataset.menu='exportMenu';
-document.addEventListener('click',e=>{if(e.target.closest('[data-legal],#btnLegal')){openModal('legal');document.body.classList.remove('showside')}if(e.target.closest('[data-report],#btnReport')&&CFG.support){openModal('report');document.body.classList.remove('showside')}});
-$('#btnReport').hidden=!CFG.support;$('#mVer').textContent='Version '+BUILD;
+document.addEventListener('click',e=>{if(e.target.closest('[data-legal],#btnLegal')){openModal('legal');document.body.classList.remove('showside')}{const lg=e.target.closest('[data-lang]');if(lg){I18N.set(lg.dataset.lang==='x'?(LANG.cur==='de'?'en':'de'):lg.dataset.lang);return}}if(e.target.closest('[data-report],#btnReport')&&CFG.support){openModal('report');document.body.classList.remove('showside')}});
+$('#btnReport').hidden=!CFG.support;$('#mVer').textContent=BUILD;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]'),id=b&&b.dataset.menu;if(b&&!b.disabled){const m=$('#'+id),on=!m.classList.contains('open');$$('.menu.open').forEach(x=>x.classList.remove('open'));m.classList.toggle('open',on);return}if(!e.target.closest('.menu.keep'))$$('.menu.open').forEach(x=>x.classList.remove('open'))});
 $('#exportMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#exportMenu').classList.remove('open');if(b.dataset.act==='csv')exportCsv();else if(b.dataset.act==='share')openModal('share');else if(b.dataset.act==='active')openModal('activeintro');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='xml')openModal('planxml');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='serato')planSerato();else openModal(b.dataset.act)};
 $('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
@@ -2899,7 +2930,7 @@ window.addEventListener('drop',async e=>{if(!e.dataTransfer.types.includes('File
 window.addEventListener('error',e=>{toast('Unerwarteter Fehler: '+(e.message||'unbekannt')+' – Seite ggf. neu laden. Deine Daten bleiben unverändert.',1)});
 window.addEventListener('unhandledrejection',e=>{toast('Unerwarteter Fehler: '+((e.reason&&e.reason.message)||e.reason)+' – Deine Daten bleiben unverändert.',1)});
 window.addEventListener('beforeunload',e=>{if(state.busy||SM.step==='render'){e.preventDefault();e.returnValue=''}});
-renderAll();
+I18N.init();renderAll();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#btnInst').hidden=false});addEventListener('appinstalled',()=>{$('#btnInst').hidden=true;toast('Installiert. JAILR Prep startet jetzt auch offline.')});$('#btnInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#btnInst').hidden=true};
 /* updates: a new deploy brings a new service worker. It waits until you say "reload", so nothing changes under your hands mid-session. */
 const UPD={reg:null,

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DJ_PLAYLISTS Version="1.0.0">
+  <PRODUCT Name="JAILR Prep" Version="x" Company="JAILR"/>
+  <COLLECTION Entries="3">
+    <TRACK TrackID="1" Name="techno126.wav" Artist="Test" Genre="Test" Kind="WAV File" Size="35340940" TotalTime="200" AverageBpm="126.00" BitRate="1411" SampleRate="44100" Comments="Energie 3/5 · Lautheit ok" Rating="153" Location="file://localhost/Users/dj/Music/techno126.wav" Tonality="Am"><TEMPO Inizio="0.250" Bpm="126.00" Metro="4/4" Battito="1"/><POSITION_MARK Name="Mein C" Type="0" Start="10.000" Num="2"/><POSITION_MARK Name="Meine Memory" Type="0" Start="20.000" Num="-1"/><POSITION_MARK Name="Start" Type="0" Start="0.250" Num="0" Red="40" Green="226" Blue="20"/><POSITION_MARK Name="Bass Swap" Type="0" Start="30.726" Num="1" Red="176" Green="124" Blue="255"/><POSITION_MARK Name="Transition 1 Start" Type="0" Start="61.202" Num="3" Red="80" Green="220" Blue="205"/><POSITION_MARK Name="Transition 1 Ende" Type="0" Start="91.679" Num="5" Red="30" Green="160" Blue="190"/><POSITION_MARK Name="Mix-Out Start" Type="0" Start="152.631" Num="6" Red="255" Green="154" Blue="31"/><POSITION_MARK Name="Mix-Out Ende" Type="0" Start="167.869" Num="7" Red="240" Green="68" Blue="58"/><POSITION_MARK Name="Emergency Loop 16 Beats" Type="4" Start="183.107" End="190.726" Num="-1"/></TRACK>
+    <TRACK TrackID="2" Name="groove122.wav" Artist="Test" Genre="Test" Kind="WAV File" Size="30960844" TotalTime="176" AverageBpm="122.00" BitRate="1411" SampleRate="44100" Comments="Energie 3/5 · Lautheit ok" Rating="153" Location="file://localhost/Users/dj/Music/groove122.wav" Tonality="Am"><TEMPO Inizio="0.400" Bpm="122.00" Metro="4/4" Battito="1"/><POSITION_MARK Name="Mein A" Type="0" Start="1.500" Num="0"/><POSITION_MARK Name="Bass Swap" Type="0" Start="16.138" Num="1" Red="176" Green="124" Blue="255"/><POSITION_MARK Name="Transition 1 Start" Type="0" Start="47.613" Num="3" Red="80" Green="220" Blue="205"/><POSITION_MARK Name="Transition 1 Ende" Type="0" Start="79.089" Num="5" Red="30" Green="160" Blue="190"/><POSITION_MARK Name="Mix-Out Start" Type="0" Start="126.302" Num="6" Red="255" Green="154" Blue="31"/><POSITION_MARK Name="Mix-Out Ende" Type="0" Start="142.039" Num="7" Red="240" Green="68" Blue="58"/><POSITION_MARK Name="Emergency Loop 16 Beats" Type="4" Start="157.777" End="165.646" Num="-1"/></TRACK>
+    <TRACK TrackID="3" Name="short132.wav" Artist="Test" Genre="Test" Kind="WAV File" Size="20897028" TotalTime="118" AverageBpm="132.00" BitRate="1411" SampleRate="44100" Comments="Energie 3/5 · Lautheit ok" Rating="153" Location="file://localhost/Users/dj/Music/short132.wav" Tonality="Am"><TEMPO Inizio="0.100" Bpm="132.00" Metro="4/4" Battito="1"/><POSITION_MARK Name="Start" Type="0" Start="0.100" Num="0" Red="40" Green="226" Blue="20"/><POSITION_MARK Name="Bass Swap" Type="0" Start="14.645" Num="1" Red="176" Green="124" Blue="255"/><POSITION_MARK Name="Transition 1 Start" Type="0" Start="29.191" Num="3" Red="80" Green="220" Blue="205"/><POSITION_MARK Name="Transition 1 Ende" Type="0" Start="58.282" Num="5" Red="30" Green="160" Blue="190"/><POSITION_MARK Name="Mix-Out Start" Type="0" Start="87.373" Num="6" Red="255" Green="154" Blue="31"/><POSITION_MARK Name="Mix-Out Ende" Type="0" Start="101.918" Num="7" Red="240" Green="68" Blue="58"/><POSITION_MARK Name="Emergency Loop 16 Beats" Type="4" Start="105.555" End="112.827" Num="-1"/></TRACK>
+  </COLLECTION>
+  <PLAYLISTS>
+    <NODE Type="0" Name="ROOT" Count="1">
+      <NODE Name="JAILR Prep" Type="0" Count="1">
+        <NODE Name="Golden" Type="1" KeyType="0" Entries="3">
+          <TRACK Key="1"/>
+          <TRACK Key="2"/>
+          <TRACK Key="3"/>
+        </NODE></NODE></NODE>
+  </PLAYLISTS>
+</DJ_PLAYLISTS>

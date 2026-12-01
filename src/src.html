@@ -174,7 +174,7 @@ svg.spark{display:block}
 .facts{display:flex;gap:8px;color:var(--smoke);font-size:12.5px;align-items:center;flex-wrap:wrap}
 .facts>span{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:4px 9px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .facts b{color:var(--bone);font-weight:600}
-.estars{display:inline-flex;gap:2px;align-items:flex-end;height:16px;vertical-align:middle;margin-left:2px}
+.estars.e10 button{width:4px}.estars{display:inline-flex;gap:2px;align-items:flex-end;height:16px;vertical-align:middle;margin-left:2px}
 .estars button{width:7px;border:0;border-radius:2px;padding:0;background:var(--line2);cursor:pointer}
 .estars button.on{background:var(--bone)}
 .estars button:nth-child(1){height:6px}.estars button:nth-child(2){height:8.5px}.estars button:nth-child(3){height:11px}.estars button:nth-child(4){height:13.5px}.estars button:nth-child(5){height:16px}
@@ -524,7 +524,7 @@ const safeName=s=>String(s).replace(/[\/\\:*?"<>|%\x00-\x1f]/g,'-').replace(/^\.
 const ALG_V=13;const APP_V='4.1',BUILD='__BUILD__';
 const RATING_VAL=[0,51,102,153,204,255];
 const ENERGY_T=[48,56,63,70];
-const DEFAULTS={mixBars:8,mixV:2,loopMax:16,loopBars:8,sens:3,overwrite:false,energyMode:'abs',writeRating:true,writeComment:true,phrase:8,requireConfirm:true,maxMin:20,mixTarget:'outro',playOnDrop:true,risky:false};
+const DEFAULTS={mixBars:8,mixV:2,loopMax:16,loopBars:8,sens:3,overwrite:false,energyMode:'abs',writeRating:true,writeComment:true,phrase:8,requireConfirm:true,maxMin:20,mixTarget:'outro',playOnDrop:true,risky:false,eScale:5,writeColor:'off',keyFmt:'camelot',cTpl:'',cTplHist:[]};
 const CUE={A:{num:0,name:'Start',rgb:[40,226,20],col:'#28E214'},B:{num:1,name:'Bass Swap',rgb:[176,124,255],col:'#B07CFF'},D:{num:3,name:'Transition 1 Start',rgb:[80,220,205],col:'#50DCCD'},X:{num:5,name:'Transition 1 Ende',rgb:[30,160,190],col:'#1EA0BE'},F:{num:6,name:'Mix-Out Start',rgb:[255,154,31],col:'#FF9A1F'},G:{num:7,name:'Mix-Out Ende',rgb:[240,68,58],col:'#F0443A'},L:{name:'Emergency Loop',col:'#3D9BFF'}};
 const LBL={A:'A',B:'B',D:'D',X:'F',F:'G',G:'H',L:'Loop'};const KEY2CUE={A:'A',B:'B',D:'D',F:'X',G:'F',H:'G',L:'L'};
 const HOT=['A','B','D','X','F','G'],MK=[...HOT,'L'],T1=16; // hot cues in slot order; first transition is always 16 bars
@@ -1251,6 +1251,18 @@ function autoStars(t){const a=t.analysis;if(!a)return 0;
     const sc=relCache;if(sc.length>=5){let i=0;while(i<sc.length&&sc[i]<a.score)i++;return 1+Math.min(4,Math.floor(i/sc.length*5))}}
   const s=a.score;return s<ENERGY_T[0]?1:s<ENERGY_T[1]?2:s<ENERGY_T[2]?3:s<ENERGY_T[3]?4:5}
 function stars(t){return t.manual&&t.manual.E?t.manual.E:autoStars(t)}
+/* B3: energy 1–5 or 1–10. Internally everything stays 1–5 (planner, sorting); the 10 scale is a finer reading of the same score. */
+const eMax=()=>S.eScale===10?10:5;
+function e5c(s){const T=[20,...ENERGY_T,90];for(let i=0;i<5;i++)if(s<T[i+1]||i===4)return clamp(i+0.5+(s-T[i])/(T[i+1]-T[i]),0.5,5.5);return 3}
+function energyOf(t){if(S.eScale!==10)return stars(t);const m=t.manual||{};if(m.E10)return m.E10;if(m.E)return m.E*2;const a=t.analysis;if(!a)return 0;
+  if(S.energyMode==='rel'){if(!relCache)relCache=listIds().map(id=>state.tracks.get(id)).filter(x=>x&&x.analysis).map(x=>x.analysis.score).sort((x,y)=>x-y);const sc=relCache;if(sc.length>=5){let i=0;while(i<sc.length&&sc[i]<a.score)i++;return 1+Math.min(9,Math.floor(i/sc.length*10))}}
+  return clamp(Math.ceil(e5c(a.score)*2-1),1,10)}
+const ratingOf=t=>S.eScale===10?Math.ceil(energyOf(t)/2):stars(t); // rekordbox has 5 stars
+const ECOL=[null,'0x0000FF','0x25FDE9','0x00FF00','0xFFA500','0xFF0000']; // rekordbox colours: blue, aqua, green, orange, red
+/* key notation for display and the comment: Camelot (8A), Open Key (1m) or classic (Am) */
+const openKey=k=>k?((k.n-8+12)%12+1)+(k.l==='B'?'d':'m'):'';
+function keyTxt(t,f){const k=t.key;if(!k)return t.keyRaw||'';f=f||S.keyFmt;return f==='openkey'?openKey(k):f==='classic'?(CAM2KEY[t.cam]||t.keyRaw):t.cam}
+const keySub=t=>S.keyFmt==='classic'?t.cam:(CAM2KEY[t.cam]||t.keyRaw);
 
 /* ANALYSIS-END */
 /* ================= language: German source, English via dictionary =================
@@ -1333,7 +1345,7 @@ function computeView(){
   relCache=null;const ids=listIds();
   {const L=ids.map(id=>state.tracks.get(id)).filter(t=>t&&t.analysis).map(t=>t.analysis.lufs).sort((a,b)=>a-b);state.refLufs=L.length?L[Math.floor(L.length/2)]:null}
   const q=state.q.trim().toLowerCase();let rows=ids.map((id,i)=>({t:state.tracks.get(id),i})).filter(r=>r.t);
-  if(q)rows=rows.filter(r=>(r.t.title+' '+r.t.artist+' '+r.t.genre+' '+r.t.cam+' '+r.t.keyName).toLowerCase().includes(q));
+  if(q)rows=rows.filter(r=>(r.t.title+' '+r.t.artist+' '+r.t.genre+' '+r.t.cam+' '+r.t.keyName+' '+openKey(r.t.key)).toLowerCase().includes(q));
   const f=state.filter;
   if(f!=='all')rows=rows.filter(r=>{const s=statusOf(r.t);return f==='open'?s==='open':f==='done'?s==='done':f==='warn'?s==='warn'&&(!state.warnK||hints(r.t).some(h=>h.k===state.warnK)):(s==='err'||s==='nofile')});
   rows=sortRows(rows);state.view=rows.map(r=>r.t.id);state.idxOf=new Map(rows.map(r=>[r.t.id,r.i]));
@@ -1384,7 +1396,7 @@ function rowHtml(t,pos){
   const cls=['r',state.sel.has(t.id)?'sel':'',state.focus===t.id?'focus':'',PB.id===t.id&&PB.st!=='stop'?'isplay':''].join(' ');const con=cuesOn(t);
   return`<tr data-id="${esc(t.id)}" class="${cls}"><td class="num">${pos}</td><td class="tt" title="${esc(t.path)}"><div class="ttw">${artTag(t,'',t.file)}<div class="ttx" translate="no"><div class="ti">${esc(t.title)}${hasMeta(t)?'<span class="edt" title="Infos bearbeitet">●</span>':''}</div><div class="ar">${esc(t.artist)||'&nbsp;'}</div></div></div></td>
   <td class="r">${t.bpm?t.bpm.toFixed(1):'–'}</td>
-  <td>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span><span class="kn">${esc(t.keyName)}</span>`:`<span class="kn">${esc(t.keyRaw)||'–'}</span>`}</td>
+  <td>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${keyTxt(t)}</span><span class="kn">${esc(keySub(t))}</span>`:`<span class="kn">${esc(t.keyRaw)||'–'}</span>`}</td>
   <td>${a?`<span class="meter" data-s="${s}"><i></i><i></i><i></i><i></i><i></i></span>${t.manual&&t.manual.E?'<span class="man" title="manuell gesetzt">●</span>':''}<span class="esc">${a.score}</span>`:'<span class="meter"><i></i><i></i><i></i><i></i><i></i></span>'}</td>
   <td class="r lu">${a?a.lufs.toFixed(1):'–'}</td><td class="r">${gainCell(t)}</td><td class="r lu">${t.kbps?`<span class="kb ${t.kbps<128?'bad':t.kbps<160?'mid':''}">${t.kbps}</span>`:'–'}</td><td class="r du">${fmtT(t.dur)}</td>
   <td>${a&&!con?`<button class="ctog" data-cue="${esc(t.id)}" title="Vorschlag ansehen und Cues für diesen Track aktivieren">+ Cues</button>`:`<span class="cues" ${a?`data-cue="${esc(t.id)}" role="button" style="cursor:pointer" title="Klick: Cues für diesen Track ausschalten"`:''}>${MK.map(cb).join('')}</span>`}</td>
@@ -1448,8 +1460,8 @@ function renderDetail(){
   const d=$('#detail'),t=state.focus&&state.tracks.get(state.focus);if(!t){d.classList.add('hidden');renderPlayer();return}d.classList.remove('hidden');
   $('#dTitle').textContent=t.title;$('#dArtist').textContent=t.artist;$('#dArt').innerHTML=artTag(t,'big');pumpArt();const a=t.analysis,ct=a?cueTimes(t):null;
   const es=stars(t);
-  $('#dFacts').innerHTML=`<span><b>${t.bpm?t.bpm.toFixed(1):'–'}</b> BPM</span><span>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span>`:'–'} ${esc(t.keyName||'')}</span>`
-    +(a?`<span title="Klick auf die Balken = eigene Bewertung">Energie <span class="estars">${[1,2,3,4,5].map(i=>`<button data-e="${i}" class="${i<=es?'on':''}" aria-label="Energie ${i}"></button>`).join('')}</span> <b>${es}</b>${t.manual&&t.manual.E?` <button class="lnk" data-e="0">auto ${autoStars(t)}</button>`:''}</span><span title="So weit am Gain drehen, damit der Track so laut ist wie die Playlist">Gain ${gainCell(t)}</span>`:'');
+  $('#dFacts').innerHTML=`<span><b>${t.bpm?t.bpm.toFixed(1):'–'}</b> BPM</span><span>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${keyTxt(t)}</span>`:'–'} ${esc(t.keyName||'')}</span>`
+    +(a?`<span title="Klick auf die Balken = eigene Bewertung">Energie <span class="estars ${eMax()===10?'e10':''}">${Array.from({length:eMax()},(_,k)=>k+1).map(i=>`<button data-e="${i}" class="${i<=energyOf(t)?'on':''}" aria-label="Energie ${i}"></button>`).join('')}</span> <b>${energyOf(t)}${eMax()===10?'/10':''}</b>${t.manual&&(t.manual.E||t.manual.E10)?` <button class="lnk" data-e="0">auto ${S.eScale===10?(()=>{const m=t.manual;t.manual={...m,E:null,E10:null};const v=energyOf(t);t.manual=m;return v})():autoStars(t)}</button>`:''}</span><span title="So weit am Gain drehen, damit der Track so laut ist wie die Playlist">Gain ${gainCell(t)}</span>`:'');
   const con=cuesOn(t);$('#dJumps').innerHTML=ct?MK.map(k=>[k,k==='L'?ct.L0:ct[k],CUE[k].col]).map(([k,tm,col])=>`<button class="jb ${TL.sel===k?'sel':''}" style="--c:${col}${con&&tm!=null?'':';opacity:.55'}" data-jump="${k}" title="${k==='L'?'Emergency Loop anspielen (loopt)':CUE[k].name+' anspielen'} – Taste ${LBL[k]}, dann ←/→ verschieben">${LBL[k]}<span class="t">${tm==null?'–':fmtT(tm)}</span></button>`).join(''):'';
   let acts='';
   if(ct)acts+=`<button class="cuesw ${con?'on':''}" data-act="cues" title="Nur wenn Cues an sind, schreibt der Export A, G, H und Loop"><span class="kn"></span>${con?'Cues an':'Cues aus'}</button>`;
@@ -1618,16 +1630,27 @@ function planTrack(t){
   if(p.reason)return p;
   if(!cuesOn(t))p.cueReason='Cues aus';
   else{const v=validate(t);if(v.length)p.cueReason='Prüfung: '+v[0];else if(needsConfirm(t))p.cueReason='unsicher, nicht bestätigt'}
-  p.cues=!p.cueReason;p.grid=gridOn(t);p.changed=p.cues||p.grid||S.writeRating||S.writeComment;
+  p.cues=!p.cueReason;p.grid=gridOn(t);p.changed=p.cues||p.grid||S.writeRating||S.writeComment||S.writeColor!=='off';
   if(p.cues){const ct=cueTimes(t);p.ct=ct;
     for(const k of HOT){const st=slotState(t,k),old=t.marks.find(m=>m.num===CUE[k].num),why=st==='kept'||st==='none'?'':blocked(t,ct,k);p.rows.push({k,why,act:st==='kept'?'bleibt':st==='none'?'keine':why?'übersprungen':st==='set'?'neu':'ersetzt',old:old?old.start:null,nw:st==='kept'||st==='none'||why?null:ct[k]})}
     p.rows.push({k:'L',act:slotState(t,'L')==='repl'?'ersetzt':'neu',nw:ct.L0})}
-  if(S.writeRating)p.ratingNew=stars(t);return p;
+  if(S.writeRating)p.ratingNew=ratingOf(t);return p;
 }
 /* comment: short and readable, e.g. "Energie 4/5 · Gain +3 dB". Own text stays in front, older tags of this app are replaced. */
 const TAG_RE=/\s*(?:\[E\d[^\]]*\]|(?:·\s*)?Energie [1-5]\/5(?: · (?:Lautheit ok|Gain [+\-−]\s?\d+(?:[.,]\d+)? dB))?)/g;
-function commentTag(t){const g=gainOf(t),r=g==null?0:Math.round(g);return`Energie ${stars(t)}/5 · ${Math.abs(r)<2?'Lautheit ok':`Gain ${r>0?'+':'−'}${Math.abs(r)} dB`}`}
-function withTag(old,tagTxt){const own=String(old||'').replace(TAG_RE,' ').replace(/\s{2,}/g,' ').replace(/^[\s·]+|[\s·]+$/g,'').trim();return own?own+' · '+tagTxt:tagTxt}
+/* B4: the comment is built from a template with placeholders. Removing an older tag only removes what matches one of the templates ever used
+   (current, earlier ones, both defaults, the 4.0 format) – your own text always stays. */
+const CTPL_DEF={de:'Energie {energie}/{max} · {gaintext}',en:'Energy {energy}/{max} · {gaintext}'};
+const cTpl=()=>(S.cTpl||'').trim()||CTPL_DEF[LANG.cur]||CTPL_DEF.de;
+function cVals(t){const g=gainOf(t),r=g==null?0:Math.round(g),e=energyOf(t),a=t.analysis,gs=Math.abs(r)<1?'±0 dB':`${r>0?'+':'−'}${Math.abs(r)} dB`;
+  return{energie:e,energy:e,max:eMax(),gain:gs,gaintext:Math.abs(r)<2?tr('Lautheit ok','Loudness ok'):'Gain '+gs,lufs:a?a.lufs.toFixed(1):'',key:keyTxt(t),camelot:t.cam||'',openkey:openKey(t.key),classic:keyTxt(t,'classic'),bpm:t.bpm?String(Math.round(t.bpm)):'',stars:'★★★★★☆☆☆☆☆'.slice(5-ratingOf(t),10-ratingOf(t))}}
+const CPH=['energie','energy','max','gain','gaintext','lufs','key','camelot','openkey','classic','bpm','stars'];
+function fillTpl(tpl,t){const v=cVals(t);return tpl.replace(/\{(\w+)\}/g,(m,k)=>k in v?String(v[k]):m).replace(/\s{2,}/g,' ').trim()}
+function commentTag(t){return fillTpl(cTpl(),t)}
+const CPAT={energie:'\\d{1,2}',energy:'\\d{1,2}',max:'(?:5|10)',gain:'[+\\-−±]\\s?\\d+(?:[.,]\\d+)?\\s?dB',gaintext:'(?:Lautheit ok|Loudness ok|Gain [+\\-−±]\\s?\\d+(?:[.,]\\d+)?\\s?dB)',lufs:'[+\\-−]?\\d+(?:[.,]\\d+)?',key:'(?:\\d{1,2}[ABdm]|[A-G][#b♯♭]?m?)',camelot:'\\d{1,2}[AB]',openkey:'\\d{1,2}[dm]',classic:'[A-G][#b♯♭]?m?',bpm:'\\d{2,3}(?:[.,]\\d+)?',stars:'[★☆]{5}'};
+function tplRe(tpl){const body=tpl.trim().split(/(\{\w+\})/).map(p=>{const m=/^\{(\w+)\}$/.exec(p);return m&&CPAT[m[1]]?'(?:'+CPAT[m[1]]+'|)':p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s*')}).join('');return body?new RegExp('(?:\\s*·\\s*)?'+body+'(?=\\s*$|\\s*·)','g'):null}
+function stripTags(old){let s=String(old||'');for(const tp of new Set([cTpl(),...(S.cTplHist||[]),CTPL_DEF.de,CTPL_DEF.en])){if(!/\{\w+\}/.test(tp))continue;const re=tplRe(tp);if(re)s=s.replace(re,' ')}return s.replace(TAG_RE,' ')}
+function withTag(old,tagTxt){const own=stripTags(old).replace(/\s{2,}/g,' ').replace(/^[\s·]+|[\s·]+$/g,'').trim();return own?own+' · '+tagTxt:tagTxt}
 const replNums=p=>new Set((p.rows||[]).filter(r=>r.k!=='L'&&r.act==='ersetzt').map(r=>CUE[r.k].num)); // only slots that really get a new cue
 function buildTrackEl(doc,t,plan,locOverride){
   let el;
@@ -1644,7 +1667,8 @@ function buildTrackEl(doc,t,plan,locOverride){
     const add=attrs=>{const pm=doc.createElement('POSITION_MARK');for(const[k,v]of Object.entries(attrs))pm.setAttribute(k,String(v));el.appendChild(pm)};
     for(const r of plan.rows)if(r.k!=='L'&&(r.act==='neu'||r.act==='ersetzt')){const C=CUE[r.k];add({Name:C.name,Type:0,Start:ct[r.k].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]})}
     add({Name:`${CUE.L.name} ${ct.c.LB} Beats`,Type:4,Start:ct.L0.toFixed(3),End:ct.L1.toFixed(3),Num:-1})}
-    const st=stars(t);if(S.writeRating)el.setAttribute('Rating',String(RATING_VAL[st]));
+    const st=ratingOf(t);if(S.writeRating)el.setAttribute('Rating',String(RATING_VAL[st]));
+    if(S.writeColor==='all'||(S.writeColor==='empty'&&!el.getAttribute('Colour')))el.setAttribute('Colour',ECOL[stars(t)]);
     if(S.writeComment)el.setAttribute('Comments',withTag(el.getAttribute('Comments'),commentTag(t)))}
   return el;
 }
@@ -1988,7 +2012,7 @@ function renderPlan(){
 const planWant=(T,i,tot)=>{const m=x=>(T[x].s+T[x].L/2)/tot;return curveAt(m(i))-curveAt(m(i-1))};
 function trHtml(x,i){const hot=x.warn.length||x.s<65;return`<div class="ptr ${scCls(x.s)}" data-tr="${i}" title="Übergangs-Score ${x.s} von 100"><button class="hear ${MIX.i===i&&MIX.st!=='stop'?'on':''}" data-hear="${i}" aria-label="Übergang anhören" title="Übergang anhören"><svg viewBox="0 0 24 24">${MIX.i===i&&MIX.st!=='stop'?ICO_STOP:ICO_PLAY}</svg></button><i></i><span class="pwhy">${esc(x.why.replace(/, /g,' · '))}</span>${x.warn.map(w=>`<span class="pw">${w}</span>`).join('')}${hot?`<button class="lnk" data-bridge="${i}" title="Track suchen, der zwischen beide passt">Brücke suchen</button>`:''}<span class="psc">${x.s}</span></div>${MIX.i===i?MIX.html(i):''}`}
 function piHtml(t,i,T,cx){const s=stars0(t),lk=isLk(t.id,i);return`<div class="pi ${PLAN.sel===t.id?'sel':''} ${lk?'lock':''} ${PB.id===t.id&&PB.st!=='stop'?'isplay':''}" role="listitem" data-id="${esc(t.id)}" data-i="${i}" tabindex="0"><span class="pgrip" data-grip="${i}" title="${lk?'Fixiert':'Ziehen zum Umsortieren'}" aria-hidden="true">⠿</span><span class="pnum">${i+1}</span>${artTag(t,'',t.file)}<div class="ptx" translate="no"><div class="ptitle">${esc(t.title)}</div><div class="part">${esc(t.artist)||'&nbsp;'}</div></div>
-  <span class="pmeta">${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span>`:'<span class="kn">–</span>'}<span class="pbpm">${t.bpm?t.bpm.toFixed(0):'–'}</span><span class="meter" data-s="${s||0}" title="${s?`Energie ${s}/5`:'nicht analysiert'}"><i></i><i></i><i></i><i></i><i></i></span></span>
+  <span class="pmeta">${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${keyTxt(t)}</span>`:'<span class="kn">–</span>'}<span class="pbpm">${t.bpm?t.bpm.toFixed(0):'–'}</span><span class="meter" data-s="${s||0}" title="${s?`Energie ${s}/5`:'nicht analysiert'}"><i></i><i></i><i></i><i></i><i></i></span></span>
   <span class="pbtn"><button data-lock="${esc(t.id)}" class="${PLAN.lock.has(t.id)?'on':''}" aria-pressed="${PLAN.lock.has(t.id)}" aria-label="Fixieren" title="An dieser Stelle fixieren (F)"><svg class="i" viewBox="0 0 24 24"><path d="${PLAN.lock.has(t.id)?'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z':'M7 11V8a5 5 0 0 1 9.6-2M5 11h14v9H5z'}"/></svg></button><button data-rm="${esc(t.id)}" aria-label="Aus dem Set entfernen" title="Entfernen (Entf)">×</button></span></div>`}
 function suggest(afterI,cx,T,tot,mode){ // mode 'next': after track i · 'swap': instead of i · 'bridge': between i-1 and i
   const us=new Set(PLAN.ids),total=Math.max(tot,PLAN.min*60),prev=mode==='next'?PLAN.ids[afterI]:PLAN.ids[afterI-1],next=mode==='swap'||mode==='next'?PLAN.ids[afterI+1]:PLAN.ids[afterI];
@@ -2120,7 +2144,7 @@ const CFG=__CONFIG__;
 async function backupData(){const man=Object.fromEntries(await IDB.all('manual')),sets=Object.fromEntries(await IDB.all('sets'));return{app:'JAILR Prep',v:1,date:new Date().toISOString(),settings:S,tracks:man,sets}}
 async function backupSave(){const d=await backupData();download(`JAILR Prep Sicherung ${today()}.json`,JSON.stringify(d),'application/json');toast(`${Object.keys(d.tracks).length} Tracks gesichert`)}
 const okSettings=o=>{const r={};for(const k of Object.keys(DEFAULTS).concat('allCols'))if(o&&k in o&&(typeof o[k]===typeof DEFAULTS[k]||k==='allCols'))r[k]=o[k];return r};
-const okManual=m=>{if(!m||typeof m!=='object'||Array.isArray(m))return null;const r={};for(const k of[...MK,'LB','E','ph'])if(Number.isFinite(m[k])&&m[k]>=0&&m[k]<1e5)r[k]=m[k];for(const k of['ok','cue','grid'])if(typeof m[k]==='boolean')r[k]=m[k];if(m.ack&&typeof m.ack==='object'){r.ack={};for(const k of Object.keys(HL))if(m.ack[k])r.ack[k]=1}if(m.meta&&typeof m.meta==='object'){r.meta={};for(const k of['title','artist','album','genre','keyRaw','comments'])if(typeof m.meta[k]==='string')r.meta[k]=m.meta[k].slice(0,500)}return Object.keys(r).length?r:null};
+const okManual=m=>{if(!m||typeof m!=='object'||Array.isArray(m))return null;const r={};for(const k of[...MK,'LB','E','E10','ph'])if(Number.isFinite(m[k])&&m[k]>=0&&m[k]<1e5)r[k]=m[k];for(const k of['ok','cue','grid'])if(typeof m[k]==='boolean')r[k]=m[k];if(m.ack&&typeof m.ack==='object'){r.ack={};for(const k of Object.keys(HL))if(m.ack[k])r.ack[k]=1}if(m.meta&&typeof m.meta==='object'){r.meta={};for(const k of['title','artist','album','genre','keyRaw','comments'])if(typeof m.meta[k]==='string')r.meta[k]=m.meta[k].slice(0,500)}return Object.keys(r).length?r:null};
 const okSet=d=>d&&typeof d==='object'&&Array.isArray(d.tracks)&&d.tracks.every(x=>typeof x==='string')?d:null;
 async function backupLoad(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('Das ist keine lesbare Sicherung.',1);return}
@@ -2724,8 +2748,12 @@ function openModal(kind,ctx){
     <div class="field"><label>Wo soll der Mix-Out liegen?<small>Outro: am letzten Energieabfall. Breakdown: am deutlichsten Break, wenn du früher rausmischst.</small></label><select id="sTgt"><option value="outro" ${S.mixTarget!=='break'?'selected':''}>Outro (letzter Abfall)</option><option value="break" ${S.mixTarget==='break'?'selected':''}>Haupt-Breakdown</option></select></div>
     <div class="field"><label>Mix-Out-Fenster G → H<small>H sitzt am Ende der letzten Energiephase.</small></label><select id="sMix">${[4,8,16,32].map(v=>`<option ${S.mixBars===v?'selected':''} value="${v}">${v*4} Beats (${v} Takte)</option>`).join('')}</select></div>
     <div class="field"><label>Vorhandene Hot Cues A/G/H überschreiben<small>Aus: bestehende Cues auf A, G oder H bleiben.</small></label>${sw('sOver',S.overwrite)}</div>
+    <div class="field"><label>${tr('Energie-Skala','Energy scale')}<small>${tr('1–10 ist feiner. Als rekordbox-Rating wird auf 1–5 Sterne gerundet.','1–10 is finer. As rekordbox rating it is rounded to 1–5 stars.')}</small></label><select id="sEScale"><option value="5" ${S.eScale!==10?'selected':''}>1–5</option><option value="10" ${S.eScale===10?'selected':''}>1–10</option></select></div>
+    <div class="field"><label>${tr('Key-Schreibweise','Key notation')}<small>${tr('Anzeige und Platzhalter {key} im Kommentar. rekordbox behält seinen eigenen Key.','Display and the {key} placeholder in the comment. rekordbox keeps its own key.')}</small></label><select id="sKeyFmt"><option value="camelot" ${S.keyFmt==='camelot'?'selected':''}>Camelot (8A)</option><option value="openkey" ${S.keyFmt==='openkey'?'selected':''}>Open Key (1m)</option><option value="classic" ${S.keyFmt==='classic'?'selected':''}>${tr('Klassisch (Am)','Classic (Am)')}</option></select></div>
     <div class="field"><label>Energie als Rating (1–5 ★) schreiben</label>${sw('sRate',S.writeRating)}</div>
-    <div class="field"><label>Energie und Lautheit in den Kommentar<small>Zum Beispiel „Energie 4/5 · Gain +3 dB“. Dein eigener Kommentar bleibt davor stehen.</small></label>${sw('sCom',S.writeComment)}</div>
+    <div class="field"><label>${tr('Energie als Farbe schreiben','Write energy as colour')}<small>${tr('Blau, Türkis, Grün, Orange, Rot für Energie 1 bis 5. „Alle“ ersetzt deine eigenen Farben.','Blue, aqua, green, orange, red for energy 1 to 5. “All” replaces your own colours.')}</small></label><select id="sColor"><option value="off" ${S.writeColor==='off'?'selected':''}>${tr('Nein','No')}</option><option value="empty" ${S.writeColor==='empty'?'selected':''}>${tr('Nur Tracks ohne Farbe','Only tracks without colour')}</option><option value="all" ${S.writeColor==='all'?'selected':''}>${tr('Alle','All')}</option></select></div>
+    <div class="field"><label>Energie und Lautheit in den Kommentar<small>${tr('Zum Beispiel „Energie 4/5 · Gain +3 dB“. Dein eigener Kommentar bleibt davor stehen.','For example “Energy 4/5 · Gain +3 dB”. Your own comment stays in front.')}</small></label>${sw('sCom',S.writeComment)}</div>
+    <div class="field col" id="cTplBox" ${S.writeComment?'':'hidden'}><label for="sTpl">${tr('Kommentar-Vorlage','Comment template')}<small>${tr('Platzhalter','Placeholders')}: ${CPH.filter(k=>k!=='energy'||LANG.cur==='en').filter(k=>k!=='energie'||LANG.cur==='de').map(k=>`<button class="lnk ph" data-ph="${k}" translate="no">{${k}}</button>`).join(' ')}. ${tr('Leer = Standard. Dein eigener Kommentar bleibt immer davor stehen.','Empty = default. Your own comment always stays in front.')}</small></label><input class="inp" id="sTpl" translate="no" value="${esc(S.cTpl)}" placeholder="${esc(cTpl())}"><div class="pnote" id="tplPrev" translate="no"></div></div>
     <details class="mo"><summary>Erweitert</summary>
     <div class="field"><label>Emergency Loop: maximale Länge<small>Die App nimmt die längste Länge, die sauber loopt (16, 8 oder 4 Beats).</small></label><select id="sLoop">${[16,8,4].map(v=>`<option ${S.loopMax===v?'selected':''} value="${v}">${v} Beats</option>`).join('')}</select></div>
     <div class="field"><label>Empfindlichkeit für den Energieabfall<small>Fein: auch sanfte Outros zählen. Deutlich: nur klare Abfälle.</small></label><select id="sSens"><option value="1.5" ${S.sens<2.5?'selected':''}>Fein</option><option value="3" ${S.sens>=2.5&&S.sens<4.5?'selected':''}>Normal</option><option value="6" ${S.sens>=4.5?'selected':''}>Deutlich</option></select></div>
@@ -2848,7 +2876,12 @@ function openModal(kind,ctx){
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="doSerato" id="sGo">ZIP herunterladen</button></div>`;
   }
   m.innerHTML=h;m.onchange=null;m.oninput=null;m.onclick=null;m.classList.remove('wide');$('#modalBg').classList.add('on');m.scrollTop=0;
-  if(kind==='settings'){$('#sLang').onchange=e=>I18N.set(e.target.value);$('#sRisky').onchange=e=>{S.risky=e.target.checked;saveS()};
+  if(kind==='settings'){const prev=()=>{const t=state.tracks.get(state.focus)||[...state.tracks.values()].find(x=>x.analysis);const el=$('#tplPrev');if(el)el.textContent=t&&t.analysis?tr('Beispiel','Example')+` (${t.title}): `+withTag(t.comments,commentTag(t)):tr('Beispiel: ','Example: ')+cTpl().replace(/\{(energie|energy)\}/g,'4').replace('{max}',eMax()).replace('{gaintext}','Gain +3 dB').replace('{gain}','+3 dB').replace('{lufs}','-7.9').replace(/\{(key|camelot)\}/g,'8A').replace('{openkey}','1m').replace('{classic}','Am').replace('{bpm}','126').replace('{stars}','★★★★☆')};prev();
+    $('#sTpl').oninput=e=>{const v=e.target.value;if((S.cTpl||'').trim()&&!(S.cTplHist||[]).includes(S.cTpl.trim()))S.cTplHist=[S.cTpl.trim(),...(S.cTplHist||[])].slice(0,8);S.cTpl=v;saveS();prev()};
+    $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const i=$('#sTpl');if(!i.value)i.value=cTpl();const p=i.selectionStart??i.value.length;i.value=i.value.slice(0,p)+'{'+b.dataset.ph+'}'+i.value.slice(p);i.dispatchEvent(new Event('input'));i.focus()});
+    $('#sEScale').onchange=e=>{S.eScale=+e.target.value;saveS();relCache=null;renderAll();prev()};$('#sKeyFmt').onchange=e=>{S.keyFmt=e.target.value;saveS();renderAll();if(PLAN.on)renderPlan();prev()};$('#sColor').onchange=e=>{S.writeColor=e.target.value;saveS()};
+    $('#sCom').addEventListener('change',e=>{$('#cTplBox').hidden=!e.target.checked});
+    $('#sLang').onchange=e=>I18N.set(e.target.value);$('#sRisky').onchange=e=>{S.risky=e.target.checked;saveS()};
     SAFE.list().then(L=>{const el=$('#bkList');if(!el||!L.length)return;el.innerHTML=`<p class="pnote">${tr('Sicherungen vor dem Schreiben (zum Wiederherstellen muss das Laufwerk eingesteckt sein):','Backups made before writing (the drive must be plugged in to restore):')}</p><div class="bkl">${L.map((b,i)=>`<div class="bki"><span><b>${esc(b.kind)}</b> · ${esc(b.drive)} · ${esc(b.stamp)} · ${b.n} ${tr('Dateien','files')}${b.restored?' · '+tr('wiederhergestellt','restored'):''}</span><button class="btn sm" data-restore="${i}">${tr('Wiederherstellen','Restore')}</button></div>`).join('')}</div>`})}
   if(kind==='settings'){const on=(id,fn)=>$('#'+id).addEventListener('change',e=>{fn(e.target);saveS();relCache=null;renderMain();renderBar();renderDetail()});
     on('sMix',e=>S.mixBars=+e.value);on('sLoop',e=>S.loopMax=+e.value);on('sSens',e=>S.sens=+e.value);on('sTgt',e=>S.mixTarget=e.value);on('sDrop',e=>S.playOnDrop=e.checked);on('sMode',e=>S.energyMode=e.value);on('sConf',e=>S.requireConfirm=e.checked);
@@ -2938,7 +2971,7 @@ $('#cueBar').addEventListener('click',e=>{if(!e.target.closest('#cueAll'))return
 $('#dAdj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;if(b.dataset.mv)moveMarker(TL.sel,+b.dataset.mv);else if(b.dataset.lb){setManual(t,{LB:+b.dataset.lb,ok:true,...(t.manual?.cue==null?{cue:true}:{})});previewMarker(t,'L')}else if(b.dataset.set){const[k,v]=b.dataset.set.split(':');setMarker(k,+v)}else if(b.dataset.adj==='undo')undo();else if(b.dataset.adj==='redo')redo();else if(b.dataset.adj==='reset')resetMarkers(t)});
 function resetMarkers(t){setManual(t,{A:null,B:null,D:null,X:null,F:null,G:null,L:null,LB:null});toast('Marker wieder automatisch',0,1)}
 $('#dJumps').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jump(b.dataset.jump)};
-$('#dFacts').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;const v=+b.dataset.e;setManual(t,{E:v||null});toast(v?`Energie für „${t.title}“ auf ${v}/5 gesetzt`:'Energie wieder automatisch')};
+$('#dFacts').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;const v=+b.dataset.e;setManual(t,S.eScale===10?{E10:v||null,E:v?Math.ceil(v/2):null}:{E:v||null,E10:null});toast(v?`Energie für „${t.title}“ auf ${v}/${eMax()} gesetzt`:'Energie wieder automatisch')};
 $('#dActs').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;const a=b.dataset.act;
   if(a==='edit'){openModal('edit',t);return}
   if(a==='confirm')setManual(t,{ok:true,cue:true});if(a==='unconfirm')setManual(t,{ok:null});if(a==='cues')setManual(t,{cue:!cuesOn(t)});if(a==='adj'){TL.editId=TL.editId===t.id?null:t.id;renderDetail()}if(a==='click'){CLICK.on=!CLICK.on;renderDetail();toast(CLICK.on?'Klick an: hörst du ihn neben dem Kick, stimmt das Grid nicht.':'Klick aus')}if(a==='gridOff'){t._gb=null;setManual(t,{grid:null})}if(a==='unack')setManual(t,{ack:null});if(a==='reanalyze')analyzeIds([t.id],true)};

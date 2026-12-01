@@ -33,7 +33,8 @@ async function main() {
   const filter = process.argv[2] || '';
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist/index.html fehlt – erst python3 src/build.py'); process.exit(2); }
   const srv = await serve();
-  const browser = await chromium.launch();
+  const launch = () => chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
+  let browser = await launch();
   const files = fs.readdirSync(path.join(ROOT, 'tests')).filter(f => f.endsWith('.test.mjs') && f.includes(filter)).sort();
   let pass = 0, fail = 0; const fails = [];
   for (const f of files) {
@@ -41,6 +42,7 @@ async function main() {
     console.log(C.dim(`\n${f}`));
     for (const t of mod.default) {
       if (process.argv[3] && !t.name.includes(process.argv[3])) continue;
+      if (!browser.isConnected()) { console.log(C.bad('    Browser abgestürzt – neu gestartet')); browser = await launch(); }
       const ctx = await browser.newContext(t.ctx || { viewport: { width: 1440, height: 900 }, locale: 'de-DE' });
       const page = await ctx.newPage();
       const errors = [];
@@ -53,7 +55,7 @@ async function main() {
         pass++; console.log(`  ${C.ok('✓')} ${t.name} ${C.dim((Date.now() - t0) + ' ms')}`);
       } catch (e) {
         fail++; fails.push(`${f} › ${t.name}: ${e.message}`); console.log(`  ${C.bad('✗')} ${t.name}\n    ${e.message.split('\n').join('\n    ')}`);
-      } finally { await ctx.close(); }
+      } finally { await ctx.close().catch(() => {}); }
     }
   }
   await browser.close(); srv.close();

@@ -24,6 +24,8 @@ jobs:
       - run: sudo apt-get install -y ffmpeg
       - run: python3 src/build.py
       - run: node tests/run.mjs
+        env:
+          PW_CHANNEL: chromium # volles Chromium (neuer Headless-Modus), näher am echten Chrome; die Headless-Shell stürzte bei OPFS ab
       - name: Screenshots bei Fehler
         if: failure()
         run: node tests/screens.mjs ci || true

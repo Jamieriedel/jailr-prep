@@ -5,6 +5,11 @@ def csp(s,connect,worker="'none'"):
     assert len(re.findall(r'<script',s))==1
     return s.replace('<!--CSP-->',f"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-{h}'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src blob:; connect-src {connect}; worker-src {worker}; object-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'\">")
 s=open('src/src.html').read()
+# build version: app version + hash over everything that ends up in dist → new deploy = new service worker = update notice
+_app=re.search(r"APP_V='([^']+)'",s).group(1)
+_h=hashlib.sha256(s.encode()+open(os.environ.get('JAILR_CONFIG','src/config.json'),'rb').read()+b''.join(open('pwa/'+f,'rb').read() for f in sorted(os.listdir('pwa')))).hexdigest()[:8]
+BUILD=_app+'-'+_h
+s=s.replace('__BUILD__',BUILD)
 s=s.replace('__FONT__',base64.b64encode(open('src/space-grotesk-latin-wght-normal.woff2','rb').read()).decode())
 cfg=json.load(open(os.environ.get('JAILR_CONFIG','src/config.json')))
 s=csp(s.replace('__CONFIG__',json.dumps(cfg)),cfg['api'] or "'none'","blob: 'self'")
@@ -14,4 +19,7 @@ open(out,'w').write(s);print('built',out,len(s)//1024,'KB')
 if len(sys.argv)<2:
     open('index.html','w').write(csp(open('src/umzug.html').read(),"'none'"));print('built index.html (Umzug)')
     import shutil
-    for f in sorted(os.listdir('pwa')): shutil.copy('pwa/'+f,'dist/'+f)
+    for f in sorted(os.listdir('pwa')):
+        if f.endswith('.js'):open('dist/'+f,'w').write(open('pwa/'+f).read().replace('__BUILD__',BUILD))
+        else:shutil.copy('pwa/'+f,'dist/'+f)
+    print('version',BUILD)

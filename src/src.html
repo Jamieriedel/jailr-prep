@@ -250,6 +250,8 @@ ol.guide b{color:var(--bone)}
 .toasts{position:fixed;right:16px;top:70px;display:flex;flex-direction:column;gap:8px;z-index:70;pointer-events:none}
 .toast{background:var(--raised);border:1px solid var(--line2);padding:11px 15px;border-radius:12px;max-width:380px;box-shadow:0 12px 34px rgba(0,0,0,.5);animation:ti .2s ease-out;pointer-events:auto}
 .toast.err{border-color:#6b2a25}
+.upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;background:var(--raised);border:1px solid var(--line2);border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 12px 34px rgba(0,0,0,.55);max-width:calc(100vw - 24px);font-size:13.5px}
+.upd span{flex:1;line-height:1.4}
 @keyframes ti{from{transform:translateY(8px);opacity:0}}
 .hidden-input{display:none}
 .scrim{display:none}
@@ -519,7 +521,7 @@ function download(name,data,type){const b=data instanceof Blob?data:new Blob([da
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const safeName=s=>String(s).replace(/[\/\\:*?"<>|%\x00-\x1f]/g,'-').replace(/^\.+/,'').slice(0,120)||'Playlist';
 
-const ALG_V=13;const APP_V='4.0';
+const ALG_V=13;const APP_V='4.1',BUILD='__BUILD__';
 const RATING_VAL=[0,51,102,153,204,255];
 const ENERGY_T=[48,56,63,70];
 const DEFAULTS={mixBars:8,mixV:2,loopMax:16,loopBars:8,sens:3,overwrite:false,energyMode:'abs',writeRating:true,writeComment:true,phrase:8,requireConfirm:true,maxMin:20,mixTarget:'outro',playOnDrop:true};
@@ -2875,7 +2877,19 @@ window.addEventListener('unhandledrejection',e=>{toast('Unerwarteter Fehler: '+(
 window.addEventListener('beforeunload',e=>{if(state.busy||SM.step==='render'){e.preventDefault();e.returnValue=''}});
 renderAll();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#btnInst').hidden=false});addEventListener('appinstalled',()=>{$('#btnInst').hidden=true;toast('Installiert. JAILR Prep startet jetzt auch offline.')});$('#btnInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#btnInst').hidden=true};
-if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:'&&/\/JAILR-Prep\//.test(location.pathname))navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+/* updates: a new deploy brings a new service worker. It waits until you say "reload", so nothing changes under your hands mid-session. */
+const UPD={reg:null,
+  ask(w){return new Promise(r=>{const ch=new MessageChannel();ch.port1.onmessage=e=>r(e.data);try{w.postMessage({type:'version'},[ch.port2])}catch(e){r('')}setTimeout(()=>r(''),1500)})},
+  async check(w){if(!w||!navigator.serviceWorker.controller)return;const v=await this.ask(w);if(v&&v===BUILD){w.postMessage({type:'skip'});return}this.show(w)}, // the page is already the new version: switch silently
+  show(w){this.w=w;let b=$('#upd');if(!b){b=document.createElement('div');b.id='upd';b.className='upd';b.setAttribute('role','status');document.body.append(b)}
+    b.innerHTML=`<span><b>Neue Version</b> von JAILR Prep ist da. Deine Bearbeitungen bleiben gespeichert.</span><button class="btn sm primary" id="updGo">Neu laden</button><button class="btn sm ghost icon" id="updX" aria-label="Später">×</button>`;
+    $('#updGo').onclick=()=>{if(state.busy||SM.step==='render'){toast('Erst die laufende Analyse bzw. den Export abwarten.',1);return}this.go=true;try{this.w.postMessage({type:'skip'})}catch(e){location.reload()}setTimeout(()=>location.reload(),3000)};$('#updX').onclick=()=>b.remove()},
+  init(){if(!('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:'&&/\/JAILR-Prep\//.test(location.pathname)))return;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(this.go&&!this.done){this.done=1;location.reload()}});
+    navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{this.reg=reg;if(reg.waiting)this.check(reg.waiting);
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')this.check(w)})});
+      setInterval(()=>reg.update().catch(()=>{}),30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{})}};
+UPD.init();
 const isShare=location.hash.startsWith('#set=');SHARE.init();ACC.init();Promise.all([XMLF.init(),DIRS.init()]).then(()=>{if(!state.source&&DIRS.list.length)renderMain()});
 try{if(!isShare&&!localStorage.getItem('jailr-tour')&&!/[?&]notour/.test(location.search)){localStorage.setItem('jailr-tour','seen');setTimeout(()=>{if(!$('#modalBg').classList.contains('on'))openModal('tour',{i:0})},700)}}catch(e){}
 </script>

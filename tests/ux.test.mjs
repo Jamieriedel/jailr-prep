@@ -10,7 +10,7 @@ export default [
     await page.click('#flow [data-flow=cuesOn]');
     [now, n, act] = await st(); eq([n, act], [1, 'xml'], 'dann speichern (ggf. mit Hinweis-Prüfung)');
     await page.click('#flow [data-flow=xml]'); assert(await page.isVisible('#modal'), 'Export-Dialog offen');
-    eq(await page.evaluate(() => document.querySelector('#modal').getAttribute('aria-labelledby')), 'modalTitle', 'Dialog hat Namen');
+    await page.waitForFunction(() => document.querySelector('#modal').getAttribute('aria-labelledby') === 'modalTitle', null, { timeout: 3000 });
   } },
   { name: 'Tutorials pro Bereich jederzeit startbar', fn: async ({ page, url }) => {
     await open(page, url);

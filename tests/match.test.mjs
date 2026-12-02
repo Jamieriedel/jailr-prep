@@ -7,6 +7,7 @@ export default [
     await open(page, url); await loadXml(page, genXml('match.xml', ['--n', '80']));
     const n0 = await page.evaluate(() => state.view.length);
     await page.click('#btnFlt'); await page.fill('[data-f=bpmLo]', '120'); await page.fill('[data-f=bpmHi]', '130');
+    await page.waitForFunction(() => state.view.every(id => { const b = state.tracks.get(id).bpm; return b >= 120 && b <= 130; }), null, { timeout: 5000 }).catch(() => {});
     const r = await page.evaluate(() => state.view.map(id => state.tracks.get(id).bpm)); assert(r.length < n0 && r.every(b => b >= 120 && b <= 130), 'BPM-Filter');
     await page.selectOption('[data-f=keyComp]', '8A'); assert(await page.evaluate(() => state.view.every(id => ['8A', '7A', '9A', '8B'].includes(state.tracks.get(id).cam))), 'Key-kompatibel');
     await page.click('[data-f=reset]'); eq(await page.evaluate(() => state.view.length), n0, 'zurückgesetzt');

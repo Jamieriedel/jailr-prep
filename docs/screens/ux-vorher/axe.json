@@ -1,0 +1,629 @@
+{
+ "desktop-1-start": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 13,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    ".side-h",
+    ".pl"
+   ]
+  }
+ ],
+ "desktop-2-tour": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 13,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    ".side-h",
+    ".pl"
+   ]
+  }
+ ],
+ "desktop-3-geladen": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 36,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    "#plState",
+    ".side-h:nth-child(2)"
+   ]
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Page should contain a level-one heading",
+   "ex": [
+    "html"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "desktop-4-track": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 55,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    "#plState",
+    ".side-h:nth-child(2)"
+   ]
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Page should contain a level-one heading",
+   "ex": [
+    "html"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "desktop-5-export": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 59,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    "#plState",
+    ".side-h:nth-child(2)"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "desktop-6-serato": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 58,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    "#plState",
+    ".side-h:nth-child(2)"
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 2,
+   "help": "Form elements must have labels",
+   "ex": [
+    "#srtSort",
+    "#srtDb"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "desktop-7-planer-leer": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 18,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    "#plState",
+    ".side-h:nth-child(2)"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Document should have one main landmark",
+   "ex": [
+    "html"
+   ]
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Page should contain a level-one heading",
+   "ex": [
+    "html"
+   ]
+  }
+ ],
+ "desktop-8-planer-set": [
+  {
+   "id": "aria-required-children",
+   "impact": "critical",
+   "n": 2,
+   "help": "Certain ARIA roles must contain particular children",
+   "ex": [
+    ".pvars",
+    "#pList"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 26,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    "#plState",
+    ".side-h:nth-child(2)"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Document should have one main landmark",
+   "ex": [
+    "html"
+   ]
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Page should contain a level-one heading",
+   "ex": [
+    "html"
+   ]
+  }
+ ],
+ "desktop-9-master": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 13,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    ".side-h:nth-child(2)",
+    ".side-h:nth-child(5)"
+   ]
+  }
+ ],
+ "desktop-10-einstellungen": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 54,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".logo > small",
+    "#plState",
+    ".side-h:nth-child(2)"
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 4,
+   "help": "Form elements must have labels",
+   "ex": [
+    "#sOver",
+    "#sRate",
+    "#sCom"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 6,
+   "help": "Select element must have an accessible name",
+   "ex": [
+    "#sLang",
+    "#sTgt",
+    "#sProf"
+   ]
+  }
+ ],
+ "mobil-1-start": [],
+ "mobil-2-tour": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 1,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".alt"
+   ]
+  }
+ ],
+ "mobil-3-geladen": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 4,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    "#plState",
+    "td[title=\"/Users/dj/Music/techno126.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar",
+    "td[title=\"/Users/dj/Music/groove122.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar"
+   ]
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Page should contain a level-one heading",
+   "ex": [
+    "html"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "mobil-4-track": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 22,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    "#plState",
+    "td[title=\"/Users/dj/Music/techno126.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar",
+    "td[title=\"/Users/dj/Music/groove122.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "mobil-5-export": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 26,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    "#plState",
+    "td[title=\"/Users/dj/Music/techno126.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar",
+    "td[title=\"/Users/dj/Music/groove122.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "mobil-6-serato": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 25,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    "#plState",
+    "td[title=\"/Users/dj/Music/techno126.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar",
+    "td[title=\"/Users/dj/Music/groove122.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar"
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 2,
+   "help": "Form elements must have labels",
+   "ex": [
+    "#srtSort",
+    "#srtDb"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  }
+ ],
+ "mobil-7-planer-leer": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 6,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    "#plState",
+    "button[data-cv=\"warm\"]",
+    "button[data-cv=\"peak\"]"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Document should have one main landmark",
+   "ex": [
+    "html"
+   ]
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Page should contain a level-one heading",
+   "ex": [
+    "html"
+   ]
+  }
+ ],
+ "mobil-8-planer-set": [
+  {
+   "id": "aria-required-children",
+   "impact": "critical",
+   "n": 2,
+   "help": "Certain ARIA roles must contain particular children",
+   "ex": [
+    ".pvars",
+    "#pList"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 13,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    "#plState",
+    "button[data-cv=\"warm\"]",
+    "button[data-cv=\"peak\"]"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Document should have one main landmark",
+   "ex": [
+    "html"
+   ]
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "n": 1,
+   "help": "Page should contain a level-one heading",
+   "ex": [
+    "html"
+   ]
+  }
+ ],
+ "mobil-9-master": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 1,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    ".pempty > .pnote"
+   ]
+  }
+ ],
+ "mobil-10-einstellungen": [
+  {
+   "id": "aria-dialog-name",
+   "impact": "serious",
+   "n": 1,
+   "help": "ARIA dialog and alertdialog nodes should have an accessible name",
+   "ex": [
+    "#modal"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "n": 10,
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "ex": [
+    "#plState",
+    "td[title=\"/Users/dj/Music/techno126.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar",
+    "td[title=\"/Users/dj/Music/groove122.wav\"] > .ttw > .ttx[translate=\"no\"] > .ar"
+   ]
+  },
+  {
+   "id": "label",
+   "impact": "critical",
+   "n": 4,
+   "help": "Form elements must have labels",
+   "ex": [
+    "#sOver",
+    "#sRate",
+    "#sCom"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "n": 4,
+   "help": "All page content should be contained by landmarks",
+   "ex": [
+    "#q",
+    "#filt",
+    "#modeBar"
+   ]
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "n": 6,
+   "help": "Select element must have an accessible name",
+   "ex": [
+    "#sLang",
+    "#sTgt",
+    "#sProf"
+   ]
+  }
+ ]
+}

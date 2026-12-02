@@ -8,6 +8,7 @@
     "screens": "node tests/screens.mjs aktuell"
   },
   "devDependencies": {
+    "axe-core": "^4.10.2",
     "playwright": "1.63.0"
   }
 }

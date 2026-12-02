@@ -15,7 +15,7 @@ export async function open(page, url, q = '') {
 }
 export async function loadXml(page, file) {
   await page.setInputFiles('#inXml', file);
-  await page.waitForFunction(() => state.source === 'xml' && state.tracks.size > 0, null, { timeout: 60000 });
+  await page.waitForFunction(() => state.source === 'xml' && state.tracks.size > 0 && state.ready, null, { timeout: 60000 });
 }
 // synthetic audio with known grid (tests/gen_audio.py), cached per name
 export function genAudio(name, args = []) {

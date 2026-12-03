@@ -21,5 +21,6 @@ export default [
     await page.keyboard.press('2'); eq(await page.evaluate(() => ['2', '3'].map(id => stars(state.tracks.get(id)))), [2, 2], 'mehrere');
     await page.keyboard.press('Control+z'); assert(await page.evaluate(() => ['2', '3'].every(id => !state.tracks.get(id).manual?.E)), 'rückgängig');
     await page.keyboard.press('?'); await page.waitForSelector('#modal .keys'); assert(/Energie als Sterne/.test(await page.textContent('#modal')), 'Übersicht');
+    await page.click('#modal [data-act=guideOpen]'); await page.waitForFunction(() => /rekordbox/.test(document.querySelector('#modal h2')?.textContent || ''));
   } },
 ];

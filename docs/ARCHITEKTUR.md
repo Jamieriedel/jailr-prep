@@ -116,7 +116,7 @@ tests/
 
 ## ADR-003 – JAILR-Datenmodell
 
-**Status:** offen (Stufe 1)
+**Status:** entschieden am 06.12.2026, Version 1 in `src/core/model/index.js`
 
 **Grundsätze**
 - Ein eigenes, versioniertes Modell. rekordbox, Serato und später andere Formate sind Adapter dafür.
@@ -125,7 +125,19 @@ tests/
 - Stabile IDs pro Track, unabhängig vom Dateipfad. Pfade wechseln zwischen Computer, Stick und iPad.
 - Schema-Version mit Migrationen und Tests für jede Migration.
 
-**Kern-Entitäten (Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.
+**Entscheidung v1 (06.12.2026):**
+- **Reines JSON**, keine Klassen, keine Maps. So geht es ohne Umwandlung nach IndexedDB, in die Sicherungsdatei und später nach SQLite. Typen stehen als JSDoc im Modul, kein TypeScript (kein neuer Build-Schritt).
+- **Library** = `schema`, `source`, `tracks` (nach JAILR-ID), `order`, `playlists` (Baum aus Ordnern und Playlists), `sets`, `extra`.
+- **Track:** Titel, Artist, Album, Genre, Kommentar, Tonart (wie in der Quelle), BPM, Länge, Rating (Sterne 0–5), `files` (eine Datei pro Ort: Collection, Stick, Gerät), `grid` (Tempo-Abschnitte mit Taktart), `cues`, `analysis`, `refs` (TrackID der Collection, ID in der `export.pdb`).
+- **Cue:** Hot Cue (Slot 0–7 = A–H) oder Memory Cue, Loop wenn `end` gesetzt, Farbe als RGB, `active` nur für Active Loops vom Stick.
+- **Herkunft** (`rekordbox` / `jailr` / `user`) steht an jedem Cue, am Rating und am Grid. Feiner (pro Titel, pro Genre) nicht: diese Felder schreibt JAILR nie.
+- **`extra`** an Library, Track, Cue und Playlist-Knoten nimmt alles auf, was das Modell nicht kennt (in Jamies Collection z. B. Composer, Grouping, Label, Remixer, Mix, PlayCount, DateAdded). Adapter schreiben es unverändert zurück. Das ist die Grundlage für den verlustfreien Round-Trip.
+- **IDs:** Die JAILR-ID vergibt der Adapter beim ersten Import. Wie sie über mehrere Importe stabil bleibt (Abgleich über `refs` und Datei), wird mit den Adaptern entschieden.
+- **Migration:** `migrate()` geht Schema für Schema vor, lehnt neuere Versionen ab, ändert das Original nicht. Heute gibt es nur v1.
+- **`check()`** findet, was beim Export Schaden anrichten würde: doppelter Slot, Loop-Ende vor dem Start, Cue hinter dem Ende, Grid nicht aufsteigend, Playlist mit unbekanntem Track, ungültige Herkunft. Adapter rufen es vor jedem Schreiben auf.
+- Noch **nicht** im Modell: Tags (kommen mit `exportExt.pdb`), Analyse-Felder einzeln (bleibt vorerst das Objekt der heutigen Analyse mit `version`).
+
+**Kern-Entitäten (ursprünglicher Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.
 
 
 **Befund am echten Stick (06.12.2026, rekordbox 7.2.20):**

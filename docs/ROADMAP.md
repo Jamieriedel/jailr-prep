@@ -68,6 +68,14 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 4. **Library-Speicher** hinter einer Repository-Schnittstelle (ADR-004). Erst weiter IndexedDB, SQLite später ohne Umbau der App.
 5. **iPad-Spike** (ADR-001): Capacitor-Hülle um die bestehende Web-App, nativer Ordner-Picker für den USB-Stick mit dauerhafter Berechtigung, Lesen großer Dateien und Audio-Wiedergabe. Ergebnis als Notiz in `ARCHITEKTUR.md`.
 
+| Schritt | Stand |
+|---|---|
+| 1.1 Datenmodell | ✅ v1 in `src/core/model/` mit Unit-Tests (ADR-003). Die App nutzt es noch nicht, das kommt mit den Adaptern. |
+| 1.2 Import-Adapter | offen |
+| 1.3 Round-Trip | offen |
+| 1.4 Library-Speicher | offen |
+| 1.5 iPad-Spike | offen, braucht Jamies Mac |
+
 **Abnahme:**
 - Jamies echter Stick wird am iPad geladen. Playlists, Cues und Beatgrids stimmen mit rekordbox überein (Stichprobe von 20 Tracks). Ratings nur mit Collection-XML, weil rekordbox 7 sie nicht in die `export.pdb` schreibt (Befund bei ADR-003).
 - Round-Trip mit Jamies echter XML: null Verluste.

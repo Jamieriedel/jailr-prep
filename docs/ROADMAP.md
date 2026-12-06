@@ -75,7 +75,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 
 | 1.3 Round-Trip | ✅ für XML: echte Collection, synthetische Collection und alle XML-Exporte der App überstehen lesen → schreiben → lesen ohne Verlust (jedes Element, jedes Attribut). Offen: Stick. |
 | 1.4 Library-Speicher | ✅ Repository-Schnittstelle (`src/core/library/store.js`), IndexedDB dahinter in der Plattform-Schicht, Vertragstest und E2E „überlebt Neuladen“ (ADR-004). |
-| 1.5 iPad-Spike | offen, braucht Jamies Mac |
+| 1.5 iPad-Spike | vorbereitet in `spikes/ipad-capacitor` (Testseite mit dem echten Kern, eigenes Swift-Plugin für Ordnerzugriff, Anleitung). JavaScript-Teil am Desktop geprüft. **Wartet auf Jamie:** bauen und testen am Mac und iPad. |
 
 **Abnahme:**
 - Jamies echter Stick wird am iPad geladen. Playlists, Cues und Beatgrids stimmen mit rekordbox überein (Stichprobe von 20 Tracks). Ratings nur mit Collection-XML, weil rekordbox 7 sie nicht in die `export.pdb` schreibt (Befund bei ADR-003).

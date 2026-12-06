@@ -26,6 +26,11 @@ Jede größere technische Entscheidung steht hier als ADR (Architecture Decision
 - Ein Codebestand für Prep und Library auf allen Geräten.
 - Die Plattform-Schicht (`src/platform`) ist Pflicht. Die App ruft nie direkt `showDirectoryPicker`, Web MIDI oder `AudioContext` auf, sondern immer die Schicht.
 - Zu prüfen im Spike: Speicher- und Leistungsgrenzen der WebView bei 10.000+ Tracks, Dekodieren großer Dateien, Zugriff auf externe Laufwerke über die Dateien-App, Hintergrundverhalten.
+- **Spike vorbereitet (06.12.2026):** `spikes/ipad-capacitor`.
+  - Testseite mit Stick-Adapter, Datenmodell und Speicher aus dem Kern.
+  - Eigenes Swift-Plugin, nur Apple-APIs: `UIDocumentPicker` für Ordner und Security-Scoped Bookmarks für den dauerhaften Zugriff.
+  - Gemessen werden: Stick lesen, Lesetempo über die Capacitor-Brücke (Base64), Dekodieren und Abspielen, 10.000 Tracks in IndexedDB, Zugriff nach Neustart und nach Ab- und Anstecken.
+  - Am Desktop mit Plugin-Attrappe geprüft. Ergebnis vom iPad steht noch aus.
 - Wenn der Spike scheitert (Leistung oder Dateizugriff), ist der Plan B eine native SwiftUI-App, die den Kern über eine JS-Engine oder per Neuimplementierung in Swift nutzt. Das wird dann neu entschieden.
 
 ---

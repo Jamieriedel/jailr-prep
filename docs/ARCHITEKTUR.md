@@ -140,6 +140,9 @@ tests/
   - Cue-Typen 1–3 (Fade-In, Fade-Out, Load) und unbekannte Kindelemente bleiben ebenfalls in `extra`.
   - JAILR-ID vorerst `rb:` + TrackID.
   - Playlist-Einträge ohne Track in der Collection fallen beim Lesen weg. Sie werden als Hinweis gemeldet, wie bisher in der App.
+  - **Die App liest damit (06.12.2026).** Jeder Track behält seinen Modell-Track in `t.src`. Der XML-Export baut daraus das TRACK-Element, das er bisher aus dem DOM kopiert hat. Die Export-Logik mit allen Sicherheitsnetzen ist unverändert.
+  - Einziger sichtbarer Unterschied: Leerraum im TRACK-Element kommt nicht mehr aus der geladenen Datei. Ein Track ohne Grid und Cues steht jetzt als `<TRACK …/>` da, genau wie rekordbox selbst ihn schreibt. Der Inhalt ist geprüft gleich.
+  - Der Export selbst (DOM, `XMLSerializer`) zieht später auf `writeRekordboxXml` um.
 - Noch **nicht** im Modell: Tags (kommen mit `exportExt.pdb`), Analyse-Felder einzeln (bleibt vorerst das Objekt der heutigen Analyse mit `version`).
 
 **Kern-Entitäten (ursprünglicher Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.

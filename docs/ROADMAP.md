@@ -71,7 +71,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | Schritt | Stand |
 |---|---|
 | 1.1 Datenmodell | ✅ v1 in `src/core/model/` mit Unit-Tests (ADR-003). Die App nutzt es noch nicht, das kommt mit den Adaptern. |
-| 1.2 Import-Adapter | ✅ rekordbox-XML: eigener Parser (`src/core/formats/xml.js`) und Adapter (`src/core/adapters/rekordbox-xml.js`), liest Jamies Collection genau wie v4.0. App nutzt ihn noch nicht. Offen: Stick. |
+| 1.2 Import-Adapter | ✅ rekordbox-XML: eigener Parser (`src/core/formats/xml.js`) und Adapter (`src/core/adapters/rekordbox-xml.js`), liest Jamies Collection genau wie v4.0. Seit 06.12.2026 liest die App ihre XML darüber (kein `DOMParser` mehr beim Import). Offen: Stick. |
 
 | 1.3 Round-Trip | ✅ für XML: echte Collection, synthetische Collection und alle XML-Exporte der App überstehen lesen → schreiben → lesen ohne Verlust (jedes Element, jedes Attribut). Offen: Stick. |
 | 1.4 Library-Speicher | offen |

@@ -135,6 +135,11 @@ tests/
 - **IDs:** Die JAILR-ID vergibt der Adapter beim ersten Import. Wie sie über mehrere Importe stabil bleibt (Abgleich über `refs` und Datei), wird mit den Adaptern entschieden.
 - **Migration:** `migrate()` geht Schema für Schema vor, lehnt neuere Versionen ab, ändert das Original nicht. Heute gibt es nur v1.
 - **`check()`** findet, was beim Export Schaden anrichten würde: doppelter Slot, Loop-Ende vor dem Start, Cue hinter dem Ende, Grid nicht aufsteigend, Playlist mit unbekanntem Track, ungültige Herkunft. Adapter rufen es vor jedem Schreiben auf.
+- **rekordbox-XML-Adapter (06.12.2026):** eigener Parser statt `DOMParser`, damit er in Worker, Node und der iPad-Hülle gleich läuft. Er lehnt DOCTYPE und eigene Entities ab, wie bisher die App.
+  - Zahlen schreibt rekordbox mit festen Nachkommastellen: BPM mit 2, Zeiten mit 3. Der Adapter schreibt sie genauso. Weicht eine Datei davon ab, bleibt der Originaltext in `extra` und wird unverändert zurückgeschrieben, solange sich der Wert nicht ändert.
+  - Cue-Typen 1–3 (Fade-In, Fade-Out, Load) und unbekannte Kindelemente bleiben ebenfalls in `extra`.
+  - JAILR-ID vorerst `rb:` + TrackID.
+  - Playlist-Einträge ohne Track in der Collection fallen beim Lesen weg. Sie werden als Hinweis gemeldet, wie bisher in der App.
 - Noch **nicht** im Modell: Tags (kommen mit `exportExt.pdb`), Analyse-Felder einzeln (bleibt vorerst das Objekt der heutigen Analyse mit `version`).
 
 **Kern-Entitäten (ursprünglicher Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.

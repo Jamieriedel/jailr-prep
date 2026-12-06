@@ -1,5 +1,5 @@
 // Cue-Zeiten für den Export, Belegung der Slots, Prüfung vor dem Schreiben. Kein DOM.
-import { CUE, HOT, LBL, PAIR } from '../constants.js';
+import { CUE, HOT, LBL, MK, PAIR } from '../constants.js';
 import { barT, beatT, computeCues } from './cues.js';
 import { gridFix } from './quantize.js';
 import { S } from '../settings.js';
@@ -23,4 +23,4 @@ export function validate(t){
   if(!(ct.A<=ct.F))e.push('G liegt vor A');if(!(ct.F<ct.G))e.push('H liegt nicht nach G');
   return e;
 }
-
+export const cuesOn=t=>{const m=t.manual||{};return m.cue!=null?!!m.cue:(!!m.ok||MK.some(k=>m[k]!=null))}; // cues are opt-in per track; edited or confirmed tracks count as on

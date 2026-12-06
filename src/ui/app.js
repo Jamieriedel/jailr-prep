@@ -14,8 +14,10 @@ import { analyzePcm } from '../core/analysis/analyze.js';
 import { S, setSettings } from '../core/settings.js';
 import { DRIFT_T, GRID_T, fixedTempos, gridErr, gridFix, gridOn, gridState } from '../core/cues/quantize.js';
 import { LOOP_LENS, LOOP_T, bRows, barD, barI, barT, beatD, beatNo, beatT, computeCues, cueCache, findA, findB, findH, findT1, loopAt, loopErr, pickLoop, rowsCache, structCache, structure, uniq, uniqCache, vocalIn } from '../core/cues/cues.js';
-import { blocked, cueTimes, isOurLoop, needsConfirm, ownAt, slotState, validate } from '../core/cues/plan.js';
+import { blocked, cueTimes, isOurLoop, needsConfirm, ownAt, slotState, validate, cuesOn } from '../core/cues/plan.js';
 import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share } from '../platform/index.js';
+import { zip } from '../core/formats/zip.js';
+import { seratoLoc, crateBytes, dbBytes, writeSeratoMp3 } from '../core/formats/serato.js';
 import ANALYSIS_WORKER from 'virtual:analysis-worker';
 
 /* ================= utils ================= */
@@ -620,7 +622,6 @@ async function analyzeIds(ids,force){
 }
 
 /* ================= export plan / diff ================= */
-const cuesOn=t=>{const m=t.manual||{};return m.cue!=null?!!m.cue:(!!m.ok||MK.some(k=>m[k]!=null))}; // cues are opt-in per track; edited or confirmed tracks count as on
 function planTrack(t){
   const p={t,changed:false,cues:false,reason:'',cueReason:'',rows:[],ratingOld:Math.round((t.rating||0)/51),ratingNew:null};
   if(state.source==='usb'&&!t.libT&&!state.forceStick){p.reason='nicht in deiner Collection gefunden';p.excluded=true;return p}
@@ -729,81 +730,8 @@ async function exportXml(cxIn){
 }
 
 /* ================= export: Serato ================= */
-const enc16=s=>{const b=new Uint8Array(s.length*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);b[2*i]=c>>8;b[2*i+1]=c&255}return b};
-function tag(name,payload){const p=payload instanceof Uint8Array?payload:enc16(String(payload));const b=new Uint8Array(8+p.length);for(let i=0;i<4;i++)b[i]=name.charCodeAt(i);new DataView(b.buffer).setUint32(4,p.length);b.set(p,8);return b}
-const cat=arrs=>{const n=arrs.reduce((a,b)=>a+b.length,0),o=new Uint8Array(n);let p=0;for(const a of arrs){o.set(a,p);p+=a.length}return o};
-const u32=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v>>>0);return b};
 const sPath=t=>state.source==='usb'?(t.stickPath||'/Volumes/'+state.volName+t.usbRel):t.path;
-function seratoLoc(path){let m=path.match(/^\/Volumes\/([^/]+)\/(.*)$/);if(m)return{vol:m[1],rel:m[2]};m=path.match(/^([A-Za-z]):\/(.*)$/);if(m)return{vol:m[1].toUpperCase()+'-Laufwerk',rel:m[2]};return{vol:'Systemlaufwerk',rel:path.replace(/^\//,'')}}
-function crateBytes(rels){return cat([tag('vrsn','1.0/Serato ScratchLive Crate'),tag('osrt',cat([tag('tvcn','song'),tag('brev',new Uint8Array([0]))])),...['song','artist','bpm','key'].map(c=>tag('ovct',cat([tag('tvcn',c),tag('tvcw','0')]))),...rels.map(r=>tag('otrk',tag('ptrk',r)))])}
-function dbBytes(tracks){const parts=[tag('vrsn','2.0/Serato Scratch LIVE Database')];const now=Math.floor(Date.now()/1000);
-  for(const t of tracks){const L=seratoLoc(sPath(t)),f=[tag('ttyp',(t.fname.split('.').pop()||'').toLowerCase()),tag('pfil',L.rel),tag('tsng',t.title)];
-    if(t.artist)f.push(tag('tart',t.artist));if(t.album)f.push(tag('talb',t.album));if(t.genre)f.push(tag('tgen',t.genre));if(t.bpm)f.push(tag('tbpm',t.bpm.toFixed(2)));if(t.key)f.push(tag('tkey',CAM2KEY[t.cam]||t.keyRaw));
-    if(t.dur)f.push(tag('tlen',`${String(Math.floor(t.dur/60)).padStart(2,'0')}:${String(Math.floor(t.dur%60)).padStart(2,'0')}.00`));f.push(tag('tadd',String(now)),tag('uadd',u32(now)),tag('bmis',new Uint8Array([0])));parts.push(tag('otrk',cat(f)))}
-  return cat(parts)}
-const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
-function zip(files){const te=new TextEncoder(),loc=[],cen=[];let off=0;
-  for(const f of files){const nm=te.encode(f.name),d=f.data instanceof Uint8Array?f.data:te.encode(f.data),crc=crc32(d);
-    const h=new Uint8Array(30+nm.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,nm.length,true);h.set(nm,30);
-    const c=new Uint8Array(46+nm.length),w=new DataView(c.buffer);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x0800,true);w.setUint32(16,crc,true);w.setUint32(20,d.length,true);w.setUint32(24,d.length,true);w.setUint16(28,nm.length,true);w.setUint32(42,off,true);c.set(nm,46);
-    loc.push(h,d);cen.push(c);off+=h.length+d.length}
-  const cs=cen.reduce((a,b)=>a+b.length,0),e=new Uint8Array(22),ev=new DataView(e.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cs,true);ev.setUint32(16,off,true);
-  return new Blob([...loc,...cen,e],{type:'application/zip'})}
-/* ---- Serato cue writing (ID3 GEOB "Serato Markers2", MP3 only) ---- */
-const SER_COL={A:[0x00,0xCC,0x00],B:[0x88,0x00,0xCC],D:[0x00,0xCC,0xCC],X:[0x00,0x88,0xCC],F:[0xCC,0x88,0x00],G:[0xCC,0x00,0x00],O:[0xCC,0x00,0x00]};
-const b64e=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
-const b64d=s=>{s=s.replace(/[^A-Za-z0-9+/]/g,'');if(s.length%4===1)s+='A==';else while(s.length%4)s+='=';const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o};
-const asc=s=>new TextEncoder().encode(s);
-const be32=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,Math.max(0,Math.round(v))>>>0);return b};
-function readM2(data){ // data = GEOB payload after the descriptor → entries [{name,data}]
-  if(!data||data.length<3||data[0]!==1||data[1]!==1)return[];let end=data.indexOf(0,2);if(end<0)end=data.length;
-  const p=b64d(new TextDecoder().decode(data.subarray(2,end)));if(p[0]!==1||p[1]!==1)return[];const out=[];let i=2;
-  while(i<p.length){let j=i;while(j<p.length&&p[j])j++;const name=new TextDecoder().decode(p.subarray(i,j));if(!name)break;const len=new DataView(p.buffer,p.byteOffset+j+1,4).getUint32(0);out.push({name,data:p.slice(j+5,j+5+len)});i=j+5+len}
-  return out;
-}
-function buildM2(entries){
-  const parts=[new Uint8Array([1,1])];for(const e of entries){parts.push(asc(e.name),new Uint8Array([0]),be32(e.data.length),e.data)}parts.push(new Uint8Array([0]));
-  const b=b64e(cat(parts)).match(/.{1,72}/g).join('\n');const body=cat([new Uint8Array([1,1]),asc(b),new Uint8Array([0])]);
-  const out=new Uint8Array(Math.max(470,body.length));out.set(body);return out;
-}
-const cueEntry=(idx,ms,rgb,name)=>({name:'CUE',data:cat([new Uint8Array([0,idx]),be32(ms),new Uint8Array([0,...rgb,0,0]),asc(name),new Uint8Array([0])])});
-const loopEntry=(idx,s,e,name)=>({name:'LOOP',data:cat([new Uint8Array([0,idx]),be32(s),be32(e),new Uint8Array([0xff,0xff,0xff,0xff,0x00,0x27,0xaa,0xe1,0,0]),asc(name),new Uint8Array([0])])});
-function seratoEntries(t,existing){
-  const ct=t.analysis&&cuesOn(t)&&!validate(t).length&&!needsConfirm(t)?cueTimes(t):null;
-  const keep=[],cues=new Map(),loops=new Map();
-  for(const e of existing){if(e.name==='CUE')cues.set(e.data[1],e);else if(e.name==='LOOP')loops.set(e.data[1],e);else keep.push(e)}
-  // rekordbox hot cues → Serato (only where Serato slot is empty)
-  for(const m of t.marks)if(m.type===0&&m.num>=0&&m.num<8&&!cues.has(m.num))cues.set(m.num,cueEntry(m.num,m.start*1000,SER_COL.O,m.name||''));
-  let wrote=0;
-  if(ct){for(const k of HOT){const idx=CUE[k].num,ss=slotState(t,k);if(ss==='kept'||ss==='none'||blocked(t,ct,k))continue;if(cues.has(idx)&&!S.overwrite&&!t.marks.some(m=>m.num===idx))continue;cues.set(idx,cueEntry(idx,ct[k]*1000,SER_COL[k],CUE[k].name));wrote++}
-    let li=[...loops.entries()].find(([,e])=>isOurLoop(new TextDecoder().decode(e.data.subarray(20))));li=li?li[0]:0;while(loops.has(li)&&!isOurLoop(new TextDecoder().decode(loops.get(li).data.subarray(20))))li++;
-    if(li<8){loops.set(li,loopEntry(li,ct.L0*1000,ct.L1*1000,`${CUE.L.name} ${ct.c.LB} Beats`));wrote++}}
-  const col=keep.find(e=>e.name==='COLOR')||{name:'COLOR',data:new Uint8Array([0,0xff,0xff,0xff])};
-  const rest=keep.filter(e=>e.name!=='COLOR');
-  return{entries:[col,...[...cues.keys()].sort((a,b)=>a-b).map(k=>cues.get(k)),...[...loops.keys()].sort((a,b)=>a-b).map(k=>loops.get(k)),...rest],wrote,count:cues.size+loops.size};
-}
-const ss32=(u,o)=>(u[o]&0x7f)<<21|(u[o+1]&0x7f)<<14|(u[o+2]&0x7f)<<7|(u[o+3]&0x7f);
-const toSS=v=>new Uint8Array([(v>>>21)&0x7f,(v>>>14)&0x7f,(v>>>7)&0x7f,v&0x7f]);
-function isM2Frame(u,body,len){const s=new TextDecoder('latin1').decode(u.subarray(body,Math.min(body+80,body+len)));return s.includes('Serato Markers2')}
-function m2Payload(u,body,len){let p=body+1;const end=body+len;for(let n=0;n<3;n++){while(p<end&&u[p])p++;p++}return u.subarray(p,end)}
-function writeSeratoMp3(buf,t){
-  const u=new Uint8Array(buf);let ver=3,frames=[],audio=0,existing=[];
-  if(u[0]===0x49&&u[1]===0x44&&u[2]===0x33){ver=u[3];const fl=u[5],size=ss32(u,6);audio=10+size+((fl&0x10)?10:0);
-    if(ver!==3&&ver!==4)throw new Error(`ID3v2.${ver} nicht unterstützt`);if(fl&0x80)throw new Error('ID3-Tag mit Unsynchronisation nicht unterstützt');
-    let p=10;if(fl&0x40)p+=ver===4?ss32(u,10):4+new DataView(buf,10,4).getUint32(0);
-    while(p+10<=10+size){const id=String.fromCharCode(u[p],u[p+1],u[p+2],u[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
-      const fs=ver===4?ss32(u,p+4):new DataView(buf,p+4,4).getUint32(0);if(fs<=0||p+10+fs>10+size)break;
-      if(id==='GEOB'&&isM2Frame(u,p+10,fs))existing=readM2(m2Payload(u,p+10,fs));else frames.push(u.subarray(p,p+10+fs));p+=10+fs}}
-  else if(!(u[0]===0xff&&(u[1]&0xe0)===0xe0))throw new Error('Keine gültige MP3-Datei');
-  const r=seratoEntries(t,existing);
-  const body=cat([new Uint8Array([0]),asc('application/octet-stream'),new Uint8Array([0,0]),asc('Serato Markers2'),new Uint8Array([0]),buildM2(r.entries)]);
-  const fh=cat([asc('GEOB'),ver===4?toSS(body.length):be32(body.length),new Uint8Array([0,0])]);
-  const tagBody=cat([...frames,fh,body,new Uint8Array(1024)]);
-  const out=cat([asc('ID3'),new Uint8Array([ver,0,0]),toSS(tagBody.length),tagBody,u.subarray(audio)]);
-  return{bytes:out,wrote:r.wrote,count:r.count};
-}
-/* dirHandleFor(), writeFileAt(), readFileAt() kommen aus src/platform */
+/* Formate (Crate, database V2, Markers2 in MP3) liegen in src/core/formats/serato.js, ZIP in src/core/formats/zip.js. Dateizugriff über src/platform. */
 
 async function exportSerato(){
   const chosen=$$('#modal .plsel input:checked').map(i=>+i.value);if(!chosen.length){toast('Keine Playlist gewählt',1);return}
@@ -816,7 +744,7 @@ async function exportSerato(){
   if(cueMode==='none'){ // ZIP like before
     const multi=vols.length>1,files=[];
     for(const c of crates){const byVol=new Map();for(const id of c.ids){const L=seratoLoc(sPath(state.tracks.get(id)));if(!byVol.has(L.vol))byVol.set(L.vol,[]);byVol.get(L.vol).push(L.rel)}for(const[vol,rels]of byVol)files.push({vol,name:`_Serato_/Subcrates/${c.cname}.crate`,data:crateBytes(rels)})}
-    if(withDb)for(const[vol,m]of groups)files.push({vol,name:'_Serato_/database V2',data:dbBytes([...m.values()])});
+    if(withDb)for(const[vol,m]of groups)files.push({vol,name:'_Serato_/database V2',data:dbBytes([...m.values()],sPath)});
     const readme=`JAILR Prep – Serato Export (${today()})\n\nCrates: ${names.join(', ')}\n\n`+vols.map(v=>v==='Systemlaufwerk'?`• "${multi?v+'/':''}_Serato_" → in deinen Musik-Ordner (Mac: ~/Music/_Serato_) kopieren.`:`• "${multi?v+'/':''}_Serato_" → ins Hauptverzeichnis von "${v}" kopieren (neben PIONEER und Contents).`).join('\n')+
       `\n\nVorher einen vorhandenen _Serato_-Ordner sichern. ${mode==='over'?'Crates mit gleichem Namen werden ersetzt.':'Bestehende Crates bleiben, die neuen haben den Zusatz "'+suffix.trim()+'".'}${withDb?' Die "database V2" wird ersetzt.':''}\nOhne Cues exportiert.\n`;
     const zf=files.map(f=>({name:(multi?f.vol+'/':'')+f.name,data:f.data}));zf.push({name:'LIESMICH.txt',data:readme});
@@ -839,7 +767,7 @@ async function exportSerato(){
     catch(e){rep.err.push(`${t.title}: ${e.name==='NotFoundError'?'Datei nicht auf dem Laufwerk gefunden':e.name==='QuotaExceededError'?'Laufwerk ist voll':e.name==='NotAllowedError'?'Kein Schreibzugriff':e.message||e}`)}
     await sleep(0)}
   try{for(const c of crates)await writeFileAt(root,`_Serato_/Subcrates/${c.cname}.crate`,crateBytes(c.ids.filter(id=>relMap.has(id)).map(id=>relMap.get(id))));
-    if(withDb)await writeFileAt(root,'_Serato_/database V2',dbBytes(tracks.map(t=>Object.assign(Object.create(t),{path:'/Volumes/'+vol+'/'+relMap.get(t.id),stickPath:'/Volumes/'+vol+'/'+relMap.get(t.id)}))))}
+    if(withDb)await writeFileAt(root,'_Serato_/database V2',dbBytes(tracks.map(t=>Object.assign(Object.create(t),{path:'/Volumes/'+vol+'/'+relMap.get(t.id),stickPath:'/Volumes/'+vol+'/'+relMap.get(t.id)})),sPath))}
   catch(e){rep.err.push('Crates: '+(e.message||e))}
   state.busy=false;$('#progress').classList.remove('on');renderTop();
   const log=`JAILR Prep – Serato-Cues (${today()})\nModus: ${cueMode==='copy'?'Kopien in "_JAILR Serato"':'Originaldateien ergänzt'}\n${rep.ok} Dateien mit Cues, ${rep.cues} neue Cues/Loops\n\nÜbersprungen:\n${rep.skip.join('\n')||'–'}\n\nFehler:\n${rep.err.join('\n')||'–'}\n`;

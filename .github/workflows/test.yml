@@ -1,0 +1,48 @@
+# Build und alle Tests bei jedem Push und Pull Request.
+# Läuft auf Ubuntu 24.04 wie die Entwicklungsumgebung: gleiches ffmpeg (MP3-Fixture) und die von Playwright gepinnte Chromium-Version,
+# sonst weichen die Golden Files ab. In CI werden fehlende Golden Files nicht neu angelegt, sondern der Test schlägt fehl.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: ffmpeg für die MP3-Fixture
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      - name: Chromium für Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Unit-Tests (Node)
+        run: npm run test:unit
+      - name: Build und E2E-Tests (Playwright)
+        run: npm run test:e2e
+      - name: CSP und eine Datei prüfen
+        run: |
+          test "$(grep -c '<script' dist/index.html)" = 1
+          grep -q "connect-src 'none'" dist/index.html
+      - name: Bericht bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

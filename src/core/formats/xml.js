@@ -106,8 +106,8 @@ export const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&l
   .replace(/\r/g, '&#13;').replace(/\n/g, '&#10;').replace(/\t/g, '&#9;');
 const escText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Schreibt ein Element mit Einrückung (2 Leerzeichen, LF), mit XML-Kopf. */
-export function writeXml(root, { decl = true } = {}) {
+/** Schreibt ein Element mit Einrückung (2 Leerzeichen, LF), mit XML-Kopf. depth: Einrückung des Elements selbst (für Teilbäume). */
+export function writeXml(root, { decl = true, depth = 0 } = {}) {
   const out = [];
   const w = (el, d) => {
     const pad = '  '.repeat(d);
@@ -118,8 +118,8 @@ export function writeXml(root, { decl = true } = {}) {
     for (const c of el.children) if ('text' in c) out.push(pad + '  ' + escText(c.text)); else w(c, d + 1);
     out.push(`${pad}</${el.name}>`);
   };
-  w(root, 0);
-  return (decl ? '<?xml version="1.0" encoding="UTF-8"?>\n\n' : '') + out.join('\n') + '\n';
+  w(root, depth);
+  return (decl ? '<?xml version="1.0" encoding="UTF-8"?>\n\n' : '') + out.join('\n').slice(depth * 2) + (depth ? '' : '\n');
 }
 
 /** Neues Element. attrs als Objekt oder Liste von Paaren. Leere Werte (null/undefined) werden weggelassen. */

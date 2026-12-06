@@ -21,6 +21,9 @@ import { seratoLoc, crateBytes, dbBytes, writeSeratoMp3 } from '../core/formats/
 import ANALYSIS_WORKER from 'virtual:analysis-worker';
 import MASTER_WORKER from 'virtual:master-worker';
 import { SMCORE } from '../core/master/setmaster.js';
+import { readRekordboxXml, trackElement } from '../core/adapters/rekordbox-xml.js';
+import { writeXml } from '../core/formats/xml.js';
+import { starsToRb } from '../core/model/index.js';
 
 /* ================= utils ================= */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -50,7 +53,7 @@ const state={source:null,libName:'',volName:'',tracks:new Map(),order:[],playlis
   files:new Map(),byRel:new Map(),fileCount:0,busy:false,cancel:false,refLufs:null};
 window.APP=state;
 function mkTrack(o){
-  const t=Object.assign({id:'',el:null,title:'',artist:'',album:'',genre:'',bpm:0,keyRaw:'',dur:0,size:0,rating:0,comments:'',loc:'',path:'',fname:'',kind:'',kbps:0,srate:0,
+  const t=Object.assign({id:'',src:null,title:'',artist:'',album:'',genre:'',bpm:0,keyRaw:'',dur:0,size:0,rating:0,comments:'',loc:'',path:'',fname:'',kind:'',kbps:0,srate:0,
     tempos:[],marks:[],analysis:null,manual:null,file:null,fileAmb:false,status:'idle',errCode:'',error:''},o);
   t.key=parseKey(t.keyRaw);t.cam=t.key?t.key.n+t.key.l:'';t.keyName=t.key?(CAM2KEY[t.cam]||t.keyRaw):t.keyRaw;
   return t;
@@ -58,35 +61,35 @@ function mkTrack(o){
 function resetLib(){stop();REDO.length=0;PB.last=null;state.lib=null;state.locSet=new Set();state.tracks.clear();state.order=[];state.playlists=[];state.tree=[];state.sel.clear();state.focus=null;HIST.length=0}
 
 /* ================= import: rekordbox XML ================= */
-function locToPath(loc){let s=loc||'';s=s.replace(/^file:\/\/localhost/i,'').replace(/^file:\/\//i,'');try{s=decodeURIComponent(s)}catch(e){}if(/^\/[A-Za-z]:\//.test(s))s=s.slice(1);return nfc(s)}
+/* Gelesen wird mit dem Adapter aus src/core (ohne DOM). Jeder Track behält seinen Modell-Track in t.src, daraus baut der Export das TRACK-Element. */
 function parseLib(text){
-  if(/<!DOCTYPE|<!ENTITY/i.test(text.slice(0,4096)))throw new Error('XML mit DOCTYPE/ENTITY wird aus Sicherheitsgründen nicht geladen. Bitte direkt aus rekordbox exportieren.');
-  const doc=new DOMParser().parseFromString(text,'application/xml');
-  if(doc.querySelector('parsererror')||!doc.querySelector('DJ_PLAYLISTS'))throw new Error('Das ist keine gültige rekordbox-XML-Datei.');
-  const tracks=[],byLoc=new Map();
-  for(const el of doc.querySelectorAll('COLLECTION > TRACK')){
-    const g=a=>el.getAttribute(a)||'';const path=locToPath(g('Location'));
-    const t=mkTrack({id:g('TrackID'),el,title:g('Name')||path.split('/').pop(),artist:g('Artist'),album:g('Album'),genre:g('Genre'),bpm:+g('AverageBpm')||0,keyRaw:g('Tonality'),
-      dur:+g('TotalTime')||0,size:+g('Size')||0,rating:+g('Rating')||0,comments:g('Comments'),loc:g('Location'),path,fname:path.split('/').pop(),kind:g('Kind'),kbps:+g('BitRate')||0,srate:+g('SampleRate')||0,
-      tempos:[...el.querySelectorAll('TEMPO')].map(x=>({t:+x.getAttribute('Inizio'),bpm:+x.getAttribute('Bpm'),beat:+(x.getAttribute('Battito')||1)})).filter(x=>x.bpm>0&&isFinite(x.t)),
-      marks:[...el.querySelectorAll('POSITION_MARK')].map(x=>({num:+x.getAttribute('Num'),type:+x.getAttribute('Type'),start:+x.getAttribute('Start'),end:x.hasAttribute('End')?+x.getAttribute('End'):null,name:x.getAttribute('Name')||''}))});
-    if(!t.id)continue;tracks.push(t);byLoc.set(g('Location'),t.id)}
-  return{doc,tracks,byLoc,product:doc.querySelector('PRODUCT')?.getAttribute('Version')||''}}
+  let r;try{r=readRekordboxXml(text,{idOf:tid=>tid})}catch(e){
+    if(/DOCTYPE|ENTITY/.test(e.message))throw new Error('XML mit DOCTYPE/ENTITY wird aus Sicherheitsgründen nicht geladen. Bitte direkt aus rekordbox exportieren.');
+    throw new Error('Das ist keine gültige rekordbox-XML-Datei.')}
+  const L=r.lib,tracks=[],byLoc=new Map();
+  for(const id of L.order){const m=L.tracks[id],f=m.files[0]||{},path=f.path||'',x=m.extra;
+    const t=mkTrack({id,src:m,title:m.title||path.split('/').pop(),artist:m.artist,album:m.album,genre:m.genre,bpm:m.bpm,keyRaw:m.key,dur:m.duration,size:f.size||0,
+      rating:'Rating' in x?(+x.Rating||0):starsToRb(m.rating),comments:m.comments,loc:f.location||'',path,fname:path.split('/').pop(),kind:f.kind||'',kbps:f.bitrate||0,srate:f.sampleRate||0,
+      tempos:m.grid.filter(g=>g.bpm>0&&isFinite(g.t)).map(g=>({t:g.t,bpm:g.bpm,beat:g.beat||1})),
+      marks:m.cues.map(c=>({num:c.extra.Num!=null?+c.extra.Num:(c.kind==='hot'?c.slot:-1),type:+(c.extra.Type??(c.end!=null?4:0)),start:c.start,end:c.end,name:c.name}))});
+    tracks.push(t);if(!byLoc.has(t.loc))byLoc.set(t.loc,id)}
+  return{model:L,tracks,byLoc,product:L.source.product}}
+const libNodes=lib=>{const out=[];const w=n=>{out.push(n);for(const c of n.children||[])w(c)};w(lib.model.playlists);return out};
 const isStickLoc=loc=>/^file:\/\/(localhost)?\/Volumes\//i.test(loc||'');
 function libInfo(lib){ // is this really the collection – or one of our own exports / a stick-based file?
   const files=lib.tracks.filter(t=>/^file:\/\/(localhost)?\//i.test(t.loc)),stick=files.filter(t=>isStickLoc(t.loc)).length;
-  const own=[...lib.doc.querySelectorAll('PLAYLISTS NODE')].some(n=>n.getAttribute('Name')==='JAILR Prep')&&lib.doc.querySelectorAll('PLAYLISTS NODE[Type="1"]').length<=2;
+  const nodes=libNodes(lib),own=nodes.some(n=>n.name==='JAILR Prep')&&nodes.filter(n=>n.type==='playlist').length<=2;
   return{own,stick,files:files.length,stickMost:files.length>0&&stick/files.length>0.5}}
 function loadXml(text,name){
-  const lib=parseLib(text),doc=lib.doc,byLoc=lib.byLoc;
+  const lib=parseLib(text);
   if(state.source==='usb'&&state.tracks.size){attachLib(lib,name);return}
   resetLib();state.source='xml';state.libName=name;state.product=lib.product;state.libInfo=libInfo(lib);
   for(const t of lib.tracks){if(!state.tracks.has(t.id))state.order.push(t.id);state.tracks.set(t.id,t);state.locSet.add(t.loc)}
-  const walk=(node,depth,path)=>{for(const ch of [...node.children].filter(c=>c.tagName==='NODE')){const nm=ch.getAttribute('Name')||'';
-    if(ch.getAttribute('Type')==='0'){const fp=[...path,nm];state.tree.push({type:'folder',name:nm,depth,key:fp.join('/')});walk(ch,depth+1,fp)}
-    else{const kt=ch.getAttribute('KeyType');const ids=[...ch.children].filter(c=>c.tagName==='TRACK').map(c=>kt==='1'?byLoc.get(c.getAttribute('Key')):c.getAttribute('Key')).filter(id=>state.tracks.has(id));
+  const walk=(node,depth,path)=>{for(const ch of node.children){const nm=ch.name;
+    if(ch.type==='folder'){const fp=[...path,nm];state.tree.push({type:'folder',name:nm,depth,key:fp.join('/')});walk(ch,depth+1,fp)}
+    else{const ids=ch.trackIds.filter(id=>state.tracks.has(id));
       const idx=state.playlists.length;state.playlists.push({name:nm,folder:path,ids});state.tree.push({type:'list',name:nm,depth,idx,parent:path.join('/')})}}};
-  const root=doc.querySelector('PLAYLISTS > NODE');if(root)walk(root,0,[]);
+  walk(lib.model.playlists,0,[]);
   afterLoad();
   if(state.libInfo.own||state.libInfo.stickMost)setTimeout(()=>openModal('libwarn'),900);
 }
@@ -106,7 +109,7 @@ function attachLib(lib,name){
     if(l&&used.has(l.id)){used.get(l.id).libT=null;l=null}
     t.libT=l||null;if(l){used.set(l.id,t)}}
   for(const t of state.tracks.values()){if(!t.libT)continue;ok++;const l=t.libT;t.stick={marks:t.stick?.marks||t.marks,tempos:t.stick?.tempos||t.tempos};
-    t.el=l.el;t.loc=l.loc;t.marks=l.marks;if(l.tempos.length)t.tempos=l.tempos;t.rating=l.rating;t.outId=l.id;t.path=l.path;t.stickPath=t.stickPath||('/Volumes/'+state.volName+t.usbRel);
+    t.src=l.src;t.loc=l.loc;t.marks=l.marks;if(l.tempos.length)t.tempos=l.tempos;t.rating=l.rating;t.outId=l.id;t.path=l.path;t.stickPath=t.stickPath||('/Volumes/'+state.volName+t.usbRel);
     if(!t.orig)t.comments=l.comments;else t.orig.comments=l.comments;applyMeta(t)}
   afterLoad(true);
   const miss=state.tracks.size-ok;toast(`Collection verknüpft: ${ok} von ${state.tracks.size} Stick-Tracks zugeordnet${miss?`, ${miss} ohne Treffer`:''}. Exporte zeigen jetzt auf deine Library.`,miss>ok);
@@ -643,9 +646,11 @@ const TAG_RE=/\s*(?:\[E\d[^\]]*\]|(?:·\s*)?Energie [1-5]\/5(?: · (?:Lautheit o
 function commentTag(t){const g=gainOf(t),r=g==null?0:Math.round(g);return`Energie ${stars(t)}/5 · ${Math.abs(r)<2?'Lautheit ok':`Gain ${r>0?'+':'−'}${Math.abs(r)} dB`}`}
 function withTag(old,tagTxt){const own=String(old||'').replace(TAG_RE,' ').replace(/\s{2,}/g,' ').replace(/^[\s·]+|[\s·]+$/g,'').trim();return own?own+' · '+tagTxt:tagTxt}
 const replNums=p=>new Set((p.rows||[]).filter(r=>r.k!=='L'&&r.act==='ersetzt').map(r=>CUE[r.k].num)); // only slots that really get a new cue
+// TRACK-Element aus dem Modell-Track (alle Attribute und Kinder wie in der geladenen Collection), als DOM für den bestehenden Export
+function srcEl(m){return new DOMParser().parseFromString(writeXml(trackElement(m),{decl:false,depth:2}),'application/xml').documentElement}
 function buildTrackEl(doc,t,plan,locOverride){
   let el;
-  if(t.el){el=doc.importNode(t.el,true)}
+  if(t.src){el=doc.importNode(srcEl(t.src),true)}
   else{el=doc.createElement('TRACK');const at={TrackID:t.id,Name:t.title,Artist:t.artist,Album:t.album,Genre:t.genre,Kind:t.kind,Size:t.size,TotalTime:t.dur,AverageBpm:(t.bpm||0).toFixed(2),BitRate:t.kbps,SampleRate:t.srate,Comments:t.comments,Rating:t.rating,Location:t.loc,Tonality:t.keyRaw};
     for(const[k,v]of Object.entries(at))el.setAttribute(k,v==null?'':String(v));
     for(const tm of t.tempos){const e=doc.createElement('TEMPO');e.setAttribute('Inizio',tm.t.toFixed(3));e.setAttribute('Bpm',tm.bpm.toFixed(2));e.setAttribute('Metro','4/4');e.setAttribute('Battito',String(tm.beat||1));el.appendChild(e)}

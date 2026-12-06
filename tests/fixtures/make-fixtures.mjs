@@ -105,9 +105,10 @@ export function main() {
 
   // ---------- Set-Aufnahme für Set Master ----------
   {
-    const r = renderClickTrack({ bpm: 128, firstBeat: 0.6, seed: 77, sections: [{ bars: 8, kick: 1, hat: 1, bass: 1, clap: 1, pad: 0 }, { bars: 8, kick: 1, hat: 1, bass: 1, clap: 1, pad: 1 }, { bars: 8, kick: 1, hat: 1, bass: 0, clap: 0, pad: 0 }], tail: 1 });
+    const r = renderClickTrack({ bpm: 128, firstBeat: 0.6, seed: 77, sections: [{ bars: 8, kick: 1, hat: 1, bass: 1, clap: 1, pad: 1 }, { bars: 8, kick: 1, hat: 1, bass: 1, clap: 1, pad: 1 }, { bars: 8, kick: 1, hat: 1, bass: 1, clap: 0, pad: 1 }], tail: 1 });
     const gapAt = 0.6 + 12 * 4 * (60 / 128), gapLen = 1.2; // Aussetzer mitten im zweiten Abschnitt
     for (let i = Math.round(gapAt * r.sr); i < Math.round((gapAt + gapLen) * r.sr); i++) r.pcm[i] = 0;
+    // durchgehende Fläche, wie echte Musik: sonst hält Set Master die Pausen zwischen den Kicks für Lücken
     for (let i = 0; i < r.pcm.length; i++) r.pcm[i] *= 1.15; // etwas zu laut, damit der Limiter arbeitet
     const name = 'REC 2026-12-01';
     write(path.join(OUT, 'recording', name + '.wav'), wavBytes(r.pcm, r.sr, 2));

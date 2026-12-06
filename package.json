@@ -1,0 +1,15 @@
+{
+  "name": "jailr-prep",
+  "private": true,
+  "description": "JAILR Prep – Entwicklungs- und Testwerkzeuge. Nichts davon landet in der App.",
+  "type": "module",
+  "scripts": {
+    "build": "python3 src/build.py",
+    "fixtures": "node tests/fixtures/make-fixtures.mjs",
+    "test:e2e": "playwright test",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

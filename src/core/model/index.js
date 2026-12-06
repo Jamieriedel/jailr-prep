@@ -33,6 +33,7 @@ export const ORIGINS = ['rekordbox', 'jailr', 'user'];
  * @property {number} bpm
  * @property {number} beat  Zählzeit im Takt (1–4) bei t
  * @property {string} metro Taktart wie in der Quelle, z. B. '4/4'
+ * @property {Object<string,string>} extra  unbekannte Attribute der Quelle, unverändert
  */
 
 /**
@@ -142,7 +143,7 @@ export function file(o = {}) {
   return { place: o.place || 'collection', location: str(o.location), path: str(o.path), size: num(o.size), kind: str(o.kind), bitrate: num(o.bitrate), sampleRate: num(o.sampleRate) };
 }
 
-export function gridPoint(o = {}) { return { t: num(o.t), bpm: num(o.bpm), beat: num(o.beat, 1), metro: str(o.metro || '4/4') }; }
+export function gridPoint(o = {}) { return { t: num(o.t), bpm: num(o.bpm), beat: num(o.beat, 1), metro: str(o.metro || '4/4'), extra: { ...(o.extra || {}) } }; }
 
 export function cue(o = {}) {
   const kind = o.kind || (o.slot == null ? 'memory' : 'hot');

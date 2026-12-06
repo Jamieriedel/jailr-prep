@@ -107,6 +107,11 @@ tests/
 - Beleg: Ein Unit-Test rendert die Fixture-Aufnahme in Node und bekommt **Byte für Byte** dieselbe WAV wie Chrome (Golden File). Die Set-Master-Rechnung hängt also nicht am Browser.
 - **Noch in `src/ui/app.js`:** Energie, rekordbox-XML (DOMParser), Set-Planer-Score, CUE-Datei lesen/schreiben für Set Master, State/Storage, UI.
 
+**Entscheidung 06.12.2026 (mit Jamie): Umzug in Stufe 0 endet hier.**
+- **Energie und Set-Planer bleiben vorerst in `src/ui/app.js`.** Beide hängen eng an der Oberfläche (Track-Liste, Auswahl, Drag & Drop) und sind durch die E2E-Tests und Golden Files abgesichert. Ein Umzug kostet viel und bringt heute wenig. Er kommt, wenn eine Stufe die Logik außerhalb der UI braucht (z. B. Set-Verwaltung in Stufe 2 oder die iPad-Hülle).
+- **rekordbox-XML zieht mit Stufe 1 um,** zusammen mit dem Datenmodell (ADR-003) und den Import-Adaptern. Prüfstein ist Jamies echte Collection (`tests/fixtures/real/`, Golden File vom Stand v4.0).
+- Bis dahin gilt weiter: Neue Logik kommt gleich in `src/core` (mit Unit-Tests), nicht in `app.js`.
+
 ---
 
 ## ADR-003 – JAILR-Datenmodell

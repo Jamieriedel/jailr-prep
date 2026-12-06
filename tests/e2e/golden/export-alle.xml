@@ -15,8 +15,7 @@
       <POSITION_MARK Name="" Type="0" Start="0.050" Num="-1"/>
       <POSITION_MARK Name="Mein Loop" Type="4" Start="101.868" End="103.686" Num="-1"/>
     <POSITION_MARK Name="Mix-Out Start" Type="0" Start="87.323" Num="6" Red="255" Green="154" Blue="31"/><POSITION_MARK Name="Mix-Out Ende" Type="0" Start="101.868" Num="7" Red="240" Green="68" Blue="58"/><POSITION_MARK Name="Emergency Loop 16 Beats" Type="4" Start="105.505" End="112.777" Num="-1"/></TRACK>
-    <TRACK TrackID="104" Name="Ohne Grid" Artist="JAILR Fixture" Composer="" Album="" Grouping="" Genre="" Kind="WAV File" Size="2736554" TotalTime="31" DiscNumber="0" TrackNumber="0" Year="2026" AverageBpm="126.00" DateAdded="2026-12-01" BitRate="706" SampleRate="44100" Comments="" PlayCount="0" Rating="0" Location="file://localhost/Users/dj/Music/JAILR%20Fixtures/Ohne%20Grid.wav" Remixer="" Tonality="Am" Label="" Mix="">
-    </TRACK>
+    <TRACK TrackID="104" Name="Ohne Grid" Artist="JAILR Fixture" Composer="" Album="" Grouping="" Genre="" Kind="WAV File" Size="2736554" TotalTime="31" DiscNumber="0" TrackNumber="0" Year="2026" AverageBpm="126.00" DateAdded="2026-12-01" BitRate="706" SampleRate="44100" Comments="" PlayCount="0" Rating="0" Location="file://localhost/Users/dj/Music/JAILR%20Fixtures/Ohne%20Grid.wav" Remixer="" Tonality="Am" Label="" Mix=""/>
     <TRACK TrackID="105" Name="Datei fehlt" Artist="JAILR Fixture" Composer="" Album="" Grouping="" Genre="" Kind="WAV File" Size="0" TotalTime="200" DiscNumber="0" TrackNumber="0" Year="2026" AverageBpm="0.00" DateAdded="2026-12-01" BitRate="706" SampleRate="44100" Comments="" PlayCount="0" Rating="0" Location="file://localhost/Users/dj/Music/JAILR%20Fixtures/Datei%20fehlt.wav" Remixer="" Tonality="" Label="" Mix="">
       <TEMPO Inizio="0.100" Bpm="125.00" Metro="4/4" Battito="1"/>
     </TRACK>

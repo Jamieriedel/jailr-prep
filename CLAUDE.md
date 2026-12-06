@@ -50,7 +50,14 @@ python3 src/build.py                          # baut dist/ und index.html
 python3 -m http.server -d dist 8000           # dann http://localhost:8000 in Chrome
 ```
 
-Tests gibt es noch keine. Stufe 0 der Roadmap führt sie ein. Danach stehen die Testbefehle hier.
+Tests (einmalig vorher: `npm install` und `npx playwright install chromium`):
+
+```bash
+npm test                                      # E2E-Tests (Playwright): baut dist/, erzeugt Fixtures, ca. 1 Minute
+JAILR_UPDATE_GOLDEN=1 npm test                # Golden Files neu schreiben – nur wenn sich die Ausgabe gewollt ändert
+```
+
+Fixtures und Golden Files: siehe `tests/README.md`. Ändert sich eine Golden File, gehört die Begründung in den PR.
 
 ## Fachwissen, das leicht kaputtgeht
 

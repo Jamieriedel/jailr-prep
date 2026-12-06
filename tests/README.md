@@ -1,5 +1,31 @@
 # Tests und Fixtures
 
+## E2E-Tests (Playwright)
+
+```bash
+npm install
+npx playwright install chromium   # einmalig
+npm test
+```
+
+`playwright.config.js` baut `dist/` (über den Webserver), erzeugt die Fixtures und testet in Chromium gegen `http://127.0.0.1:8765/`. Die Dateidialoge des Systems werden im Test abgeschaltet, die App nimmt dann die Wege über `<input>` und Download (dieselben wie in Safari/Firefox).
+
+| Test | Weg |
+|---|---|
+| `xml-roundtrip` | Collection laden → Musikordner → Analyse → Cues bestätigen (C) → rekordbox-XML |
+| `usb` | Mini-Stick laden → Playlists/Grid/Cues prüfen → ohne Collection gesperrt → Collection dazu → XML mit Library-Pfaden |
+| `exports` | Serato-ZIP, Problemliste (CSV), Set-Planer als rekordbox-Playlist und m3u8 |
+| `mp3` | MP3-Encoder-Delay wird als Versatz erkannt, Grid gilt als richtig |
+| `setmaster` | Aufnahme + CUE → Lücke gefunden → rendern → WAV, CUE, Report |
+| `app` | ein Skript, CSP, keine Requests nach draußen |
+| `real-data` | Jamies anonymisierte Collection lädt vollständig (nur wenn `tests/fixtures/real/collection-anon.xml` da ist) |
+
+**Nicht abgedeckt** (brauchen den echten Ordnerzugriff von Chrome, `showDirectoryPicker`): Serato-Cues direkt in MP3s schreiben, Active Loops auf dem Stick setzen, feste XML-Datei überschreiben. Diese Wege bleiben Handarbeit, bis es eine Test-Attrappe für den Dateizugriff gibt (kommt mit der Plattform-Schicht, Roadmap 0.5).
+
+**Golden Files** (`tests/e2e/golden/`) halten die Ausgaben des Stands vor dem Umbau fest (v4.0). Fehlt eine, schreibt der Test sie beim ersten Lauf. `JAILR_UPDATE_GOLDEN=1 npm test` schreibt alle neu, das ist nur richtig, wenn sich die Ausgabe gewollt ändert. Die Analyse-Ergebnisse hängen an der Chromium-Version (Resampling beim Dekodieren). Playwright pinnt sie, deshalb ist `@playwright/test` fest auf eine Version gesetzt.
+
+Einen alten Stand testen: `dist/` selbst bauen und `JAILR_SKIP_BUILD=1 npm test`.
+
 ## Fixtures
 
 ```bash

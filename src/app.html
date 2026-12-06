@@ -180,24 +180,29 @@ svg.spark{display:block}
 .dh{display:flex;align-items:center;gap:14px;padding:14px 18px 8px;flex-wrap:wrap}
 #btnPlay{width:46px;height:46px;border-radius:50%;background:var(--bone);color:var(--night);border:0}
 #btnPlay svg{fill:currentColor;stroke:none;width:18px;height:18px}
-.dh .tn{font-weight:700;font-size:17px;letter-spacing:-.01em;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh .tn{font-weight:600;font-size:var(--fs-xl);letter-spacing:-.01em;line-height:1.2;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dh .ta{color:var(--dim)}
-.facts{display:flex;gap:8px;color:var(--smoke);font-size:12.5px;align-items:center;flex-wrap:wrap}
-.facts>span{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:4px 9px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.facts b{color:var(--bone);font-weight:600}
+/* Track-Detail: Kennzahlen groß mit kleiner Beschriftung darüber (Richtung „Studio“) */
+.facts{display:flex;gap:22px;color:var(--smoke);font-size:12.5px;align-items:flex-end;flex-wrap:wrap;margin-left:8px}
+.facts>span{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;white-space:nowrap}
+.facts small{font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.facts>span>b{min-height:26px;display:inline-flex;align-items:center;gap:8px}.facts .estars{margin:0;height:20px}.facts .gn{font-size:inherit}.facts .lnk{font-size:12px;font-weight:400}
+.facts .kname{font-size:12.5px;font-weight:400;color:var(--smoke)}
+.facts b{color:var(--bone);font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;line-height:1}
 .estars{display:inline-flex;gap:2px;align-items:flex-end;height:16px;vertical-align:middle;margin-left:2px}
 .estars button{width:7px;border:0;border-radius:2px;padding:0;background:var(--line2);cursor:pointer}
 .estars button.on{background:var(--bone)}
 .estars button:nth-child(1){height:6px}.estars button:nth-child(2){height:8.5px}.estars button:nth-child(3){height:11px}.estars button:nth-child(4){height:13.5px}.estars button:nth-child(5){height:16px}
 .lnk{border:0;background:none;color:var(--dim);text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
 .jumps{display:flex;gap:8px}
-.jb{--c:var(--bone);display:grid;grid-template-rows:auto auto;place-items:center;width:62px;height:52px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 9%,var(--night));cursor:pointer;font-size:14px;font-weight:700;color:var(--c);transition:box-shadow .15s,background .15s}
-.jb:hover{background:color-mix(in srgb,var(--c) 16%,var(--night))}
-.jb.sel{box-shadow:0 0 0 1px var(--c),0 0 18px -2px color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 20%,var(--night))}
+/* Cue-Pads: gesetzt = volle Cue-Farbe, aus/leer = nur Rand */
+.jb{--c:var(--bone);display:grid;grid-template-rows:auto auto;place-items:center start;align-content:space-between;width:74px;height:60px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--c);background:var(--c);cursor:pointer;font-size:16px;font-weight:700;color:var(--night);transition:box-shadow .15s,filter .15s}
+.jb:hover{filter:brightness(1.12)}.jb.off{background:color-mix(in srgb,var(--c) 8%,var(--night));color:var(--c);border-color:color-mix(in srgb,var(--c) 50%,transparent)}.jb.off .t{color:var(--smoke)}
+.jb.sel{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--bone)}
 .jb i{display:none}
-.jb .t{color:var(--smoke);font-size:11px;font-weight:500;font-variant-numeric:tabular-nums}
+.jb .t{color:color-mix(in srgb,var(--night) 75%,transparent);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 .tl-wrap{padding:6px 18px 8px;position:relative}
-canvas#tl{width:100%;height:118px;display:block;border-radius:12px;background:var(--night);cursor:crosshair;touch-action:pan-y}
+canvas#tl{width:100%;height:140px;display:block;border-radius:12px;background:var(--night);cursor:crosshair;touch-action:pan-y}
 .tl-tip{position:absolute;top:0;pointer-events:none;background:var(--raised);border:1px solid var(--line2);padding:3px 8px;border-radius:7px;font-size:12px;display:none;white-space:nowrap}
 .dfoot{display:flex;gap:8px;padding:0 18px 14px;color:var(--dim);font-size:12.5px;flex-wrap:wrap;align-items:center}
 .dfoot>span{padding:3px 0}

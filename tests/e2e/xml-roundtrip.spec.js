@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test';
 import { openApp, expectNoErrors, loadCollection, connectMusic, selectPlaylist, analyze, grabDownload, golden, enableAndConfirmCues } from './helpers.js';
 
 test('XML laden, Musik verbinden, analysieren, Cues bestätigen, XML exportieren', async ({ page }) => {
+  const workers = [];
+  page.on('worker', (w) => workers.push(w.url()));
   const errors = await openApp(page);
   await loadCollection(page);
   const lib = await page.evaluate(() => ({ n: window.APP.tracks.size, pls: window.APP.playlists.map((p) => p.name + ':' + p.ids.join(',')), tree: window.APP.tree.map((t) => t.type + ':' + t.name + ':' + t.depth) }));
@@ -17,6 +19,7 @@ test('XML laden, Musik verbinden, analysieren, Cues bestätigen, XML exportieren
   await selectPlaylist(page, 'Alle');
   await analyze(page);
   const st = await page.evaluate(() => Object.fromEntries([...window.APP.tracks.values()].map((t) => [t.id, t.status + (t.errCode ? ':' + t.errCode : '')])));
+  expect(workers.length, 'Analyse läuft in Web Workern, nicht im Haupt-Thread').toBeGreaterThan(0);
   expect(st).toEqual({ 101: 'done', 102: 'done', 103: 'done', 104: 'error:nogrid', 105: 'error:nofile', 106: 'done' });
 
   // Messwerte der Analyse, die an den Fixtures hängen

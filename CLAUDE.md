@@ -26,27 +26,33 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 5. **Keine Pioneer/AlphaTheta-Software.** Keine Firmware, keine Teile davon, keine Logos, kein 1:1-Nachbau ihrer Oberfläche. Formate nur über offene Dokumentation und eigene Messungen nachbauen. Der RX3-Prototyp (rbpi4b) ist nur Referenz für FLX4-MIDI und Audio, nie Grundlage (siehe `docs/LIZENZEN.md`).
 6. **Funktionierendes nicht kaputt machen.** Vor einem Umbau gibt es einen Test, der das alte Verhalten festhält.
 
-## Aufbau (Stand v4.0, Dezember 2026)
+## Aufbau (Stand v4.0, Umbau Stufe 0 läuft, Dezember 2026)
 
 | Pfad | Inhalt |
 |---|---|
-| `src/src.html` | Die ganze App: HTML, CSS und **ein** `<script>`, ca. 2.900 Zeilen und 400 KB. Sehr lange Zeilen. |
-| `src/build.py` | Baut `dist/index.html` (App) und `index.html` (Umzugsseite), bettet die Schrift ein, setzt `config.json` ein, berechnet den CSP-Hash, kopiert `pwa/` nach `dist/`. |
+| `src/app.html` | HTML und CSS der App, Platzhalter `__APP_JS__` für das gebündelte Skript |
+| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3), `analysis/` (DSP, Grid, Kick, `analyzePcm`). Läuft in Browser, Worker und Node. |
+| `src/ui/app.js` | Der Rest der App als **ein** großes Modul (ca. 2.400 Zeilen, sehr lange Zeilen): State, Speicher, Import, Ansichten, Cues, Set-Planer, Set Master, Exporte, Events. Wird Abschnitt für Abschnitt nach `src/core` und `src/ui` aufgeteilt. |
+| `src/workers/analysis.worker.js` | Einstieg des Analyse-Workers (eigenes Bündel, als Text in die App gelegt) |
+| `src/bundle.mjs` | esbuild: bündelt `src/ui/app.js` + Kern + Worker zu `build/app.js` |
+| `src/build.py` | Ruft `bundle.mjs` auf, setzt das Bündel in `app.html` ein, bettet die Schrift ein, setzt `config.json` ein, berechnet den CSP-Hash, schreibt `dist/index.html` und `index.html` (Umzugsseite), kopiert `pwa/` nach `dist/`. |
 | `src/config.json` | Konto-API (leer = aus), Links zu Impressum und Rechtstexten |
 | `src/umzug.html` | Umzugsseite für die alte Adresse |
 | `pwa/` | Manifest, Service Worker, Icons (offline installierbar) |
 | `server/` | Supabase-Schema und Anleitung fürs optionale Konto (EU, RLS) |
+| `tests/` | E2E (Playwright), Fixtures, Golden Files, siehe `tests/README.md` |
 
-**Lies `src/src.html` nie komplett ein**, dafür ist die Datei zu groß. Such nach den Abschnittsmarken `/* ===== … ===== */` und lies gezielt:
+**Lies `src/ui/app.js` nie komplett ein**, dafür ist die Datei zu groß. Such nach den Abschnittsmarken `/* ===== … ===== */` und lies gezielt:
 
-utils · keys · settings & storage · state · import: rekordbox XML · import: rekordbox USB export (export.pdb + ANLZ) · music files · audio decoding · analysis · cue logic · track structure · beatgrid / quantize check · energy rating · manual edits + undo · quality / status · views · render · detail · playback · batch analysis · export plan / diff · export: Serato (inkl. ID3 GEOB „Serato Markers2“) · set planner · backup file · Set Master (WAV, True Peak, Echo-Fill, Pegel, CUE) · problem list (CSV) · modals · events
+settings & storage · state · import: rekordbox XML · import: rekordbox USB export · music files · audio decoding · analysis (Worker-Pool) · cue logic · track structure · beatgrid / quantize check · energy rating · manual edits + undo · quality / status · views · render · detail · playback · batch analysis · export plan / diff · export: Serato (inkl. ID3 GEOB „Serato Markers2“) · set planner · backup file · Set Master (WAV, True Peak, Echo-Fill, Pegel, CUE) · problem list (CSV) · modals · events
 
 Speicher im Browser: IndexedDB `jailr-prep` (Version 3), Einstellungen in `localStorage` (`jailr-prep-settings`). Analyse und Set Master laufen in Web Workern.
 
 ## Befehle
 
 ```bash
-python3 src/build.py                          # baut dist/ und index.html
+npm install                                   # einmalig: esbuild und Playwright (nur Entwicklung)
+python3 src/build.py                          # bündelt mit esbuild, baut dist/ und index.html
 python3 -m http.server -d dist 8000           # dann http://localhost:8000 in Chrome
 ```
 
@@ -66,6 +72,8 @@ Fixtures und Golden Files: siehe `tests/README.md`. Ändert sich eine Golden Fil
 - **Active Loop** gibt es im XML nicht. Nur auf dem Stick über die ANLZ-Dateien, immer mit Sicherung und Rücklesen.
 - **Serato-Cues** werden nur in MP3s geschrieben, als ID3-GEOB. Der Ton bleibt bitgenau.
 - **CSP:** `build.py` verlangt genau ein `<script>`-Tag und hasht dessen Inhalt. Wer Inline-Skripte oder `eval` einführt, macht die App kaputt.
+- **Worker:** Der Analyse-Worker ist ein eigenes esbuild-Bündel (`virtual:analysis-worker`). Set Master legt `SMCORE`/`SMWORKER` per `toString()` in seinen Worker, deshalb bündelt esbuild **ohne** Umbenennen von Namen (`minifyIdentifiers: false`). Code nie wieder aus `document.scripts` lesen.
+- **Module:** Alles in `src/core` kommt ohne DOM, `window`, `localStorage` und globale Einstellungen aus. Was die Logik an Einstellungen braucht, bekommt sie als Parameter (Beispiel: `analyzePcm(t, buf, {maxMin})`).
 - **Downloads:** Blob-URLs nicht früh freigeben (siehe Fix vom 20.11.2026), sonst meldet Chrome „Fehlgeschlagen“.
 - **Plattform-Grenzen (geprüft Dezember 2026):** Safari auf iPad und iPhone hat weder `showDirectoryPicker` noch funktionierendes `webkitdirectory` und auch kein Web MIDI. Chrome auf Android hat beides.
 

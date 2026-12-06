@@ -32,7 +32,7 @@ Jede größere technische Entscheidung steht hier als ADR (Architecture Decision
 
 ## ADR-002 – Modulstruktur und Build (Stufe 0)
 
-**Status:** vorläufig
+**Status:** vorläufig, Build-Teil umgesetzt (06.12.2026)
 
 **Entscheidung**
 - Quellcode in ES-Modulen. **esbuild** bündelt sie zu genau einem Skript, `build.py` bleibt die letzte Stufe: Inline einsetzen, Schrift einbetten, CSP-Hash. Ergebnis wie heute: eine HTML-Datei.
@@ -72,6 +72,15 @@ tests/
 ```
 
 **Reihenfolge beim Umzug:** von unten nach oben. Erst reine Funktionen (utils, keys, Formate), dann Analyse, dann State und Storage, zuletzt UI. Nach jedem Schritt laufen alle Tests.
+
+**Stand 06.12.2026 (Stufe 0.3, erster Umzug):**
+- `src/src.html` ist aufgeteilt in `src/app.html` (HTML/CSS mit Platzhalter `__APP_JS__`), `src/core/**` und `src/ui/app.js`. Bündeln: `src/bundle.mjs` (esbuild, IIFE), `build.py` bleibt die letzte Stufe.
+- Umgezogen nach `src/core` (Code unverändert, nur `export` davor): `util`, `constants`, `keys`, `formats/rekordbox-pdb` (export.pdb + ANLZ lesen), `formats/aiff`, `formats/id3` (APIC), `analysis/dsp`, `analysis/grid`, `analysis/kick`, `analysis/analyze`.
+- Einzige Änderung an der Logik: `analyzePcm(t, buf, {maxMin})` bekommt die Einstellung als Parameter statt aus dem globalen `S`.
+- **Worker neu gelöst:** Früher hat der Worker das Seitenskript bis zur Marke `/* ANALYSIS-END */` aus `document.scripts` kopiert. Das geht mit einem Bündler nicht mehr (Kommentare fallen weg, Reihenfolge ändert sich). Jetzt ist `src/workers/analysis.worker.js` ein eigenes Bündel, das als Text in die App kommt und wie bisher als Blob startet. Der Worker enthält nur noch die Analyse (13 KB statt der halben App).
+- esbuild bündelt mit `minifyWhitespace`, aber **ohne** Umbenennen (`minifyIdentifiers: false`), weil Set Master Funktionen per `toString()` in seinen Worker legt. `target: esnext`, damit nichts umgeschrieben wird. Ergebnis: 418 KB statt 425 KB.
+- Beleg: alle E2E-Tests und Golden Files sind vor und nach dem Umzug byte-gleich grün; zusätzlich prüft der Test, dass die Analyse wirklich in Web Workern läuft.
+- **Noch in `src/ui/app.js`:** State und Speicher, rekordbox-XML lesen/schreiben (hängt an `DOMParser`), Cue-Logik und Struktur (hängen an `S` und `t.manual`), Energie, Serato-Formate, Set-Planer, Set Master (`SMCORE`), Teilen, Konto, Ansichten, Events. Nächste Schritte in dieser Reihenfolge: Cue-Logik/Struktur/Energie/Quantize → Serato/ZIP/WAV/CUE-Formate → Set-Planer-Score und `SMCORE` → rekordbox-XML (braucht einen eigenen kleinen XML-Leser oder bleibt beim DOMParser, Entscheidung in Stufe 1 mit ADR-003) → State/Storage → Plattform-Schicht → UI.
 
 ---
 

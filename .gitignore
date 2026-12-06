@@ -5,3 +5,4 @@ node_modules/
 tests/fixtures/generated/
 test-results/
 playwright-report/
+build/

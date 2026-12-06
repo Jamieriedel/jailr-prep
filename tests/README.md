@@ -39,6 +39,7 @@ npm run test:e2e
 | `setmaster` | Aufnahme + CUE → Lücke gefunden → rendern → WAV, CUE, Report |
 | `write-access` | mit Ordnerzugriff (Test-Attrappe): feste XML-Datei überschreiben, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus) |
 | `app` | ein Skript, CSP, keine Requests nach draußen |
+| `real-stick` | Jamies echte `export.pdb` gegen seine echte Collection: alle Tracks eindeutig zugeordnet, gleiche Länge. Nur lokal (Dateien in `tests/fixtures/private/`) |
 | `real-data` | Jamies anonymisierte Collection lädt vollständig und genau wie in v4.0 (Golden File `real-collection.json`: Grids, Cues, Playlists). Nur wenn `tests/fixtures/real/collection-anon.xml` da ist |
 
 **Ordnerzugriff im Test:** `fake-fs.js` stellt `showDirectoryPicker`/`showSaveFilePicker` bereit und legt alles in einen Temp-Ordner. Im Test: `const fake = await installFakeFs(page, sandbox({...}))`, `openApp(page, { pickers: true })`, dann vor jedem Dialog `fake.pick('dir' | 'save', 'relativer/pfad')`. Danach prüft der Test die Bytes mit `fake.read(...)`. Nicht im Test: die echte Rückfrage von Chrome nach Schreibrechten.

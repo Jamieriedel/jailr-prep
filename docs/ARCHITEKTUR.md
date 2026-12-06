@@ -127,6 +127,12 @@ tests/
 
 **Kern-Entitäten (Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.
 
+
+**Befund am echten Stick (06.12.2026, rekordbox 7.2.20):**
+- `export.pdb` (444 KB, Seitengröße 4096, 20 Tabellen): 479 Tracks (476 MP3, 2 WAV, 1 AIFF), 6 Playlists, 640 Einträge. Der Parser der App liest alles. Alle 479 Tracks werden eindeutig und mit gleicher Länge der Collection zugeordnet (Test `real-stick`, läuft nur lokal).
+- **Rating und Farbe stehen in der `export.pdb` bei allen Tracks auf 0**, obwohl 201 dieser Tracks in der Collection ein Rating haben. Die Nachbarfelder (Jahr, Bittiefe, die feste 41 bei 0x56) liegen genau wie dokumentiert, es ist also kein Lesefehler. rekordbox 7 legt das Rating auf dem Stick offenbar nur noch in `exportLibrary.db` ab. Folge für die Abnahme von Stufe 1: „Ratings stimmen“ geht über die `export.pdb` nicht. Ratings kommen aus der Collection-XML, wenn sie geladen ist.
+- **`exportLibrary.db` (Device Library Plus / OneLibrary) ist verschlüsselt** (kein SQLite-Kopf). Zum Entschlüsseln bräuchte es einen Schlüssel aus der rekordbox-Software. **Vorschlag:** nicht entschlüsseln (Regel 5, keine Teile von AlphaTheta-Software). Solange rekordbox `export.pdb` mitschreibt, reicht die. Risiko: Schreibt eine spätere rekordbox-Version nur noch OneLibrary, fehlt JAILR der Stick-Zugang ohne Computer. Das beobachten wir bei jedem rekordbox-Update.
+- `exportExt.pdb` (72 KB) liest die App noch nicht (dort stehen u. a. Tags). Kommt mit dem Import-Adapter.
 ---
 
 ## ADR-004 – Lokale Datenhaltung

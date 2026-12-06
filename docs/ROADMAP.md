@@ -88,7 +88,7 @@ Auf Jamies Wunsch läuft parallel zu Stufe 1 ein Umbau des Aussehens (06.12.2026
 
 - **Entscheidung 06.12.2026:** Aus drei klickbaren Entwürfen (A „Studio“, B „Bühne“, C „Konsole“) hat Jamie **A „Studio“** gewählt: Graphit, fast ohne Farbe, Farbe nur für Musik (Cues, Key, Energie). Seitenleiste mit Library, Track, Set, Master, dichte Liste mit großen Touch-Zeilen, Track-Detail mit großer Wellenform und Cue-Pads, Set-Planer mit Energiekurve über der Timeline.
 - **Phase A** Entwürfe ✅
-- **Phase B** Tokens und Grundlayout: ✅ Screenshot-Tests als Sicherheitsnetz (nur lokal). ✅ Farben auf Graphit, Cue-Farben aus `constants.js`, Schrift- und Abstandsskala (`--fs-*`, `--s1`…`--s6`, `--touch`), Canvas-Farben aus `src/ui/theme.js`. Offen: Seitenleiste, aufgeräumte Kopfzeile, Meldungen im Bild statt Toasts.
+- **Phase B** Tokens und Grundlayout: ✅ Screenshot-Tests als Sicherheitsnetz (nur lokal). ✅ Farben auf Graphit, Cue-Farben aus `constants.js`, Schrift- und Abstandsskala (`--fs-*`, `--s1`…`--s6`, `--touch`), Canvas-Farben aus `src/ui/theme.js`. ✅ Seitenleiste links mit Tracks, Set-Planer, Set Master (am Handy als Leiste unter der Kopfzeile), Kopfzeile dadurch frei, Tabellenzeilen 54 px, Spalte „Verlauf“ unter 1300 px ausgeblendet. Offen: Meldungen im Bild statt Toasts.
 - **Phase C** Ansicht für Ansicht: Library, Track-Detail, Set-Planer, Set Master. Ein PR pro Ansicht, Screenshot-Tests und E2E grün.
 - App-Icon: Entwürfe mit Higgsfield erzeugt, Jamie wählt. Vorher kommerzielle Rechte des Abos klären (`LIZENZEN.md`).
 

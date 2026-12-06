@@ -26,7 +26,14 @@
 html,body{margin:0;height:100%;background:var(--night);color:var(--bone);font-size:13.5px;line-height:1.4;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--bone);outline-offset:2px;border-radius:6px}
-body{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-columns:var(--side,248px) minmax(0,1fr);grid-template-rows:60px auto 1fr auto;grid-template-areas:"top top" "side bar" "side main" "side detail"}
+body{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-columns:var(--rail) var(--side,248px) minmax(0,1fr);grid-template-rows:60px auto 1fr auto;grid-template-areas:"rail top top" "rail side bar" "rail side main" "rail side detail";--rail:84px}
+/* Seitenleiste mit den Bereichen (Richtung „Studio“) */
+#rail{grid-area:rail;display:flex;flex-direction:column;align-items:center;padding:12px 0;border-right:1px solid var(--line);background:var(--night);z-index:21}
+#rail .viewsw{display:flex;flex-direction:column;gap:6px}
+#rail button{width:68px;min-height:62px;border:0;border-radius:14px;background:none;color:var(--smoke);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 4px;font-size:var(--fs-xs);font-weight:500;line-height:1.15;text-align:center;transition:background .15s,color .15s}
+#rail button .i{width:22px;height:22px}
+#rail button:hover{background:var(--raised);color:var(--bone)}
+#rail button.on{background:var(--bone);color:var(--night);font-weight:600}
 body.noside{--side:0px}
 /* header */
 header{grid-area:top;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line);background:rgba(11,12,14,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:20}
@@ -112,7 +119,7 @@ table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:
 thead th{position:sticky;top:0;background:rgba(11,12,14,.94);backdrop-filter:blur(8px);z-index:2;text-align:left;font-weight:500;font-size:12px;color:var(--dim);padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;height:36px}
 thead th:hover{color:var(--bone)}
 thead th .si{font-size:11px;color:var(--bone);margin-left:4px}
-tbody tr.r td{height:52px;padding:0 8px;border-bottom:1px solid var(--raised);white-space:nowrap;vertical-align:middle;overflow:hidden}
+tbody tr.r td{height:54px;padding:0 8px;border-bottom:1px solid var(--raised);white-space:nowrap;vertical-align:middle;overflow:hidden}
 tbody tr.r:hover td{background:#15171A}
 tbody tr.r.sel td{background:#1C1E22}
 tbody tr.r.focus td{background:#202227}
@@ -257,11 +264,14 @@ ol.guide b{color:var(--bone)}
 .hidden-input{display:none}
 .scrim{display:none}
 /* tablet */
-@media (max-width:1100px){td.sp,th.sp{display:none}.dh .tn{max-width:44vw}}
+@media (max-width:1300px){td.sp,th.sp{display:none}.dh .tn{max-width:44vw}body{--side:224px}}
 /* mobile */
 @media (max-width:760px){
   html,body{font-size:14px}
-  body{grid-template-columns:minmax(0,1fr);grid-template-rows:56px auto minmax(0,1fr);grid-template-areas:"top" "bar" "main"}
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:56px auto auto minmax(0,1fr);grid-template-areas:"top" "rail" "bar" "main"}
+  #rail{flex-direction:row;justify-content:center;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
+  #rail .viewsw{flex-direction:row;gap:4px;width:100%}
+  #rail button{flex:1;width:auto;min-height:44px;flex-direction:row;gap:7px;font-size:var(--fs-s)}#rail button .i{width:18px;height:18px}
   .only-m{display:revert!important}.no-m{display:none!important}
   header{padding:0 8px 0 4px;gap:4px;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--night);z-index:auto}
   .menu{z-index:48;box-shadow:0 -10px 60px rgba(0,0,0,.7)}
@@ -378,7 +388,7 @@ body:not(.allcols) .lu,body:not(.allcols) .du{display:none}
 .ha .btn{color:var(--bone)}body.planning #btnAnalyze,body.planning header .menu-wrap:has(#btnExport){display:none}
 .mo{margin:12px 0 0}.mo>summary{cursor:pointer;color:var(--smoke);font-size:13px;width:max-content;padding:4px 0}
 /* set planner */
-.plan{grid-row:2/5;grid-column:2;min-height:0;overflow:hidden}
+.plan{grid-row:2/5;grid-column:3;min-height:0;overflow:hidden}
 .plan[hidden],main[hidden],.bar[hidden]{display:none!important}
 .pmain{overflow:auto;height:100%}.pwrap{max-width:880px;margin:0 auto;padding:18px 18px 60px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .pset{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pset .primary{margin-left:auto}
@@ -401,11 +411,10 @@ canvas#pCv{width:100%;height:96px;display:block;border-radius:12px;background:va
 .pempty{color:var(--smoke);line-height:1.6}
 .psug{margin:4px 0 8px 46px;border-left:2px solid var(--line2);padding:4px 0 6px 14px}.pshead{display:flex;gap:12px;align-items:center;margin-bottom:4px}.psi{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0}.psi .pwhy{color:var(--dim)}
 body.planning aside{display:block}
-@media (max-width:760px){.plan{grid-column:1;grid-row:2/4}.pwrap{padding:12px 12px 40px}.pset .primary{margin-left:0;width:100%}.pcurves{width:100%;justify-content:space-between}.pi{grid-template-columns:18px 18px 36px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.pmeta{gap:8px}.pmeta .meter{display:none}.pbtn{display:none}.pi.sel .pbtn{display:flex;grid-column:4/6;justify-content:flex-start}.pi.sel .pbtn button{width:44px;height:40px}.pgrip{padding:12px 2px;color:var(--dim)}.ptr{padding-left:34px}.psug{margin-left:10px;padding-left:10px}.ppop{max-width:86vw}}
+@media (max-width:760px){.plan{grid-column:1;grid-row:3/5}.pwrap{padding:12px 12px 40px}.pset .primary{margin-left:0;width:100%}.pcurves{width:100%;justify-content:space-between}.pi{grid-template-columns:18px 18px 36px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.pmeta{gap:8px}.pmeta .meter{display:none}.pbtn{display:none}.pi.sel .pbtn{display:flex;grid-column:4/6;justify-content:flex-start}.pi.sel .pbtn button{width:44px;height:40px}.pgrip{padding:12px 2px;color:var(--dim)}.ptr{padding-left:34px}.psug{margin-left:10px;padding-left:10px}.ppop{max-width:86vw}}
 @media (max-width:760px){
   .player{position:fixed;left:0;right:0;bottom:0;z-index:43;max-width:none;background:var(--raised);border-top:1px solid var(--line2);padding:7px 12px calc(7px + env(safe-area-inset-bottom));height:calc(56px + env(safe-area-inset-bottom))}
   body.haslib{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
-  .viewsw{padding:2px}.viewsw button{padding:6px 8px;font-size:12px}
   body.haslib .detail{bottom:calc(56px + env(safe-area-inset-bottom))}
   body.haslib .toasts{bottom:calc(70px + env(safe-area-inset-bottom))}
   .adj{padding:0 12px 8px}.adjrow .grp{width:100%}.adjrow .grp.lbl:before{display:none}.adjrow .grp button{height:44px;flex:1 0 auto;padding:0 7px}.adjrow .nm{width:100%}.cuesw{height:42px}
@@ -446,6 +455,11 @@ body.planning aside{display:block}
 </style>
 </head>
 <body>
+<nav id="rail" aria-label="Bereiche"><div class="viewsw" id="viewSw" role="group" aria-label="Ansicht">
+  <button data-view="prep" class="on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Tracks</span></button>
+  <button data-view="plan" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 21h18"/></svg><span>Set-Planer</span></button>
+  <button data-view="master" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Set Master</span></button>
+</div></nav>
 <header>
   <button class="btn ghost icon" id="btnSide" title="Playlists ein/aus" aria-label="Playlists ein- oder ausblenden"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="logo"><div class="mark"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M6 17V8M10 17V11M14 17V6M18 17V12" stroke="#0B0C0E" stroke-width="2.6" stroke-linecap="round"/></svg></div>JAILR Prep <small>Cue &amp; Energy Lab</small></div>
@@ -453,7 +467,6 @@ body.planning aside{display:block}
     <div class="menu left" id="srcMenu" role="menu"><button id="pillLib" role="menuitem"><span class="dot"></span><div><span class="mt">Library laden</span><small>Collection als XML aus rekordbox</small></div></button><button id="pillMusic" role="menuitem"><span class="dot"></span><div><span class="mt">Musik verbinden</span><small>Musikordner oder Stick</small></div></button><button id="btnShared" role="menuitem"><span class="dot"></span><div>Geteiltes Set öffnen<small>Link oder Datei von anderen</small></div></button><div id="srcRe"></div></div></div>
   <div class="spacer"></div>
   <div class="player" id="player" aria-label="Wiedergabe"><button class="plbtn" id="plBtn" title="Abspielen / Stopp (Leertaste)" aria-label="Abspielen" disabled><svg class="i" viewBox="0 0 24 24" id="plIco"><path d="M8 5.5v13l11-6.5z"/></svg></button><div class="plx"><div class="plt"><b id="plTitle">Nichts ausgewählt</b></div><div class="pls"><span id="plState">gestoppt</span><span id="plTime"></span></div><div class="plbar"><i id="plBar"></i></div></div></div>
-  <div class="viewsw seg" id="viewSw" role="group" aria-label="Ansicht"><button data-view="prep" class="on" aria-pressed="true">Tracks</button><button data-view="plan" aria-pressed="false"><span class="no-m">Set-</span>Planer</button><button data-view="master" aria-pressed="false"><span class="no-m">Set </span>Master</button></div>
   <div class="progress" id="progress" role="status"><span id="progTxt"></span><div class="pbar"><i id="progBar"></i></div><button class="btn ghost" id="btnCancel">Stopp</button></div>
   <button class="btn primary" id="btnAnalyze" disabled title="Auswahl oder ganze Playlist analysieren (Enter)"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg><span id="btnAnalyzeTxt">Analysieren</span></button>
   <div class="menu-wrap">

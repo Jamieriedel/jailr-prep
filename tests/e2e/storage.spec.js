@@ -8,6 +8,13 @@ test('Analysen und eigene Eingaben bleiben nach dem Neuladen erhalten', async ({
   expect(Object.keys(before).length).toBeGreaterThan(2);
   expect(Object.values(before).every(Boolean)).toBe(true);
 
+  // Die App schreibt im Hintergrund. Erst neu laden, wenn alle Bestätigungen in IndexedDB angekommen sind (sonst wackelt der Test).
+  const okInDb = () => page.evaluate(() => new Promise((res) => {
+    const r = indexedDB.open('jailr-prep');
+    r.onsuccess = () => { const q = r.result.transaction('manual').objectStore('manual').getAll(); q.onsuccess = () => { res(q.result.filter((m) => m && m.ok).length); r.result.close(); }; };
+  }));
+  await expect.poll(okInDb).toBeGreaterThanOrEqual(Object.keys(before).length);
+
   await page.reload();
   await expect(page.locator('#btnSrc')).toBeVisible();
   await loadCollection(page);

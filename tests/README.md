@@ -1,11 +1,28 @@
 # Tests und Fixtures
 
+## Unit-Tests (Node)
+
+```bash
+npm run test:unit
+```
+
+Testen den Kern (`src/core`) direkt in Node, ohne Browser (`node --test`, keine Abhängigkeit). Die Klick-Tracks kommen aus demselben Generator wie die Fixtures, werden aber im Speicher erzeugt (22,05 kHz, schnell).
+
+| Datei | Was |
+|---|---|
+| `core-no-dom.test.mjs` | Jede Datei in `src/core` lädt in Node und greift nicht auf `document`, `window`, `localStorage` usw. zu |
+| `keys-util.test.mjs` | Tonarten (Camelot), kleine Hilfsfunktionen |
+| `formats.test.mjs` | `export.pdb` und ANLZ lesen (Mini-Stick), kaputte Dateien werden abgelehnt, AIFF/AIFC, ID3-Cover |
+| `analysis-cues.test.mjs` | Analyse (Versatz, Lautheit, Fehlerfälle), Quantize-Prüfung (Grid 15 ms zu früh), Cue-Zeiten (gleiche Werte wie im Browser-Export), Einstellungen, Korrekturen von Hand, eigene Cues bleiben erhalten |
+
+`npm test` startet erst die Unit-Tests, dann die E2E-Tests.
+
 ## E2E-Tests (Playwright)
 
 ```bash
 npm install
 npx playwright install chromium   # einmalig
-npm test
+npm run test:e2e
 ```
 
 `playwright.config.js` baut `dist/` (über den Webserver), erzeugt die Fixtures und testet in Chromium gegen `http://127.0.0.1:8765/`. Die Dateidialoge des Systems werden im Test abgeschaltet, die App nimmt dann die Wege über `<input>` und Download (dieselben wie in Safari/Firefox).

@@ -35,6 +35,17 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 5. **Plattform-Schicht** (`platform/`) für Dateizugriff, Audio-Ausgabe und später MIDI. Heute gibt es nur eine Web-Umsetzung.
 6. **CI:** GitHub Actions für Build und Tests bei jedem Push und PR.
 
+**Stand 06.12.2026** (Pull Requests, noch nicht gemergt):
+
+| Schritt | Stand |
+|---|---|
+| 0.1 E2E-Tests | ✅ 7 Testdateien, 10 Golden Files vom Stand v4.0. Lücke: Schreiben mit Ordnerzugriff (Serato-Cues in MP3, Active Loops, feste XML-Datei) braucht die Plattform-Schicht (0.5). |
+| 0.2 Fixtures | ✅ synthetisch (Klick-Tracks, Collection, Mini-Stick, MP3, Set-Aufnahme). **Offen:** anonymisierte echte XML und echter Stick-Export von Jamie. |
+| 0.3 Module | ✅ erster Umzug (Formate, Analyse), esbuild, Worker als eigenes Bündel. Exporte byte-gleich. |
+| 0.4 Kern ohne DOM | ✅ Formate, Analyse, Cue-Logik, Quantize in `src/core`, Unit-Tests in Node. **Noch nicht:** Energie, rekordbox-XML (DOMParser), Serato, Set-Planer, Set Master, Datenmodell (kommt mit ADR-003). |
+| 0.5 Plattform-Schicht | offen |
+| 0.6 CI | offen |
+
 **Abnahme:**
 - Alle E2E-Tests sind vor und nach dem Umbau grün. Die exportierte XML ist bei gleichem Input inhaltlich gleich.
 - Der Build liefert weiterhin eine einzige HTML-Datei mit gültiger CSP und funktioniert offline.

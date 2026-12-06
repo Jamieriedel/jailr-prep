@@ -95,6 +95,12 @@ tests/
 - **Neu getestet** (vor dem Umbau geschrieben, gegen den alten Code grün): feste XML-Datei überschreiben mit Rücklesen, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus). Dafür setzt `tests/e2e/fake-fs.js` den Handle-Vertrag auf einem Temp-Ordner um.
 - **Noch nicht in der Schicht:** MIDI (gibt es in der App noch nicht, kommt mit Stufe 4), Speicher (IndexedDB/`localStorage`, kommt mit ADR-004), Drag & Drop von Ordnern (`getAsFileSystemHandle`, hängt am Event), Blob-URLs für Worker und Wiedergabe.
 
+**Stand 06.12.2026 (weiterer Umzug: Formate):**
+- Nach `src/core` umgezogen (Code unverändert): `bytes.js` (Bytes zusammenfügen, Big-Endian, UTF-16BE, Base64), `formats/zip.js` (ZIP ohne Kompression, CRC-32), `formats/serato.js` (Crate, `database V2`, Cues als „Serato Markers2“ in MP3), `cuesOn` nach `cues/plan.js`.
+- Einzige Änderung an einer Schnittstelle: `dbBytes(tracks, pathOf)` bekommt die Pfad-Funktion als Parameter, statt den State zu lesen.
+- Unit-Tests in Node: ZIP mit CRC-Prüfwert, Crate und Datenbank, Markers2 in einer Mini-MP3 (Ton bitgenau, andere ID3-Frames bleiben, zweimal schreiben ergibt dieselben Bytes). Die E2E-Golden-Files für Serato sind unverändert.
+- **Noch in `src/ui/app.js`:** Energie (hängt an der Track-Liste), rekordbox-XML (DOMParser), Set-Planer-Score, Set Master (`SMCORE` ist schon in sich geschlossen und könnte als Nächstes umziehen), State/Storage, UI.
+
 ---
 
 ## ADR-003 – JAILR-Datenmodell

@@ -31,7 +31,7 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 | Pfad | Inhalt |
 |---|---|
 | `src/app.html` | HTML und CSS der App, Platzhalter `__APP_JS__` für das gebündelte Skript |
-| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `settings` (Einstellungen der Cue-Logik), `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3), `analysis/` (DSP, Grid, Kick, `analyzePcm`), `cues/` (Struktur und Cues, Quantize-Prüfung, Slots und Prüfung vor dem Export). Läuft in Browser, Worker und Node, Unit-Tests in `tests/unit/`. |
+| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `settings` (Einstellungen der Cue-Logik), `bytes`, `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3, Serato, ZIP), `analysis/` (DSP, Grid, Kick, `analyzePcm`), `cues/` (Struktur und Cues, Quantize-Prüfung, Slots und Prüfung vor dem Export). Läuft in Browser, Worker und Node, Unit-Tests in `tests/unit/`. |
 | `src/ui/app.js` | Der Rest der App als **ein** großes Modul (ca. 2.400 Zeilen, sehr lange Zeilen): State, Speicher, Import, Ansichten, Cues, Set-Planer, Set Master, Exporte, Events. Wird Abschnitt für Abschnitt nach `src/core` und `src/ui` aufgeteilt. |
 | `src/platform/` | Plattform-Schicht: Dateien (Ordner-/Speichern-Dialog, Rechte, Lesen/Schreiben, Download), Audio-Kontext, Teilen. Heute nur `web/`. Die App ruft diese Browser-APIs nie direkt auf. |
 | `src/workers/analysis.worker.js` | Einstieg des Analyse-Workers (eigenes Bündel, als Text in die App gelegt) |

@@ -6,8 +6,9 @@
   "scripts": {
     "build": "python3 src/build.py",
     "fixtures": "node tests/fixtures/make-fixtures.mjs",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
-    "test": "playwright test"
+    "test": "npm run test:unit && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

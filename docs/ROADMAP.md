@@ -90,6 +90,7 @@ Auf Jamies Wunsch läuft parallel zu Stufe 1 ein Umbau des Aussehens (06.12.2026
 - **Phase A** Entwürfe ✅
 - **Phase B** Tokens und Grundlayout: ✅ Screenshot-Tests als Sicherheitsnetz (nur lokal). ✅ Farben auf Graphit, Cue-Farben aus `constants.js`, Schrift- und Abstandsskala (`--fs-*`, `--s1`…`--s6`, `--touch`), Canvas-Farben aus `src/ui/theme.js`. ✅ Seitenleiste links mit Tracks, Set-Planer, Set Master (am Handy als Leiste unter der Kopfzeile), Kopfzeile dadurch frei, Tabellenzeilen 54 px, Spalte „Verlauf“ unter 1300 px ausgeblendet. ✅ Meldungen in einer festen Statuszeile unten statt schwebender Toasts: verdecken nichts, die letzte bleibt stehen, Fehler bleiben rot, „Verlauf“ zeigt die letzten 30. Damit ist Phase B fertig.
 - **Phase C** Ansicht für Ansicht: Library, Track-Detail, Set-Planer, Set Master. Ein PR pro Ansicht, Screenshot-Tests und E2E grün.
+  - ✅ Library: Playlist-Titel groß mit Infozeile (Tracks, Dauer, wie viele analysiert), Werkzeuge darunter in einer Zeile, Spaltenköpfe und Seitenleisten-Überschriften klein in Versalien, Key-Chips voll in der Camelot-Farbe mit dunkler Schrift.
 - App-Icon: Entwürfe mit Higgsfield erzeugt, Jamie wählt. Vorher kommerzielle Rechte des Abos klären (`LIZENZEN.md`).
 
 ---

@@ -101,6 +101,12 @@ tests/
 - Unit-Tests in Node: ZIP mit CRC-Prüfwert, Crate und Datenbank, Markers2 in einer Mini-MP3 (Ton bitgenau, andere ID3-Frames bleiben, zweimal schreiben ergibt dieselben Bytes). Die E2E-Golden-Files für Serato sind unverändert.
 - **Noch in `src/ui/app.js`:** Energie (hängt an der Track-Liste), rekordbox-XML (DOMParser), Set-Planer-Score, Set Master (`SMCORE` ist schon in sich geschlossen und könnte als Nächstes umziehen), State/Storage, UI.
 
+**Stand 06.12.2026 (Set Master):**
+- `SMCORE` liegt unverändert in `src/core/master/setmaster.js`, der Worker-Rahmen in `src/workers/master.worker.js`. Der Worker ist jetzt ein eigenes esbuild-Bündel wie der Analyse-Worker. Der `toString()`-Trick ist weg, Namen dürften also beim Bündeln wieder gekürzt werden (`minifyIdentifiers` bleibt trotzdem aus, damit Fehlermeldungen lesbar bleiben).
+- Preis: Die App enthält den Set-Master-Kern zweimal (im Hauptskript, weil die Track-Tabelle `integrated()` nutzt, und im Worker-Text). Das HTML wächst von 418 auf 435 KB. Falls das stört: die Lautheit pro Track auch im Worker rechnen lassen.
+- Beleg: Ein Unit-Test rendert die Fixture-Aufnahme in Node und bekommt **Byte für Byte** dieselbe WAV wie Chrome (Golden File). Die Set-Master-Rechnung hängt also nicht am Browser.
+- **Noch in `src/ui/app.js`:** Energie, rekordbox-XML (DOMParser), Set-Planer-Score, CUE-Datei lesen/schreiben für Set Master, State/Storage, UI.
+
 ---
 
 ## ADR-003 – JAILR-Datenmodell

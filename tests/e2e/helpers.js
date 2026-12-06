@@ -126,3 +126,20 @@ export async function prepared(page, playlist = 'Alle') {
 
 /** ZIP-Inhalt als vergleichbares JSON (Name → Base64). */
 export const zipJson = (buf) => JSON.stringify(Object.fromEntries([...unzip(buf)].map(([k, v]) => [k, v.toString('base64')])), null, 1) + '\n';
+
+/** Alles, was die App nach dem Laden eines Sticks weiß: jedes Feld jedes Tracks, Baum, Playlists, Verknüpfung mit der Collection. */
+export async function stickSnapshot(page) {
+  return page.evaluate(() => {
+    const A = window.APP;
+    return {
+      vol: A.volName, libName: A.libName, source: A.source,
+      tree: A.tree, playlists: A.playlists,
+      tracks: [...A.tracks.values()].map((t) => ({
+        id: t.id, title: t.title, artist: t.artist, album: t.album, genre: t.genre, bpm: t.bpm, keyRaw: t.keyRaw, keyName: t.keyName, dur: t.dur, size: t.size,
+        rating: t.rating, comments: t.comments, loc: t.loc, path: t.path, usbRel: t.usbRel, fname: t.fname, kind: t.kind, kbps: t.kbps, srate: t.srate,
+        tempos: t.tempos, marks: t.marks, pwav: t.pwav || null, art: t.artFile ? t.artFile.name : null, file: t.file ? t.file.name : null,
+        outId: t.outId || null, libT: t.libT ? t.libT.id : null, stickPath: t.stickPath || null,
+      })),
+    };
+  });
+}

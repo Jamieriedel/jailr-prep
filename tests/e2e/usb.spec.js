@@ -1,7 +1,7 @@
 // USB-Stick (export.pdb + ANLZ) laden, mit der Collection verknüpfen, analysieren, exportieren.
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { FX, openApp, expectNoErrors, selectPlaylist, analyze, grabDownload, golden, enableAndConfirmCues } from './helpers.js';
+import { FX, openApp, expectNoErrors, selectPlaylist, analyze, grabDownload, golden, enableAndConfirmCues, stickSnapshot } from './helpers.js';
 
 const STICK = path.join(FX, 'stick', 'JAILRSTICK');
 
@@ -26,6 +26,8 @@ test('Mini-Stick laden: Playlists, Grid und Cues aus export.pdb und ANLZ', async
   expect(t2.marks.map((m) => [m.num, m.type, m.start, m.end])).toEqual([[0, 0, 29.141, null], [2, 0, 72.777, null], [-1, 0, 0.05, null], [-1, 4, 101.868, 103.686]]);
   expect(t2.rating).toBe(153);
   expect(s.tracks.find((t) => t.id === '3').artist).toBe('Jürgen Fixture');
+  // jedes Feld, wie die App den Stick sieht (festgehalten vor dem Umzug auf den Stick-Adapter)
+  golden('stick-load.json', JSON.stringify(await stickSnapshot(page), null, 1) + '\n');
 
   // Ohne Collection darf der XML-Export nicht einfach Stick-Pfade schreiben
   await selectPlaylist(page, 'Stick Set');
@@ -42,6 +44,7 @@ test('Mini-Stick laden: Playlists, Grid und Cues aus export.pdb und ANLZ', async
   await page.waitForFunction(() => window.APP.lib && [...window.APP.tracks.values()].every((t) => t.libT));
   const out = await page.evaluate(() => [...window.APP.tracks.values()].map((t) => t.id + '→' + t.outId));
   expect(out).toEqual(['1→101', '2→103', '3→106']);
+  golden('stick-linked.json', JSON.stringify(await stickSnapshot(page), null, 1) + '\n');
 
   await page.locator('#btnExport').click();
   await page.locator('#exportMenu [data-act="xml"]').click();

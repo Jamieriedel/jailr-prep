@@ -33,6 +33,7 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 | `src/app.html` | HTML und CSS der App, Platzhalter `__APP_JS__` für das gebündelte Skript |
 | `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `settings` (Einstellungen der Cue-Logik), `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3), `analysis/` (DSP, Grid, Kick, `analyzePcm`), `cues/` (Struktur und Cues, Quantize-Prüfung, Slots und Prüfung vor dem Export). Läuft in Browser, Worker und Node, Unit-Tests in `tests/unit/`. |
 | `src/ui/app.js` | Der Rest der App als **ein** großes Modul (ca. 2.400 Zeilen, sehr lange Zeilen): State, Speicher, Import, Ansichten, Cues, Set-Planer, Set Master, Exporte, Events. Wird Abschnitt für Abschnitt nach `src/core` und `src/ui` aufgeteilt. |
+| `src/platform/` | Plattform-Schicht: Dateien (Ordner-/Speichern-Dialog, Rechte, Lesen/Schreiben, Download), Audio-Kontext, Teilen. Heute nur `web/`. Die App ruft diese Browser-APIs nie direkt auf. |
 | `src/workers/analysis.worker.js` | Einstieg des Analyse-Workers (eigenes Bündel, als Text in die App gelegt) |
 | `src/bundle.mjs` | esbuild: bündelt `src/ui/app.js` + Kern + Worker zu `build/app.js` |
 | `src/build.py` | Ruft `bundle.mjs` auf, setzt das Bündel in `app.html` ein, bettet die Schrift ein, setzt `config.json` ein, berechnet den CSP-Hash, schreibt `dist/index.html` und `index.html` (Umzugsseite), kopiert `pwa/` nach `dist/`. |
@@ -75,6 +76,7 @@ Fixtures und Golden Files: siehe `tests/README.md`. Ändert sich eine Golden Fil
 - **CSP:** `build.py` verlangt genau ein `<script>`-Tag und hasht dessen Inhalt. Wer Inline-Skripte oder `eval` einführt, macht die App kaputt.
 - **Worker:** Der Analyse-Worker ist ein eigenes esbuild-Bündel (`virtual:analysis-worker`). Set Master legt `SMCORE`/`SMWORKER` per `toString()` in seinen Worker, deshalb bündelt esbuild **ohne** Umbenennen von Namen (`minifyIdentifiers: false`). Code nie wieder aus `document.scripts` lesen.
 - **Module:** Alles in `src/core` kommt ohne DOM, `window`, `localStorage` und globale Einstellungen aus. Was die Logik an Einstellungen braucht, bekommt sie als Parameter (Beispiel: `analyzePcm(t, buf, {maxMin})`).
+- **Plattform-Schicht:** Dateidialoge, `createWritable`, Zugriffsrechte, `AudioContext` und Teilen nur über `src/platform` (ein Unit-Test prüft das). Von Ordner- und Datei-Handles nur den Teil nutzen, der in `src/platform/index.js` steht – den kann später auch die iPad-Hülle liefern.
 - **Downloads:** Blob-URLs nicht früh freigeben (siehe Fix vom 20.11.2026), sonst meldet Chrome „Fehlgeschlagen“.
 - **Plattform-Grenzen (geprüft Dezember 2026):** Safari auf iPad und iPhone hat weder `showDirectoryPicker` noch funktionierendes `webkitdirectory` und auch kein Web MIDI. Chrome auf Android hat beides.
 

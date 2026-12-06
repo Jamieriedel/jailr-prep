@@ -59,9 +59,9 @@ src/
     master/             # Set Master: Lautheit, True Peak, Echo-Fill, Limiter
     library/            # Repository-Schnittstelle (ADR-004)
   platform/
-    index.js            # Schnittstelle: files, audio, midi, storage, share
-    web.js              # heutige Umsetzung (File System Access, Web Audio, IndexedDB)
-    capacitor.js        # ab Stufe 1
+    index.js            # Schnittstelle: files, audio, share (midi, storage folgen)
+    web/                # heutige Umsetzung (File System Access, Web Audio, Web Share)
+    capacitor/          # ab Stufe 1
   ui/                   # Rendern, Modals, Events, Player, Set-Planer-Ansicht
   workers/              # analysis.worker.js, master.worker.js
   app.html              # Vorlage mit <!--CSP--> und Skript-Platzhalter
@@ -87,6 +87,13 @@ tests/
 - Die Einstellungen `S` liegen jetzt in `src/core/settings.js` als Live-Bindung (`export let S`, `setSettings()`). Die App lädt und speichert sie weiter in `localStorage`, der Kern liest nur. Das ist ein Zwischenschritt: sauberer wäre, die Werte als Parameter zu übergeben. Das kommt, wenn das Datenmodell steht (ADR-003), sonst müsste jede Funktion der Cue-Logik umgeschrieben werden.
 - Unit-Tests in Node (`tests/unit/`, `node --test`, keine neue Abhängigkeit): Formate, Analyse, Quantize, Cues. Die Cue-Zeiten in Node sind dieselben wie im Browser-Export (Golden File). Ein Test sorgt dafür, dass `src/core` ohne Browser-Objekte auskommt.
 - **Noch nicht im Kern:** Energie-Bewertung (hängt an der Track-Liste im State), rekordbox-XML lesen/schreiben (`DOMParser`/`XMLSerializer`), Serato-Formate, ZIP/WAV/CUE, Set-Planer-Score, `SMCORE`. Reihenfolge wie oben.
+
+**Stand 06.12.2026 (Stufe 0.5, Plattform-Schicht):**
+- `src/platform/index.js` ist die Schnittstelle, `src/platform/web/` die einzige Umsetzung: `files.js` (Ordner- und Speichern-Dialog, Zugriffsrechte, Lesen/Schreiben, Ordner durchgehen, Download), `audio.js` (AudioContext, OfflineAudioContext), `share.js` (Teilen über das System).
+- **Vertrag für Handles:** Ordner und Dateien haben die Form der File System Access API, aber nur ein festgelegter Teil davon (steht in `src/platform/index.js`). Eigene Wrapper-Objekte hätten jede Stelle der App geändert, ohne heute etwas zu bringen. Eine native Hülle (Capacitor) liefert später Objekte mit genau diesem Teil.
+- `src/ui/app.js` ruft keine Dateidialoge, `createWritable`, Zugriffsrechte, `AudioContext` oder `navigator.share` mehr direkt auf. Ein Unit-Test wacht darüber.
+- **Neu getestet** (vor dem Umbau geschrieben, gegen den alten Code grün): feste XML-Datei überschreiben mit Rücklesen, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus). Dafür setzt `tests/e2e/fake-fs.js` den Handle-Vertrag auf einem Temp-Ordner um.
+- **Noch nicht in der Schicht:** MIDI (gibt es in der App noch nicht, kommt mit Stufe 4), Speicher (IndexedDB/`localStorage`, kommt mit ADR-004), Drag & Drop von Ordnern (`getAsFileSystemHandle`, hängt am Event), Blob-URLs für Worker und Wiedergabe.
 
 ---
 
@@ -152,8 +159,10 @@ Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten 
 - **06.12.2026 – Fixtures werden erzeugt, nicht eingecheckt.** `tests/fixtures/make-fixtures.mjs` baut Klick-Tracks, Collection-XML, Mini-Stick, MP3 und Set-Aufnahme deterministisch (eigener Zufallsgenerator mit festem Seed). Im Repo liegt nur der Generator (wenige KB statt 85 MB Audio). Ändert sich `spec.mjs`, müssen die Golden Files neu erzeugt werden.
 - **06.12.2026 – Mini-Stick selbst geschrieben.** Der PDB/ANLZ-Writer in `tests/fixtures/lib/pioneer.mjs` folgt der offenen Doku von Deep Symmetry, kein fremder Code. Er kann nur das, was die Tests brauchen (eine Seite pro Tabelle, ≤ 16 Zeilen). Für das Schreiben auf echte Sticks (Stufe 3) ist er **nicht** gedacht.
 - **06.12.2026 – Echte Daten.** Jamies Collection kommt anonymisiert nach `tests/fixtures/real/` (Skript `anonymize-xml.mjs`). Ein echter Stick-Export enthält Titel und Pfade im Klartext und bleibt deshalb in `tests/fixtures/private/` (nicht im Repo).
-- **06.12.2026 – E2E-Tests ohne System-Dateidialoge.** Die Tests schalten `showSaveFilePicker`/`showDirectoryPicker` ab. Die App nimmt dann `<input>` und Download, genau wie in Safari/Firefox. Schreibwege mit Ordnerzugriff (Serato-Cues in MP3, Active Loops, feste XML-Datei) sind deshalb noch nicht automatisch getestet; das kommt mit einer Test-Attrappe der Plattform-Schicht.
+- **06.12.2026 – E2E-Tests ohne System-Dateidialoge.** Die Tests schalten `showSaveFilePicker`/`showDirectoryPicker` ab. Die App nimmt dann `<input>` und Download, genau wie in Safari/Firefox. Die Schreibwege mit Ordnerzugriff testet `write-access.spec.js` über die Test-Attrappe `fake-fs.js` (seit 0.5).
 - **06.12.2026 – Unit-Tests mit `node --test` statt Vitest.** Node bringt den Testläufer mit, keine weitere Abhängigkeit, keine Lizenzfrage. Reicht für reine Funktionen. Falls später TypeScript kommt, kann man umsteigen.
 - **06.12.2026 – Einstellungen als geteilter Zustand im Kern.** `src/core/settings.js` statt Parameter überall, siehe Stand 0.4 bei ADR-002.
 - **06.12.2026 – Build braucht jetzt Node.** `python3 src/build.py` ruft esbuild auf (`npm install` einmalig). Wer kein Node hat: `JAILR_NO_BUNDLE=1` mit einem fertigen `build/app.js`.
+- **06.12.2026 – Test-Attrappe für den Ordnerzugriff auf der Ebene der Browser-API.** `fake-fs.js` ersetzt `showDirectoryPicker`/`showSaveFilePicker` und legt die Dateien in einen Temp-Ordner. So läuft im Test genau der Code, der auch in Chrome läuft, inklusive Plattform-Schicht.
+- **06.12.2026 – Cue-Status in der Stick-Fixture.** Der Fixture-Writer hat bisher bei jedem Cue Status 4 (Active Loop) geschrieben, jetzt 1. Die App liest den Status nur für Active Loops, die Golden Files bleiben gleich. Welche Werte rekordbox wirklich schreibt (und ob „aus“ 0 oder 1 sein sollte; die App schreibt 0), wird am echten Stick geprüft.
 - **06.12.2026 – Golden Files vom Stand v4.0.** `tests/e2e/golden/` enthält die Exporte des unveränderten Codes. Nach dem Umbau müssen sie Byte für Byte gleich sein. `@playwright/test` ist fest gepinnt, weil die Analyse vom Resampling der Chromium-Version abhängt.

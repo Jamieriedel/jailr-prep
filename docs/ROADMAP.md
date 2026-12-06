@@ -39,11 +39,11 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 
 | Schritt | Stand |
 |---|---|
-| 0.1 E2E-Tests | ✅ 7 Testdateien, 10 Golden Files vom Stand v4.0. Lücke: Schreiben mit Ordnerzugriff (Serato-Cues in MP3, Active Loops, feste XML-Datei) braucht die Plattform-Schicht (0.5). |
+| 0.1 E2E-Tests | ✅ 8 Testdateien, 11 Golden Files vom Stand v4.0. Seit 0.5 auch die Schreibwege mit Ordnerzugriff (Test-Attrappe). |
 | 0.2 Fixtures | ✅ synthetisch (Klick-Tracks, Collection, Mini-Stick, MP3, Set-Aufnahme). **Offen:** anonymisierte echte XML und echter Stick-Export von Jamie. |
 | 0.3 Module | ✅ erster Umzug (Formate, Analyse), esbuild, Worker als eigenes Bündel. Exporte byte-gleich. |
 | 0.4 Kern ohne DOM | ✅ Formate, Analyse, Cue-Logik, Quantize in `src/core`, Unit-Tests in Node. **Noch nicht:** Energie, rekordbox-XML (DOMParser), Serato, Set-Planer, Set Master, Datenmodell (kommt mit ADR-003). |
-| 0.5 Plattform-Schicht | offen |
+| 0.5 Plattform-Schicht | ✅ `src/platform/web` für Dateien, Audio-Kontext, Teilen. **Noch nicht:** MIDI (Stufe 4), Speicher (ADR-004). |
 | 0.6 CI | offen |
 
 **Abnahme:**

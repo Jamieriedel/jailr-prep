@@ -2,7 +2,15 @@
 // Beides liegt nur lokal in tests/fixtures/private/ (Titel und Pfade im Klartext, nicht im Repo). Ohne die Dateien wird der Test übersprungen.
 import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { openApp, expectNoErrors } from './helpers.js';
+import { openApp, expectNoErrors, stickSnapshot } from './helpers.js';
+
+// Schnappschuss nur lokal (Klartext-Titel): beim ersten Lauf geschrieben, danach verglichen. Neu schreiben: Datei löschen.
+const SNAP = 'tests/fixtures/private/real-stick-snapshot.json';
+function privateGolden(obj) {
+  const s = JSON.stringify(obj);
+  if (!fs.existsSync(SNAP)) { fs.writeFileSync(SNAP, s); return; }
+  expect(JSON.parse(s), 'App sieht den echten Stick anders als beim ersten Lauf').toEqual(JSON.parse(fs.readFileSync(SNAP, 'utf8')));
+}
 
 const STICK = 'tests/fixtures/private/stick';
 const XML = 'tests/fixtures/private/rekordbox-2026-12-02.xml';
@@ -25,5 +33,6 @@ test('echter Stick: export.pdb lesen und mit der echten Collection verknüpfen',
   console.log(`echter Stick: ${stick.n} Tracks, ${stick.pls} Playlists, ${stick.entries} Einträge; mit Collection verknüpft: ${link.linked}, nicht gefunden: ${link.missing}`);
   expect(link.uniq, 'kein Collection-Track doppelt vergeben').toBe(link.linked);
   expect(link.durOff, 'verknüpfte Tracks haben dieselbe Länge').toBe(0);
+  privateGolden(await stickSnapshot(page));
   await expectNoErrors(page, errors);
 });

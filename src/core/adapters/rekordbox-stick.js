@@ -40,12 +40,13 @@ export function gridFromBeats(beats) {
  * Liest einen rekordbox-Stick.
  * @param {{pdb:ArrayBuffer, read?:(rel:string)=>Promise<ArrayBuffer|null>, volume?:string, idOf?:(stickId:number)=>string}} o
  *   read: liest eine Datei relativ zur Stick-Wurzel (z. B. '/PIONEER/USBANLZ/…/ANLZ0000.DAT'), null wenn sie fehlt
- * @returns {Promise<{lib:import('../model/index.js').Library, issues:string[]}>}
+ * @returns {Promise<{lib:import('../model/index.js').Library, issues:string[], previews:Map<string,number[]>}>}
+ *   previews: Wellenform-Vorschau (PWAV) pro Track, für die Anzeige; gehört nicht ins Modell
  */
 export async function readRekordboxStick({ pdb, read = async () => null, volume = 'USB', idOf = (n) => 'stick:' + n }) {
   const r = RB.parse(pdb), issues = [];
   if (!r.tracks.length) throw new Error('Keine Tracks in export.pdb gefunden.');
-  const lib = M.library({ source: { kind: 'rekordbox-stick', name: volume, product: '' } }), ids = new Map();
+  const lib = M.library({ source: { kind: 'rekordbox-stick', name: volume, product: '' } }), ids = new Map(), previews = new Map();
   for (const x of r.tracks) {
     const id = idOf(x.id);
     if (lib.tracks[id]) { issues.push(`Stick-Track ${x.id} doppelt, nur der erste zählt`); continue; }
@@ -56,10 +57,16 @@ export async function readRekordboxStick({ pdb, read = async () => null, volume 
         if (dat) {
           const a = RB.anlz(dat), co2 = ext ? RB.anlz(ext).co2 : [], act = activeLoopStarts(dat);
           grid = gridFromBeats(a.beats);
-          cues = (co2.length ? co2 : a.cob).map((m) => M.cue({
-            kind: m.num >= 0 && m.num <= 7 ? 'hot' : 'memory', slot: m.num >= 0 && m.num <= 7 ? m.num : null, start: m.start, end: m.end,
-            name: m.name, active: m.end != null && m.num < 0 && act.has(Math.round(m.start * 1000)), origin: 'rekordbox',
-          }));
+          if (a.pv.length) previews.set(id, a.pv);
+          cues = (co2.length ? co2 : a.cob).map((m) => {
+            const extra = {};
+            if (m.num > 7) extra.Num = String(m.num); // Slot über H: Originalnummer merken
+            if (m.type === 4 && m.end == null) extra.Type = '4'; // Loop ohne gültiges Ende
+            return M.cue({
+              kind: m.num >= 0 && m.num <= 7 ? 'hot' : 'memory', slot: m.num >= 0 && m.num <= 7 ? m.num : null, start: m.start, end: m.end,
+              name: m.name, active: m.end != null && m.num < 0 && act.has(Math.round(m.start * 1000)), origin: 'rekordbox', extra,
+            });
+          });
         } else issues.push(`ANLZ fehlt: ${x.anlz}`);
       } catch (e) { issues.push(`ANLZ nicht lesbar: ${x.anlz}`); }
     }
@@ -84,5 +91,5 @@ export async function readRekordboxStick({ pdb, read = async () => null, volume 
     }
   };
   walk(0, lib.playlists);
-  return { lib, issues };
+  return { lib, issues, previews };
 }

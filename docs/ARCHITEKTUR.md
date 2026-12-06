@@ -127,3 +127,13 @@ Controller werden über **Mappings als Daten** angebunden (JSON: MIDI-Nachricht 
 - Praxis-Hinweis aus Foren: Das iPad muss an der Daten-Buchse des FLX4 hängen, nicht an der Strom-Buchse.
 
 **Ziel-Look:** angelehnt an den Arbeitsablauf von CDJ und XDJ (Waveform oben, Browser, Hot-Cue-Pads, Beat Jump), aber **eigenes Design**. Pioneers Oberfläche wird nicht nachgebaut, und es gibt keine Screenshots oder Grafiken daraus im Projekt.
+
+---
+
+## Kleine Entscheidungen (Stufe 0)
+
+Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten anhängen.
+
+- **06.12.2026 – Fixtures werden erzeugt, nicht eingecheckt.** `tests/fixtures/make-fixtures.mjs` baut Klick-Tracks, Collection-XML, Mini-Stick, MP3 und Set-Aufnahme deterministisch (eigener Zufallsgenerator mit festem Seed). Im Repo liegt nur der Generator (wenige KB statt 85 MB Audio). Ändert sich `spec.mjs`, müssen die Golden Files neu erzeugt werden.
+- **06.12.2026 – Mini-Stick selbst geschrieben.** Der PDB/ANLZ-Writer in `tests/fixtures/lib/pioneer.mjs` folgt der offenen Doku von Deep Symmetry, kein fremder Code. Er kann nur das, was die Tests brauchen (eine Seite pro Tabelle, ≤ 16 Zeilen). Für das Schreiben auf echte Sticks (Stufe 3) ist er **nicht** gedacht.
+- **06.12.2026 – Echte Daten.** Jamies Collection kommt anonymisiert nach `tests/fixtures/real/` (Skript `anonymize-xml.mjs`). Ein echter Stick-Export enthält Titel und Pfade im Klartext und bleibt deshalb in `tests/fixtures/private/` (nicht im Repo).

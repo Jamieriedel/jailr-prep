@@ -1,0 +1,125 @@
+# JAILR – Roadmap
+
+> **Jetzt dran: Stufe 0 – Fundament.**
+> Wenn eine Stufe abgenommen ist, diese Zeile ändern und das Datum dazuschreiben.
+
+## Das Zielbild in einem Satz
+
+> **USB-Stick ans iPad, Songs vorbereiten, Set bauen, FLX4 anstecken und das Set in einer Oberfläche im CDJ-Stil direkt aus JAILR spielen. Auf jedem Gerät.**
+
+Jede Stufe unten ist ein Stück dieses Satzes: Stufe 1 = Stick ans iPad, Stufe 2 = vorbereiten und Set bauen, Stufe 3 = zurück auf den Stick, Stufe 4 = mit dem FLX4 spielen.
+
+Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird trotzdem in Stufen, die jeweils für sich funktionieren und Jamie als DJ sofort etwas bringen. Jede Stufe hat eine **Abnahme**. Erst wenn die erfüllt ist, geht es weiter.
+
+## Realitätscheck
+
+- JAILR Prep ist schon weit (v4: Cues, Set-Planer, Set Master, Klang-Karte, PWA). Das ist das Kapital. Nichts davon wegwerfen.
+- Die ganze App steckt in einer 400-KB-Datei. Für Wachstum, Tests und Arbeit mit Claude Code ist das inzwischen das größte Hindernis. Deshalb kommt **Stufe 0 vor jedem neuen Feature**.
+- Am iPad stößt der Browser an harte Grenzen: kein Ordnerzugriff auf den USB-Stick, kein MIDI. Der Kern-Anwendungsfall „Stick ins iPad“ braucht also eine native Hülle (siehe `ARCHITEKTUR.md`, ADR-001).
+- **JAILR Play** (Decks, Mixer, Controller) ist ein eigenes Großprojekt und tritt gegen rekordbox, Serato und djay an. Es kommt bewusst spät und startet mit einem Spike, nicht mit Code fürs Produkt.
+- Das stärkste Alleinstellungsmerkmal, das schnell erreichbar ist: **den rekordbox-Stick am iPad vorbereiten, ohne Computer.** Darauf zielen die Stufen 1 bis 3.
+
+---
+
+## Stufe 0 – Fundament (keine neuen Features)
+
+**Ziel:** Der Code kann wachsen, ohne dass die Stärken verloren gehen: eine Datei am Ende, strenge CSP, offline, nichts wird gesendet.
+
+1. **Sicherheitsnetz zuerst:** End-to-End-Tests mit Playwright für die Hauptwege, gegen den *jetzigen* Code:
+   - XML laden → Musikordner → Analyse → XML-Export (Vorschau, Selbstprüfung, Download)
+   - USB-Export laden (Mini-Stick als Fixture)
+   - Serato-ZIP, Problemliste, Set-Planer-Export, Set Master mit kurzer WAV
+2. **Fixtures:** synthetische Audiodateien (Klick-Track mit bekanntem BPM und Grid), kleine rekordbox-XML, Mini-USB-Export. Dazu eine **anonymisierte** echte XML und ein echter Stick-Export von Jamie, ohne Audio. Keine echten Musikdateien ins Repo.
+3. **Aufteilen in Module** (Zielstruktur in `ARCHITEKTUR.md`, ADR-002). Abschnitt für Abschnitt, jeweils mit grünen Tests. esbuild bündelt alles zu einem Skript, `build.py` bleibt die letzte Stufe (Inline, CSP-Hash).
+4. **Kern ohne DOM:** Formate, Analyse, Cue-Logik und Datenmodell laufen auch in Node. Dafür Unit-Tests (`node --test` oder Vitest).
+5. **Plattform-Schicht** (`platform/`) für Dateizugriff, Audio-Ausgabe und später MIDI. Heute gibt es nur eine Web-Umsetzung.
+6. **CI:** GitHub Actions für Build und Tests bei jedem Push und PR.
+
+**Abnahme:**
+- Alle E2E-Tests sind vor und nach dem Umbau grün. Die exportierte XML ist bei gleichem Input inhaltlich gleich.
+- Der Build liefert weiterhin eine einzige HTML-Datei mit gültiger CSP und funktioniert offline.
+- Jamie hat einmal seinen normalen Ablauf mit echter Library gemacht und keinen Unterschied gemerkt.
+
+---
+
+## Stufe 1 – Rekordbox-Brücke (erste Ausbaustufe laut Vision)
+
+**Ziel:** Eine rekordbox-Library oder ein rekordbox-Stick kommt zuverlässig in JAILR rein und verlustfrei wieder raus. Auch am iPad.
+
+1. **JAILR-Datenmodell** (ADR-003): Track, Datei, Beatgrid, Cue/Loop, Playlist/Ordner, Set, Analyse, Herkunft. Mit Schema-Version und Migrationen.
+2. **Import-Adapter** auf dieses Modell:
+   - rekordbox XML (gibt es schon, umziehen)
+   - `export.pdb` + ANLZ (gibt es schon, härten und alle Tabellen abdecken)
+   - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Zuerst prüfen, was auf Jamies Sticks liegt und welche rekordbox-Version er nutzt.
+3. **Round-Trip-Tests:** importieren → exportieren → vergleichen. Kein Cue, kein Grid, keine Playlist darf verloren gehen.
+4. **Library-Speicher** hinter einer Repository-Schnittstelle (ADR-004). Erst weiter IndexedDB, SQLite später ohne Umbau der App.
+5. **iPad-Spike** (ADR-001): Capacitor-Hülle um die bestehende Web-App, nativer Ordner-Picker für den USB-Stick mit dauerhafter Berechtigung, Lesen großer Dateien und Audio-Wiedergabe. Ergebnis als Notiz in `ARCHITEKTUR.md`.
+
+**Abnahme:**
+- Jamies echter Stick wird am iPad geladen. Playlists, Cues, Beatgrids und Ratings stimmen mit rekordbox überein (Stichprobe von 20 Tracks).
+- Round-Trip mit Jamies echter XML: null Verluste.
+- Der Desktop-Ablauf im Browser funktioniert unverändert.
+
+---
+
+## Stufe 2 – Library und Prep ausbauen
+
+**Ziel:** JAILR wird der Ort, an dem die Sammlung gepflegt und Sets vorbereitet werden, nicht nur ein Werkzeug pro Sitzung.
+
+- Dauerhafte Library über Sitzungen hinweg, auch mit 10.000+ Tracks flüssig (Leistungsziel festlegen und messen).
+- Tags, Farben, Stimmung, Notizen, Smart Playlists, Duplikaterkennung, schnelle Suche und Filter.
+- Set-Planer wird zur Set-Verwaltung: Notizen pro Übergang, Bewertung von Kombinationen, Energiekurve, Versionen eines Sets.
+- Empfehlungen für passende Tracks (Key, BPM, Energie, Klang-Karte).
+- Abgleich zwischen Geräten über das vorhandene Supabase-Konto (Opt-in, EU-Region). Konfliktregeln vorher festlegen. Musikdateien werden nie synchronisiert.
+
+**Abnahme:** Jamie bereitet ein echtes Set komplett in JAILR vor und spielt es mit seinem bisherigen Setup.
+
+---
+
+## Stufe 3 – Zurück auf den Stick
+
+**Ziel:** Vorbereitete Daten landen direkt auf einem rekordbox-kompatiblen Stick, ohne rekordbox am Computer.
+
+- Cues, Loops, Grids und Playlists schreiben. Für ANLZ gibt es schon einen Teil (Active Loop). `export.pdb` und OneLibrary zu **schreiben** ist das riskanteste Stück des ganzen Projekts und startet als Forschungs-Spike.
+- Immer: Backup des `PIONEER`-Ordners, in eine Kopie schreiben, Rücklesen und vergleichen, erst dann ersetzen.
+- Test auf echter Hardware (Jamies Player) vor jeder Freigabe. Liste der getesteten Geräte und Firmware-Stände pflegen.
+
+**Abnahme:** Ein Stick, nur am iPad vorbereitet, läuft auf echter Hardware. Backup und Wiederherstellung sind getestet.
+
+---
+
+## Stufe 4 – JAILR Play (Spike zuerst)
+
+**Ziel:** Entscheiden, *wie* die Performance-Umgebung gebaut wird, bevor Produktcode entsteht.
+
+1. **Audio-Engine-Spike** (ADR-005). Kandidaten:
+   - Web Audio (läuft schon für „Übergänge anhören“), Grenzen bei Latenz, Vorhören über Kopfhörer und mehreren Ausgängen
+   - nativ in Swift mit AVAudioEngine (stark am iPad, nur Apple)
+   - Rust-Kern (plattformübergreifend, deutlich mehr Aufwand)
+
+   Messen: Latenz, zwei Stunden Stabilität, Kopfhörer-Cue über Audiointerface, Keylock-Qualität. Für Keylock wird eine Time-Stretch-Bibliothek nötig, und die Lizenz entscheidet mit (siehe `LIZENZEN.md`).
+2. **MIDI-Spike** mit dem DDJ-FLX4: am iPad nur nativ (CoreMIDI), im Chrome am Desktop über Web MIDI.
+3. Danach ein MVP: zwei Decks, Waveform, Sync, Hot Cues, Loops, EQ und Filter, Crossfader, FLX4-Mapping.
+
+**Abnahme Spike:** schriftliche Entscheidung in `ARCHITEKTUR.md` mit Messwerten.
+**Abnahme MVP:** Jamie spielt 60 Minuten ohne Aussetzer mit FLX4 am iPad.
+
+---
+
+## Stufe 5 – Connect und Ausbau
+
+- Weitere Controller über eine Mapping-Schicht, Audiointerfaces, Set-Aufnahme (Set Master gibt es schon).
+- Pro DJ Link (nur über offene Dokumentation, siehe `LIZENZEN.md`).
+- Desktop-App, Android, Windows.
+
+---
+
+## Entscheidungspunkte
+
+| Wann | Frage | Wo festhalten |
+|---|---|---|
+| Ende Stufe 0 | Bleibt JS mit JSDoc, oder führen wir TypeScript ein? | ADR-002 |
+| Stufe 1 | Capacitor-Hülle oder native iPad-App? | ADR-001 |
+| Stufe 1/2 | IndexedDB behalten oder auf SQLite wechseln? | ADR-004 |
+| Vor Stufe 4 | Welche Audio-Engine? | ADR-005 |
+| Vor kommerziellem Start | Lizenzen, Marken, Geschäftsmodell rechtlich prüfen lassen | `LIZENZEN.md` |

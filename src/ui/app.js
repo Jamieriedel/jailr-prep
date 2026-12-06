@@ -15,14 +15,13 @@ import { S, setSettings } from '../core/settings.js';
 import { DRIFT_T, GRID_T, fixedTempos, gridErr, gridFix, gridOn, gridState } from '../core/cues/quantize.js';
 import { LOOP_LENS, LOOP_T, bRows, barD, barI, barT, beatD, beatNo, beatT, computeCues, cueCache, findA, findB, findH, findT1, loopAt, loopErr, pickLoop, rowsCache, structCache, structure, uniq, uniqCache, vocalIn } from '../core/cues/cues.js';
 import { blocked, cueTimes, isOurLoop, needsConfirm, ownAt, slotState, validate } from '../core/cues/plan.js';
+import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share } from '../platform/index.js';
 import ANALYSIS_WORKER from 'virtual:analysis-worker';
 
 /* ================= utils ================= */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 function toast(msg,err,withUndo){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=msg;if(withUndo){const b=document.createElement('button');b.className='lnk';b.textContent='Rückgängig';b.onclick=()=>{d.remove();undo()};d.append(' ',b)}while($('#toasts').children.length>3)$('#toasts').firstChild.remove();$('#toasts').append(d);setTimeout(()=>d.remove(),err?7000:3800)}
-function download(name,data,type){const b=data instanceof Blob?data:new Blob([data],{type:type||'application/octet-stream'});const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.append(a);a.click();a.remove();
-  /* Blob-URL erst spät freigeben: Chrome liest die Datei teils erst nach Speichern-Dialog/Sicherheitsprüfung – sonst "Fehlgeschlagen" */
-  setTimeout(()=>URL.revokeObjectURL(url),10*60*1000)}
+/* download() kommt aus src/platform */
 
 
 /* ================= keys ================= */
@@ -211,12 +210,12 @@ async function handleFiles(files,vol){
 }
 
 /* ----- folder access without the "upload?" prompt (Chrome/Edge): read-only directory handles, remembered for next time ----- */
-const dirApi=()=>typeof window.showDirectoryPicker==='function'&&!matchMedia('(pointer:coarse)').matches;
+const dirApi=canPickDirectory;
 const DIRS={list:[],
   async init(){this.list=((await IDB.get('handles','dirs'))||[]).filter(h=>h&&h.kind==='directory')},
   async save(h){const keep=[];for(const o of this.list){try{if(!(await o.isSameEntry(h)))keep.push(o)}catch(e){}}this.list=[h,...keep].slice(0,4);await IDB.put('handles','dirs',this.list)},
-  async rootOf(h){for(const o of this.list){try{const p=await o.resolve(h);if(p&&p.length&&await o.queryPermission({mode:'read'})==='granted')return o}catch(e){}}return null}};
-async function childDir(h,name){for await(const[n,c]of h.entries())if(c.kind==='directory'&&n.toLowerCase()===name.toLowerCase())return c;return null}
+  async rootOf(h){for(const o of this.list){try{const p=await o.resolve(h);if(p&&p.length&&await hasPermission(o,'read'))return o}catch(e){}}return null}};
+/* childDir() kommt aus src/platform */
 async function stickParts(h){ // find PIONEER and Contents from whatever folder was chosen
   const nm=h.name.toLowerCase();
   let pio=await childDir(h,'PIONEER'),con=await childDir(h,'Contents');if(pio||con)return{root:h,pio,con};
@@ -224,12 +223,7 @@ async function stickParts(h){ // find PIONEER and Contents from whatever folder 
   if(nm==='contents')return{root:null,pio:null,con:h};
   let n=0;for await(const[,c]of h.entries()){if(c.kind!=='directory'||n++>40)continue;try{pio=await childDir(c,'PIONEER');if(pio)return{root:c,pio,con:await childDir(c,'Contents')}}catch(e){}}
   return{root:null,pio:null,con:null}}
-async function walkDir(h,path,want,onN){
-  const out=[],jobs=[];
-  const rec=async(d,p,depth)=>{if(depth>12)return;const fs=[];try{for await(const[n,c]of d.entries()){if(n.startsWith('.'))continue;if(c.kind==='directory')fs.push(rec(c,p+n+'/',depth+1));else if(want(p+n))jobs.push([c,p+n])}}catch(e){}await Promise.all(fs)};
-  await rec(h,path,0);let i=0;
-  const work=async()=>{while(i<jobs.length){const[c,p]=jobs[i++];try{const f=await c.getFile();f._rel=p;out.push(f)}catch(e){}if(out.length%100===0&&onN)onN(out.length,jobs.length)}};
-  await Promise.all(Array.from({length:12},work));return out}
+/* walkDir() kommt aus src/platform */
 let picking=false;
 function scanMsg(on,txt){$('#progress').classList.toggle('on',on);if(on){$('#progTxt').textContent=txt;$('#progBar').style.width='100%'}$('#btnCancel').hidden=on}
 async function openDir(h,remember=true){
@@ -254,23 +248,23 @@ async function openDir(h,remember=true){
 }
 async function pickDir(startIn){
   if(picking)return;picking=true;
-  try{const o={id:'jailr-music',mode:'read'};if(startIn)o.startIn=startIn;const h=await window.showDirectoryPicker(o);await openDir(h)}
+  try{const o={id:'jailr-music',mode:'read'};if(startIn)o.startIn=startIn;const h=await pickDirectory(o);await openDir(h)}
   catch(e){if(e.name!=='AbortError')toast(e.name==='SecurityError'?'Dieser Ordner ist vom Browser gesperrt. Bitte den Stick oder den Musikordner selbst wählen.':'Auswahl fehlgeschlagen: '+e.message,1)}
   finally{picking=false}
 }
-async function reconnect(i){const h=DIRS.list[i];if(!h)return;try{let p=await h.queryPermission({mode:'read'});if(p!=='granted')p=await h.requestPermission({mode:'read'});if(p!=='granted'){toast('Zugriff nicht erlaubt.');return}await openDir(h,false)}catch(e){toast(`„${h.name}“ ist gerade nicht erreichbar – Stick eingesteckt?`,1)}}
+async function reconnect(i){const h=DIRS.list[i];if(!h)return;try{if(!(await ensurePermission(h,'read'))){toast('Zugriff nicht erlaubt.');return}await openDir(h,false)}catch(e){toast(`„${h.name}“ ist gerade nicht erreichbar – Stick eingesteckt?`,1)}}
 
 /* ================= audio decoding ================= */
-let _ctx=null;function getCtx(){if(!_ctx)_ctx=new(window.AudioContext||window.webkitAudioContext)();return _ctx}
+const getCtx=audioContext;
 async function decodeFile(file,targetSr){
   let ab;try{ab=await file.arrayBuffer()}catch(e){throw new AErr('nofile','Datei konnte nicht gelesen werden (entfernt oder Stick getrennt?)')}
-  try{const ctx=targetSr?new OfflineAudioContext(2,1,targetSr):getCtx();return await ctx.decodeAudioData(ab.slice(0))}
+  try{const ctx=targetSr?offlineContext(2,1,targetSr):getCtx();return await ctx.decodeAudioData(ab.slice(0))}
   catch(e){
     if(e instanceof RangeError||/memory/i.test(e.message||''))throw new AErr('mem');
     if(!/\.aif/i.test(file.name))throw new AErr('decode',`Format nicht dekodierbar (.${(file.name.split('.').pop()||'').toLowerCase()})`);
     const a=parseAiff(ab);const buf=getCtx().createBuffer(a.ch.length,a.frames,a.sr);a.ch.forEach((d,i)=>buf.copyToChannel(d,i));
     if(!targetSr||a.sr===targetSr)return buf;
-    const oc=new OfflineAudioContext(Math.min(2,a.ch.length),Math.ceil(a.frames*targetSr/a.sr),targetSr);const src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();return await oc.startRendering();
+    const oc=offlineContext(Math.min(2,a.ch.length),Math.ceil(a.frames*targetSr/a.sr),targetSr);const src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();return await oc.startRendering();
   }
 }
 
@@ -712,16 +706,16 @@ const m3u8=cx=>'#EXTM3U\n'+cx.ids.map(id=>state.tracks.get(id)).filter(t=>t&&!/^
 /* ----- one and the same XML file: handle is remembered, every export overwrites it ----- */
 const XMLF={handle:null,name:'JAILR Prep.xml',
   async init(){this.handle=await IDB.get('handles','xml')},
-  async pick(){const h=await window.showSaveFilePicker({id:'jailr-xml',suggestedName:this.name,types:[{description:'rekordbox XML',accept:{'application/xml':['.xml']}}]});this.handle=h;await IDB.put('handles','xml',h);return h},
+  async pick(){const h=await pickSaveFile({id:'jailr-xml',suggestedName:this.name,types:[{description:'rekordbox XML',accept:{'application/xml':['.xml']}}]});this.handle=h;await IDB.put('handles','xml',h);return h},
   async write(xml){
     let h=this.handle,fresh=false;
-    if(h){let pm='denied';try{pm=await h.queryPermission({mode:'readwrite'});if(pm!=='granted')pm=await h.requestPermission({mode:'readwrite'})}catch(e){}if(pm!=='granted'){h=null;toast('Kein Schreibzugriff auf die gemerkte Datei – bitte neu wählen.')}}
+    if(h){let ok=false;try{ok=await ensurePermission(h,'readwrite')}catch(e){}if(!ok){h=null;toast('Kein Schreibzugriff auf die gemerkte Datei – bitte neu wählen.')}}
     for(let i=0;i<2;i++){
       if(!h){h=await this.pick();fresh=true}
-      try{const w=await h.createWritable();await w.write(xml);await w.close();const back=await(await h.getFile()).text();if(back!==xml)throw new Error('Die Datei wurde nicht vollständig geschrieben');return{name:h.name,fresh}}
+      try{await writeFile(h,xml);const back=await(await h.getFile()).text();if(back!==xml)throw new Error('Die Datei wurde nicht vollständig geschrieben');return{name:h.name,fresh}}
       catch(e){if(i===0&&(e.name==='NotFoundError'||e.name==='InvalidStateError')){h=null;this.handle=null;toast('Die gemerkte Datei gibt es nicht mehr – bitte neu wählen.');continue}throw e}}
   }};
-const xmlApi=()=>typeof window.showSaveFilePicker==='function';
+const xmlApi=canSaveFile;
 async function exportXml(cxIn){
   const cx=cxIn||exportCtx();if(!cx.plans.length){toast(cx.excluded&&cx.excluded.length?'Kein Track dieser Auswahl ist in deiner Collection – erst die Collection-XML laden.':'Keine Tracks im Export',1);return false}
   if(!cxIn&&!cx.plans.some(p=>p.changed||hasMeta(p.t))){toast('Nichts zu exportieren. Erst analysieren oder Cues aktivieren.',1);return false}
@@ -809,9 +803,7 @@ function writeSeratoMp3(buf,t){
   const out=cat([asc('ID3'),new Uint8Array([ver,0,0]),toSS(tagBody.length),tagBody,u.subarray(audio)]);
   return{bytes:out,wrote:r.wrote,count:r.count};
 }
-async function dirHandleFor(root,rel,create){let d=root;const parts=rel.split('/').filter(Boolean),name=parts.pop();for(const p of parts)d=await d.getDirectoryHandle(p,{create});return{d,name}}
-async function writeFileAt(root,rel,data){const{d,name}=await dirHandleFor(root,rel,true);const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(data);await w.close()}
-async function readFileAt(root,rel){const{d,name}=await dirHandleFor(root,rel,false);return(await d.getFileHandle(name)).getFile()}
+/* dirHandleFor(), writeFileAt(), readFileAt() kommen aus src/platform */
 
 async function exportSerato(){
   const chosen=$$('#modal .plsel input:checked').map(i=>+i.value);if(!chosen.length){toast('Keine Playlist gewählt',1);return}
@@ -830,11 +822,11 @@ async function exportSerato(){
     const zf=files.map(f=>({name:(multi?f.vol+'/':'')+f.name,data:f.data}));zf.push({name:'LIESMICH.txt',data:readme});
     download(`JAILR_Serato_${today()}.zip`,zip(zf));closeModal();toast(`${chosen.length} Crates exportiert → ${vols.join(', ')}`);return}
   // with cues: write straight onto the drive (Chrome/Edge)
-  if(!window.showDirectoryPicker){toast('Cues schreiben geht nur in Chrome oder Edge am Desktop.',1);return}
+  if(!hasDirectoryPicker()){toast('Cues schreiben geht nur in Chrome oder Edge am Desktop.',1);return}
   const drives=vols.filter(v=>v!=='Systemlaufwerk');
   if(drives.length!==1){toast(drives.length?'Bitte nur Playlists von einem Laufwerk gleichzeitig wählen.':'Cues schreiben geht nur für Tracks auf einem USB-Stick/externen Laufwerk.',1);return}
   const vol=drives[0];let root;
-  try{toast(`Bitte jetzt das Hauptverzeichnis von „${vol}“ wählen und Schreibzugriff erlauben.`);root=await window.showDirectoryPicker({id:'jailr-serato',mode:'readwrite'})}catch(e){toast('Abgebrochen – nichts wurde geschrieben.');return}
+  try{toast(`Bitte jetzt das Hauptverzeichnis von „${vol}“ wählen und Schreibzugriff erlauben.`);root=await pickDirectory({id:'jailr-serato',mode:'readwrite'})}catch(e){toast('Abgebrochen – nichts wurde geschrieben.');return}
   const tracks=[...groups.get(vol).values()];
   try{await readFileAt(root,seratoLoc(sPath(tracks[0])).rel)}catch(e){toast(`Im gewählten Ordner fehlt „${seratoLoc(sPath(tracks[0])).rel}“. Bitte das Hauptverzeichnis von „${vol}“ wählen.`,1);return}
   closeModal();state.busy=true;renderTop();$('#progress').classList.add('on');
@@ -1087,15 +1079,15 @@ const ACT={
     for(const j of R.jobs){try{
       const now=await(await j.fh.getFile()).arrayBuffer();if(now.byteLength!==j.buf.byteLength||new Uint8Array(now).some((v,i)=>v!==new Uint8Array(j.buf)[i]))throw new Error('Datei hat sich inzwischen geändert');
       if(root)await writeFileAt(root,`JAILR Prep/Active-Loop-Sicherung/${stamp}/${j.rel}`,j.buf);
-      const nb=j.buf.slice(0);new DataView(nb).setUint32(j.o,on?4:0);const w=await j.fh.createWritable();await w.write(nb);await w.close();
+      const nb=j.buf.slice(0);new DataView(nb).setUint32(j.o,on?4:0);await writeFile(j.fh,nb);
       const back=new Uint8Array(await(await j.fh.getFile()).arrayBuffer()),want=new Uint8Array(nb);if(back.length!==want.length||back.some((v,i)=>v!==want[i]))throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');ok++}
       catch(e){err.push(`${j.t.title}: ${e.message||e.name}`)}}
     return{ok,err,stamp}}
 };
 async function activeLoops(on=true){
   if(!dirApi()){toast('Geht nur in Chrome oder Edge am Rechner.',1);return}
-  let h;try{h=await window.showDirectoryPicker({id:'jailr-music',mode:'readwrite',...(state.stickHandle?{startIn:state.stickHandle}:{})})}catch(e){if(e.name!=='AbortError')toast('Auswahl fehlgeschlagen: '+e.message,1);return}
-  try{scanMsg(true,'Stick wird gelesen…');let root=h,sp=await stickParts(h);if(!sp.root&&sp.pio){root=null;for(const o of DIRS.list){try{const p=await o.resolve(h);if(p&&p.length&&await o.queryPermission({mode:'readwrite'})==='granted'){root=o;break}}catch(e){}}}else if(sp.root)root=sp.root;
+  let h;try{h=await pickDirectory({id:'jailr-music',mode:'readwrite',...(state.stickHandle?{startIn:state.stickHandle}:{})})}catch(e){if(e.name!=='AbortError')toast('Auswahl fehlgeschlagen: '+e.message,1);return}
+  try{scanMsg(true,'Stick wird gelesen…');let root=h,sp=await stickParts(h);if(!sp.root&&sp.pio){root=null;for(const o of DIRS.list){try{const p=await o.resolve(h);if(p&&p.length&&await hasPermission(o,'readwrite')){root=o;break}}catch(e){}}}else if(sp.root)root=sp.root;
     if(!sp.pio)throw new Error('Kein PIONEER-Ordner gefunden. Bitte den Stick wählen.');const R=await ACT.plan(root,sp.pio,on);scanMsg(false);openModal('active',{R,root,on})}
   catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
 async function activeWrite(ctx){closeModal();scanMsg(true,'Active Loops werden geschrieben…');const r=await ACT.write(ctx.root,ctx.R,ctx.on);scanMsg(false);toast(`${r.ok} Loops ${ctx.on?'sind jetzt Active Loops':'sind wieder normale Loops'}${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}. Stick vor dem Abziehen auswerfen.`,r.err.length>0)}
@@ -1349,9 +1341,9 @@ const SM={on:false,step:'pick',file:null,cue:null,an:null,w:null,wid:0,wait:new 
   opts(){return{start:this.o.start,fadeIn:this.o.fadeIn,sweep:this.o.sweep,fadeOut:this.o.fadeOut,level:this.o.level,target:this.o.target,gaps:[...this.gaps].filter(x=>x[1]).map(x=>x[0])}},
   async go(){
     const name=this.base()+' MASTER.wav';let h=null,w=null;const parts=[];this.quiet();
-    if(xmlApi()){try{h=await window.showSaveFilePicker({id:'jailr-master',suggestedName:name,types:[{description:'WAV-Audio',accept:{'audio/wav':['.wav']}}]})}catch(e){if(e.name!=='AbortError')toast('Speichern nicht möglich: '+e.message,1);return}
+    if(xmlApi()){try{h=await pickSaveFile({id:'jailr-master',suggestedName:name,types:[{description:'WAV-Audio',accept:{'audio/wav':['.wav']}}]})}catch(e){if(e.name!=='AbortError')toast('Speichern nicht möglich: '+e.message,1);return}
       if(h.name.toLowerCase()===this.file.name.toLowerCase()){toast('Bitte einen anderen Namen wählen, sonst wird deine Aufnahme überschrieben.',1);return}
-      try{w=await h.createWritable()}catch(e){toast('Kein Schreibzugriff auf diese Datei.',1);return}}
+      try{w=await openWritable(h)}catch(e){toast('Kein Schreibzugriff auf diese Datei.',1);return}}
     this.handle=h;this.sinkErr=null;this.sink=w?b=>w.write(b):async b=>{parts.push(new Blob([b]))};this.rep=null;this.step='render';this.render();const t0=performance.now();
     try{const r=await this.call('render',{o:this.opts()});this.progress('export',0.5);
       if(w){await w.close();const back=await h.getFile();if(back.size!==r.bytes)throw new Error('Die Datei wurde nicht vollständig geschrieben.')}else{const b=new Blob(parts,{type:'audio/wav'});if(b.size!==r.bytes)throw new Error('Die Datei ist unvollständig.');download(name,b,'audio/wav')}
@@ -1462,7 +1454,7 @@ function bindSm(){
       else if(a==='here'){const t=SM.aud&&SM.prev&&SM.prev.k==='orig'?SM.aud.currentTime:SM.lastT;if(t==null){toast('Erst in der Kurve auf die gewünschte Stelle klicken.');return}smSetStart(t)}
       else if(a==='list'){if(await copyText(cueList(SM.cue,SM.rep.o.start,SM.rep.dur)))toast('Tracklist kopiert')}
       else if(a==='report')download(SM.base()+' Report.txt',smReport(),'text/plain;charset=utf-8');
-      else if(a==='cue'){const n=SM.rep.name.replace(/\.wav$/i,'')+'.cue',tx=cueWrite(SM.cue,SM.rep.o.start,SM.rep.dur,SM.rep.name,SM.o.fmt);if(SM.handle&&xmlApi()){try{const h=await window.showSaveFilePicker({suggestedName:n,startIn:SM.handle,types:[{description:'CUE',accept:{'application/x-cue':['.cue']}}]});const w=await h.createWritable();await w.write(tx);await w.close();toast('CUE gespeichert')}catch(x){if(x.name!=='AbortError')download(n,tx,'application/x-cue')}}else download(n,tx,'application/x-cue')}
+      else if(a==='cue'){const n=SM.rep.name.replace(/\.wav$/i,'')+'.cue',tx=cueWrite(SM.cue,SM.rep.o.start,SM.rep.dur,SM.rep.name,SM.o.fmt);if(SM.handle&&xmlApi()){try{const h=await pickSaveFile({suggestedName:n,startIn:SM.handle,types:[{description:'CUE',accept:{'application/x-cue':['.cue']}}]});await writeFile(h,tx);toast('CUE gespeichert')}catch(x){if(x.name!=='AbortError')download(n,tx,'application/x-cue')}}else download(n,tx,'application/x-cue')}
       return}
     if((b=q('.smgr'))&&!q('label')&&!q('button')){const t=+b.dataset.gap;SM.sel=SM.sel===t?null:t;renderSm()}});
   el.addEventListener('change',e=>{const t=e.target;if(t.dataset.gt){SM.gaps.set(+t.dataset.gt,t.checked);renderSm()}else if(t.dataset.so){SM.o[t.dataset.so]=t.checked;SM.lv=null;renderSm()}else if(t.id==='smTarget')SM.o.target=+t.value;else if(t.id==='smFmt')SM.o.fmt=t.value;else if(t.id==='smStart'){const v=smParse(t.value);if(!Number.isFinite(v)||v>SM.an.dur-30){toast('Bitte eine Zeit wie 1:30 eingeben, mindestens 30 Sekunden vor dem Ende.',1);renderSm()}else smSetStart(v)}});
@@ -1623,10 +1615,10 @@ function sharedHtml(){const s=SHARE.cur,hit=s.t.filter(r=>r.id).length,lib=state
   ${lib&&hit&&nc?`<label class="pchk" style="margin-top:12px"><input type="checkbox" id="shCues"> Cues übernehmen, wo es dieselbe Version ist (${s.t.filter(r=>r.id&&r.c&&r.same).length} Tracks)</label>`:''}
   </div><div class="foot"><button class="btn ghost" data-close>Schließen</button>${lib?(hit<s.t.length?'<button class="btn" data-sh="miss">Fehlende kopieren</button>':''):'<button class="btn" data-sh="lib">Library laden</button>'}<button class="btn primary" data-sh="use" ${hit?'':'disabled'}>Im Set-Planer öffnen</button></div>`}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
-async function renderShare(){const c=$('#shWith').checked,d=SHARE.build(shareIds(),$('#shName').value.trim()||shareName(),c),p=await SHARE.pack(d);if(!$('#shLink'))return;const link=CFG.home+'#set='+p,long=link.length>SHARE.LIM;modalCtx={...(modalCtx||{}),d,link:long?'':link};$('#shLink').value=long?'Für einen Link zu lang, bitte als Datei teilen.':link;$('#shCopy').disabled=long;$('#shInfo').textContent=long?'Ohne Cues wird der Link kürzer.':'';const n=$('#shNative');if(n)n.hidden=long||!navigator.share}
+async function renderShare(){const c=$('#shWith').checked,d=SHARE.build(shareIds(),$('#shName').value.trim()||shareName(),c),p=await SHARE.pack(d);if(!$('#shLink'))return;const link=CFG.home+'#set='+p,long=link.length>SHARE.LIM;modalCtx={...(modalCtx||{}),d,link:long?'':link};$('#shLink').value=long?'Für einen Link zu lang, bitte als Datei teilen.':link;$('#shCopy').disabled=long;$('#shInfo').textContent=long?'Ohne Cues wird der Link kürzer.':'';const n=$('#shNative');if(n)n.hidden=long||!canShare()}
 async function shareAct(a){
   if(a==='copy'){if(await copyText(modalCtx.link))toast('Link kopiert');else toast('Kopieren nicht möglich, bitte von Hand markieren.',1)}
-  else if(a==='native'){try{await navigator.share({title:modalCtx.d.n,url:modalCtx.link})}catch(e){}}
+  else if(a==='native'){try{await share({title:modalCtx.d.n,url:modalCtx.link})}catch(e){}}
   else if(a==='file')download(safeName(modalCtx.d.n)+'.jailr.json',JSON.stringify(modalCtx.d),'application/json');
   else if(a==='lib'){closeModal();$('#inXml').click()}
   else if(a==='miss'){const m=SHARE.cur.t.filter(r=>!r.id).map(r=>(r.artist?r.artist+' - ':'')+r.title);if(await copyText(m.join('\n')))toast(`${m.length} fehlende Titel kopiert`)}
@@ -1793,9 +1785,9 @@ function openModal(kind,ctx){
     <div class="field"><label>Serato-Datenbank mitschreiben<small>Für einen frischen Stick sinnvoll. Ersetzt eine vorhandene „database V2“.</small></label>${sw('srtDb',true)}</div>
     <h3>Cues für Serato</h3><div class="opts">
       <label><input type="radio" name="scue" value="none" checked> Ohne Cues – nur Crates als ZIP</label>
-      <label><input type="radio" name="scue" value="copy" ${window.showDirectoryPicker?'':'disabled'}> Mit Cues, als Kopie<span class="c">Originale bleiben unverändert · Ordner „_JAILR Serato“</span></label>
-      <label><input type="radio" name="scue" value="inplace" ${window.showDirectoryPicker?'':'disabled'}> Mit Cues, in die Originaldateien<span class="c">nur Serato-Daten werden ergänzt</span></label></div>
-    <div class="note" id="scueNote">${window.showDirectoryPicker?'Mit Cues: Du wählst den Stick, die App schreibt Crates und Cues direkt darauf. Übertragen werden A/G/H, Emergency Loop und deine vorhandenen rekordbox-Hot-Cues (nur MP3). Vorhandene Serato-Cues bleiben, außer „überschreiben“ ist an.':'Cues schreiben geht nur in Chrome oder Edge am Desktop.'}</div>
+      <label><input type="radio" name="scue" value="copy" ${hasDirectoryPicker()?'':'disabled'}> Mit Cues, als Kopie<span class="c">Originale bleiben unverändert · Ordner „_JAILR Serato“</span></label>
+      <label><input type="radio" name="scue" value="inplace" ${hasDirectoryPicker()?'':'disabled'}> Mit Cues, in die Originaldateien<span class="c">nur Serato-Daten werden ergänzt</span></label></div>
+    <div class="note" id="scueNote">${hasDirectoryPicker()?'Mit Cues: Du wählst den Stick, die App schreibt Crates und Cues direkt darauf. Übertragen werden A/G/H, Emergency Loop und deine vorhandenen rekordbox-Hot-Cues (nur MP3). Vorhandene Serato-Cues bleiben, außer „überschreiben“ ist an.':'Cues schreiben geht nur in Chrome oder Edge am Desktop.'}</div>
     <div class="note warn" id="scueWarn" hidden>Originaldateien werden verändert (nur der Serato-Tag, der Ton bleibt identisch). Vorher ein Backup des Sticks machen. rekordbox und CDJs spielen die Dateien weiter normal.</div>
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="doSerato" id="sGo">ZIP herunterladen</button></div>`;
   }

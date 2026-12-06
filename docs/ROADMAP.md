@@ -40,7 +40,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | Schritt | Stand |
 |---|---|
 | 0.1 E2E-Tests | ✅ 8 Testdateien, 11 Golden Files vom Stand v4.0. Seit 0.5 auch die Schreibwege mit Ordnerzugriff (Test-Attrappe). |
-| 0.2 Fixtures | ✅ synthetisch (Klick-Tracks, Collection, Mini-Stick, MP3, Set-Aufnahme). **Offen:** anonymisierte echte XML und echter Stick-Export von Jamie. |
+| 0.2 Fixtures | ✅ synthetisch (Klick-Tracks, Collection, Mini-Stick, MP3, Set-Aufnahme). ✅ Jamies Collection anonymisiert (rekordbox 7.2.20, 661 Tracks), wird genau wie in v4.0 eingelesen. **Offen:** echter Stick-Export. |
 | 0.3 Module | ✅ erster Umzug (Formate, Analyse), esbuild, Worker als eigenes Bündel. Exporte byte-gleich. |
 | 0.4 Kern ohne DOM | ✅ Formate, Analyse, Cue-Logik, Quantize in `src/core`, Unit-Tests in Node. **Noch nicht:** Energie, rekordbox-XML (DOMParser), Serato, Set-Planer, Set Master, Datenmodell (kommt mit ADR-003). |
 | 0.5 Plattform-Schicht | ✅ `src/platform/web` für Dateien, Audio-Kontext, Teilen. **Noch nicht:** MIDI (Stufe 4), Speicher (ADR-004). |
@@ -61,7 +61,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 2. **Import-Adapter** auf dieses Modell:
    - rekordbox XML (gibt es schon, umziehen)
    - `export.pdb` + ANLZ (gibt es schon, härten und alle Tabellen abdecken)
-   - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Zuerst prüfen, was auf Jamies Sticks liegt und welche rekordbox-Version er nutzt.
+   - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Zuerst prüfen, was auf Jamies Sticks liegt. rekordbox-Version: 7.2.20 (Collection vom 02.12.2026).
 3. **Round-Trip-Tests:** importieren → exportieren → vergleichen. Kein Cue, kein Grid, keine Playlist darf verloren gehen.
 4. **Library-Speicher** hinter einer Repository-Schnittstelle (ADR-004). Erst weiter IndexedDB, SQLite später ohne Umbau der App.
 5. **iPad-Spike** (ADR-001): Capacitor-Hülle um die bestehende Web-App, nativer Ordner-Picker für den USB-Stick mit dauerhafter Berechtigung, Lesen großer Dateien und Audio-Wiedergabe. Ergebnis als Notiz in `ARCHITEKTUR.md`.

@@ -1,0 +1,129 @@
+# JAILR – Architektur und Entscheidungen
+
+Jede größere technische Entscheidung steht hier als ADR (Architecture Decision Record): Kontext, Entscheidung, Folgen. Status: **offen**, **vorläufig** oder **entschieden**. Wer etwas ändert, ergänzt das ADR mit Datum, statt es zu löschen.
+
+---
+
+## ADR-001 – Kein Rewrite: Web-Kern bleibt, für das iPad kommt eine native Hülle
+
+**Status:** vorläufig (Dezember 2026). Endgültig nach dem iPad-Spike in Stufe 1.
+
+**Kontext**
+- JAILR Prep ist eine ausgereifte Web-App: Analyse in Workern, rekordbox-XML/PDB/ANLZ, Serato, Set Master, PWA. Neu schreiben würde Monate kosten und wenig bringen.
+- Die Vision verlangt iPad und USB-Stick, MIDI-Controller, niedrige Latenz und Offline-Betrieb.
+- Harte Grenzen im Browser (geprüft Dezember 2026, laut caniuse und WebKit-Bugtracker):
+  - Safari unter iOS/iPadOS: kein `showDirectoryPicker`, `<input webkitdirectory>` funktioniert nicht. Einen ganzen Stick oder Musikordner kann man also nicht öffnen.
+  - Safari (alle Plattformen): kein Web MIDI. Auf iOS nutzen alle Browser WebKit, Chrome am iPad hilft deshalb nicht.
+  - Chrome und Edge am Desktop sowie Chrome unter Android können beides.
+
+**Entscheidung**
+1. Die gesamte Fachlogik bleibt TypeScript- bzw. JavaScript-Code und wird in Stufe 0 zu einem DOM-freien Kern (`src/core`).
+2. Am Desktop und unter Android läuft JAILR weiter als Web-App/PWA.
+3. Für das iPad wird die Web-App in eine **Capacitor-Hülle** gepackt. Native Plugins liefern nur, was der Browser nicht kann: Ordner/Stick wählen (mit dauerhafter Berechtigung), Dateien lesen und schreiben, später MIDI und Audio.
+4. Für JAILR Play kann die Audio-Engine nativ werden (ADR-005). Die App spricht sie über die Plattform-Schicht an.
+
+**Folgen**
+- Ein Codebestand für Prep und Library auf allen Geräten.
+- Die Plattform-Schicht (`src/platform`) ist Pflicht. Die App ruft nie direkt `showDirectoryPicker`, Web MIDI oder `AudioContext` auf, sondern immer die Schicht.
+- Zu prüfen im Spike: Speicher- und Leistungsgrenzen der WebView bei 10.000+ Tracks, Dekodieren großer Dateien, Zugriff auf externe Laufwerke über die Dateien-App, Hintergrundverhalten.
+- Wenn der Spike scheitert (Leistung oder Dateizugriff), ist der Plan B eine native SwiftUI-App, die den Kern über eine JS-Engine oder per Neuimplementierung in Swift nutzt. Das wird dann neu entschieden.
+
+---
+
+## ADR-002 – Modulstruktur und Build (Stufe 0)
+
+**Status:** vorläufig
+
+**Entscheidung**
+- Quellcode in ES-Modulen. **esbuild** bündelt sie zu genau einem Skript, `build.py` bleibt die letzte Stufe: Inline einsetzen, Schrift einbetten, CSP-Hash. Ergebnis wie heute: eine HTML-Datei.
+- Workers werden ebenfalls gebündelt und weiter als Blob gestartet (`worker-src blob: 'self'` ist schon in der CSP).
+- Sprache: JavaScript mit JSDoc-Typen und `// @ts-check`. Ob später echtes TypeScript kommt, wird am Ende von Stufe 0 entschieden. esbuild kann beides.
+- Keine Laufzeit-Abhängigkeiten ohne Eintrag in `LIZENZEN.md`. Werkzeuge für Entwicklung und Tests (esbuild, Playwright, Vitest) landen nicht in der App.
+
+**Zielstruktur**
+
+```
+src/
+  core/                 # kein DOM, läuft in Browser, Worker, Node und Capacitor
+    model/              # Track, Cue, Beatgrid, Playlist, Set, Analysis + Schema-Version
+    formats/
+      rekordbox-xml/    # lesen + schreiben
+      rekordbox-pdb/    # export.pdb lesen (später schreiben)
+      rekordbox-anlz/   # ANLZ lesen + Active-Loop-Flag schreiben
+      onelibrary/       # Device Library Plus (Stufe 1)
+      serato/           # Crates, database V2, Markers2 (ID3 GEOB)
+      id3/ wav/ cue-sheet/ m3u8/ zip/
+    analysis/           # bekommt Float32Array, kennt kein AudioContext
+    cues/ structure/ energy/ quantize/
+    setplan/            # Score, Energiekurve, Übergänge
+    master/             # Set Master: Lautheit, True Peak, Echo-Fill, Limiter
+    library/            # Repository-Schnittstelle (ADR-004)
+  platform/
+    index.js            # Schnittstelle: files, audio, midi, storage, share
+    web.js              # heutige Umsetzung (File System Access, Web Audio, IndexedDB)
+    capacitor.js        # ab Stufe 1
+  ui/                   # Rendern, Modals, Events, Player, Set-Planer-Ansicht
+  workers/              # analysis.worker.js, master.worker.js
+  app.html              # Vorlage mit <!--CSP--> und Skript-Platzhalter
+tests/
+  unit/                 # core, in Node
+  e2e/                  # Playwright gegen dist/
+  fixtures/             # synthetisches Audio, XML, Mini-USB-Export (kein echtes Audio)
+```
+
+**Reihenfolge beim Umzug:** von unten nach oben. Erst reine Funktionen (utils, keys, Formate), dann Analyse, dann State und Storage, zuletzt UI. Nach jedem Schritt laufen alle Tests.
+
+---
+
+## ADR-003 – JAILR-Datenmodell
+
+**Status:** offen (Stufe 1)
+
+**Grundsätze**
+- Ein eigenes, versioniertes Modell. rekordbox, Serato und später andere Formate sind Adapter dafür.
+- **Herkunft merken:** Zu jedem Wert ist bekannt, woher er kommt (rekordbox, Analyse von JAILR, Eingabe von Jamie). So ist klar, was beim Export überschrieben werden darf.
+- Zeiten immer in Sekunden **rekordbox-Zeit** (inklusive MP3-Encoder-Delay). Die Umrechnung passiert nur an den Rändern (Wiedergabe, Analyse).
+- Stabile IDs pro Track, unabhängig vom Dateipfad. Pfade wechseln zwischen Computer, Stick und iPad.
+- Schema-Version mit Migrationen und Tests für jede Migration.
+
+**Kern-Entitäten (Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.
+
+---
+
+## ADR-004 – Lokale Datenhaltung
+
+**Status:** offen
+
+**Entscheidung bisher:** Zuerst eine **Repository-Schnittstelle** (`core/library`) vor den bestehenden IndexedDB-Code setzen. Ob später SQLite kommt (im Web über WASM, in Capacitor nativ), entscheiden echte Messungen mit 10.000+ Tracks. Die App darf nicht wissen, welche Datenbank darunter liegt.
+
+Abgleich zwischen Geräten: das bestehende Supabase-Schema (`server/schema.sql`, EU-Region, Row Level Security) wird erweitert. Synchronisiert werden nur Metadaten, nie Audio.
+
+---
+
+## ADR-005 – Audio-Engine für JAILR Play
+
+**Status:** offen, Spike in Stufe 4
+
+| Option | Stärken | Schwächen |
+|---|---|---|
+| Web Audio (AudioWorklet) | gibt es schon, läuft überall | Latenz, Kopfhörer-Cue und mehrere Ausgänge eingeschränkt, am iPad unklar |
+| Swift + AVAudioEngine | beste iPad-Leistung, Audiointerfaces, CoreMIDI | nur Apple, zweite Sprache |
+| Rust-Kern (z. B. cpal) | eine Engine für alle Plattformen | viel Aufwand, Bindings für jede Plattform |
+
+**Messkriterien:** Latenz Eingabe→Ton, Stabilität über 2 Stunden, Kopfhörer-Cue über ein 4-Kanal-Interface, Keylock-Qualität und Lizenz der Time-Stretch-Bibliothek, CPU-Last bei zwei Decks mit Effekten.
+
+---
+
+## ADR-006 – Hardware-Abstraktion
+
+**Status:** offen (Stufe 4)
+
+Controller werden über **Mappings als Daten** angebunden (JSON: MIDI-Nachricht → JAILR-Aktion, plus LED-Rückmeldung). Der DDJ-FLX4 ist das erste Mapping. Die App kennt nur Aktionen wie `deck1.play` oder `deck2.hotcue.3`, nie MIDI-Bytes.
+
+**Bekannt zum DDJ-FLX4 (Dezember 2026):**
+- Laut Pioneer klassenkompatibel (kein Treiber). Am iPad und iPhone offiziell per USB-C nutzbar, der Ton kommt dann aus dem Controller. Ein Gerät, das Controller und Audio am iPad schafft, ist also kein Hexenwerk.
+- Aus dem RX3-Prototyp (rbpi4b, siehe `LIZENZEN.md`), dort am Gerät gemessen: USB-Audio mit 4 Kanälen im Format S24_3LE, zwei Stereo-Paare (Master und Kopfhörer, kein Booth). Toggles kommen teils als CC statt als Note. Der Jog liefert 720 Schritte pro Umdrehung. Die LED-Noten sind nicht veröffentlicht.
+- Am iPad gibt es kein Web MIDI. MIDI läuft dort nativ über CoreMIDI in der Capacitor-Hülle (ADR-001). Am Desktop im Chrome geht Web MIDI.
+- Praxis-Hinweis aus Foren: Das iPad muss an der Daten-Buchse des FLX4 hängen, nicht an der Strom-Buchse.
+
+**Ziel-Look:** angelehnt an den Arbeitsablauf von CDJ und XDJ (Waveform oben, Browser, Hot-Cue-Pads, Beat Jump), aber **eigenes Design**. Pioneers Oberfläche wird nicht nachgebaut, und es gibt keine Screenshots oder Grafiken daraus im Projekt.

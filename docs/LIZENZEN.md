@@ -1,0 +1,53 @@
+# JAILR – Lizenzen und Abhängigkeiten
+
+> Keine Rechtsberatung. Diese Datei ist eine Arbeitsliste. Vor einem kommerziellen Start (vor allem Closed Source) gehören Lizenzen, Marken und das Nachbauen der Formate auf den Tisch eines Anwalts für IT-Recht.
+
+## Vier Arten, ein fremdes Projekt zu nutzen
+
+1. **Inspiration:** Funktionen oder Bedienung anschauen. Unkritisch.
+2. **Technische Referenz:** Formatbeschreibungen und Dokumentation lesen und danach selbst implementieren. In Ordnung, solange kein Code übernommen wird. Am besten aus offener Doku arbeiten (z. B. die Analyse von Deep Symmetry unter djl-analysis.deepsymmetry.org), nicht aus fremdem Quellcode.
+3. **Eigene Implementierung nach Code-Lektüre:** Bei GPL-Code vermeiden. Wer GPL-Quellcode Zeile für Zeile „übersetzt“, übernimmt ihn rechtlich gesehen eventuell trotzdem.
+4. **Integration:** Code oder Bibliothek wird Teil von JAILR. Dann gelten die Lizenzpflichten vollständig.
+
+**Regel für Claude Code:** Jede neue Abhängigkeit, die in die App gelangt, bekommt hier vorher eine Zeile mit Lizenz, Art der Nutzung und Bewertung. Werkzeuge nur für Entwicklung und Tests (esbuild, Playwright, Vitest) kommen in die zweite Tabelle.
+
+## Bewertung der Projekte aus der Vision
+
+| Projekt | Lizenz | Was es ist | Bewertung für eine mögliche Closed-Source-App |
+|---|---|---|---|
+| FreeDJ-3000 | GPL-2.0-or-later (laut Vision) | DJ-Player-Software | **Nur Inspiration.** Code-Übernahme würde die ganze App unter die GPL stellen. |
+| Open DJ | Apache-2.0 (Hauptteil), andere Teile anders (laut Vision) | DJ-Software | Übernahme möglich mit Lizenztext und NOTICE. **Jede Datei einzeln prüfen**, Teile haben andere Lizenzen. |
+| libdjinterop | LGPL-3.0 | C++-Bibliothek, vor allem für das Engine-DJ-Format | Für rekordbox kaum nötig. Am iPad problematisch: LGPL verlangt, dass Nutzer die Bibliothek austauschen können, und das ist bei App-Store-Apps schwierig. **Nur Referenz.** |
+| crate-digger | EPL-2.0 (laut Vision mit Alternativen) | Java, rekordbox-PDB/ANLZ, Kaitai-Struct-Beschreibungen | **Referenz.** EPL gilt pro Datei: Änderungen an deren Dateien müssten offengelegt werden. Eigene Implementierung nach den Strukturbeschreibungen ist der saubere Weg. |
+| beat-link | EPL-2.0 | Java, Pro DJ Link | **Referenz** für Stufe 5. |
+| pyrekordbox | MIT | Python, rekordbox-Datenbank, XML, ANLZ | Übernahme oder Portierung erlaubt mit Lizenzhinweis. Gute Referenz. |
+| rekordcrate | MPL-2.0 (geprüft Dezember 2026) | Rust, liest Stick-Exporte (PDB, ANLZ, Settings, XML) | Kandidat, falls ein Rust-Kern kommt. MPL gilt pro Datei, also nutzbar in Closed Source, Änderungen an deren Dateien offenlegen. |
+| rbox | **GPL-3.0** in neueren Versionen, ältere waren MIT (geprüft Dezember 2026) | Rust, rekordbox master.db, OneLibrary, ANLZ | **Neue Versionen nicht einbinden.** Nur Referenz, besonders für OneLibrary / Device Library Plus. |
+| RX3 Prototype / rbpi4b (der „RX3-Emulator“) | MIT für die eigenen Skripte, Shims und Doku. Mitgeliefert: QEMU und Bibliotheken (GPL/LGPL) | Lädt beim ersten Start das offizielle XDJ-RX3-Update herunter, entpackt die Firmware, patcht das Pioneer-Programm `rbp` und lässt es in QEMU laufen. Dazu Shims für Bild, Touch, FLX4-MIDI und Audio | **Keine Grundlage für JAILR.** Das eigentliche Programm ist Pioneers proprietäres `rbp`. Das Projekt selbst weist auf mögliche EULA-Verstöße hin. Nichts davon kommt in die App, auch kein Nachbau seiner Oberfläche. **Nützlich als Referenz:** die FLX4-Belegung (`scripts/shims/map_flx4.c`, ein echter MIDI-Mitschnitt in `tests/midi_flx4.dump`) und die Audio-Erkenntnisse. Code daraus nur mit MIT-Hinweis übernehmen. Besser: eigenes Mapping aus Pioneers veröffentlichter MIDI-Liste plus eigenem Mitschnitt. |
+
+## Später relevant (Stufe 4)
+
+| Thema | Kandidat | Lizenz (bitte vor Nutzung prüfen) | Hinweis |
+|---|---|---|---|
+| Keylock / Time-Stretch | Rubber Band Library | GPL oder kommerzielle Lizenz | Für Closed Source eine Lizenz kaufen. |
+| Keylock / Time-Stretch | SoundTouch | LGPL-2.1 | LGPL am iPad schwierig, siehe oben. |
+
+## Was schon in JAILR Prep steckt
+
+| Was | Lizenz | Hinweis |
+|---|---|---|
+| Space Grotesk (Schrift) | SIL Open Font License | Lizenztext liegt in `src/FONT-LICENSE-OFL.txt`. |
+
+## Werkzeuge für Entwicklung und Tests (nicht in der App)
+
+| Werkzeug | Lizenz |
+|---|---|
+| *(wird in Stufe 0 ergänzt)* | |
+
+## Marken
+
+„rekordbox“, „CDJ“, „XDJ“, „Pro DJ Link“, „Pioneer DJ“ und „AlphaTheta“ sind Marken von AlphaTheta. JAILR darf beschreiben, womit es zusammenarbeitet („liest rekordbox-USB-Sticks“), aber keine Logos zeigen und nicht den Eindruck erwecken, offiziell zu sein. Gleiches gilt für Serato. Wo genau die Grenze verläuft, klärt der Anwalt vor dem Start.
+
+## Nachbauen von Formaten
+
+Im EU-Recht ist Reverse Engineering zur Herstellung von Interoperabilität in engen Grenzen erlaubt. Die Bedingungen sind eng, deshalb auch hier: vor dem kommerziellen Start prüfen lassen. Bis dahin gilt: offene Dokumentation, eigene Messungen an eigenen Dateien, kein Code aus Firmware oder rekordbox.

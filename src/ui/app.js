@@ -23,6 +23,8 @@ import MASTER_WORKER from 'virtual:master-worker';
 import { SMCORE } from '../core/master/setmaster.js';
 import { withHooks } from '../core/library/store.js';
 import { readRekordboxXml, trackElement } from '../core/adapters/rekordbox-xml.js';
+import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
+import { linkTracks, isStickLoc } from '../core/adapters/link.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
 
@@ -73,7 +75,6 @@ function parseLib(text){
     tracks.push(t);if(!byLoc.has(t.loc))byLoc.set(t.loc,id)}
   return{model:L,tracks,byLoc,product:L.source.product}}
 const libNodes=lib=>{const out=[];const w=n=>{out.push(n);for(const c of n.children||[])w(c)};w(lib.model.playlists);return out};
-const isStickLoc=loc=>/^file:\/\/(localhost)?\/Volumes\//i.test(loc||'');
 function libInfo(lib){ // is this really the collection – or one of our own exports / a stick-based file?
   const files=lib.tracks.filter(t=>/^file:\/\/(localhost)?\//i.test(t.loc)),stick=files.filter(t=>isStickLoc(t.loc)).length;
   const nodes=libNodes(lib),own=nodes.some(n=>n.name==='JAILR Prep')&&nodes.filter(n=>n.type==='playlist').length<=2;
@@ -83,29 +84,17 @@ function loadXml(text,name){
   if(state.source==='usb'&&state.tracks.size){attachLib(lib,name);return}
   resetLib();state.source='xml';state.libName=name;state.product=lib.product;state.libInfo=libInfo(lib);
   for(const t of lib.tracks){if(!state.tracks.has(t.id))state.order.push(t.id);state.tracks.set(t.id,t);state.locSet.add(t.loc)}
-  const walk=(node,depth,path)=>{for(const ch of node.children){const nm=ch.name;
-    if(ch.type==='folder'){const fp=[...path,nm];state.tree.push({type:'folder',name:nm,depth,key:fp.join('/')});walk(ch,depth+1,fp)}
-    else{const ids=ch.trackIds.filter(id=>state.tracks.has(id));
-      const idx=state.playlists.length;state.playlists.push({name:nm,folder:path,ids});state.tree.push({type:'list',name:nm,depth,idx,parent:path.join('/')})}}};
-  walk(lib.model.playlists,0,[]);
+  loadTree(lib.model.playlists);
   afterLoad();
   if(state.libInfo.own||state.libInfo.stickMost)setTimeout(()=>openModal('libwarn'),900);
 }
 /* Stick as source: every track is tied to its entry in the real collection (same Location, TrackID, cues, grid), so rekordbox never sees a second copy */
 function attachLib(lib,name){
   const inf=libInfo(lib);if(inf.own||inf.stickMost){state.libInfo=inf;openModal('libwarn',{attach:1});return}
-  const stem=n=>nfc(n).toLowerCase().replace(/\.[a-z0-9]{2,4}$/,'').trim(),norm=x=>nfc(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),ext=n=>(n.split('.').pop()||'').toLowerCase();
-  const byName=new Map(),byTitle=new Map(),add=(m,k,t)=>{if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(t)};
-  for(const l of lib.tracks){if(!/^file:\/\/(localhost)?\//i.test(l.loc)||isStickLoc(l.loc))continue;add(byName,nfc(l.fname).toLowerCase(),l);add(byTitle,norm(l.title)+'|'+norm(l.artist),l)}
   state.lib={name,n:lib.tracks.length,tracks:lib.tracks};state.locSet=new Set(lib.tracks.map(t=>t.loc));state.product=lib.product;
-  let ok=0;const used=new Map();
-  for(const t of state.tracks.values()){
-    const near=l=>!l.dur||!t.dur||Math.abs(l.dur-t.dur)<=2,pick=c=>{c=(c||[]).filter(near);if(c.length>1&&t.size)c=c.filter(l=>l.size===t.size).length?c.filter(l=>l.size===t.size):c;return c.length===1?c[0]:null};
-    let l=pick(byName.get(nfc(t.fname).toLowerCase()));
-    if(!l){const s=stem(t.fname);if(s.length>=12){const c=[];for(const[k,arr]of byName)if(ext(k)===ext(t.fname)&&stem(k).startsWith(s))c.push(...arr);l=pick(c)}}
-    if(!l)l=pick(byTitle.get(norm(t.title)+'|'+norm(t.artist)));
-    if(l&&used.has(l.id)){used.get(l.id).libT=null;l=null}
-    t.libT=l||null;if(l){used.set(l.id,t)}}
+  // Zuordnung Stick ↔ Collection: Regeln im Kern (src/core/adapters/link.js)
+  let ok=0;const hit=linkTracks([...state.tracks.values()],lib.tracks),byId=new Map(lib.tracks.map(l=>[l.id,l]));
+  for(const t of state.tracks.values())t.libT=hit.has(t.id)?byId.get(hit.get(t.id)):null;
   for(const t of state.tracks.values()){if(!t.libT)continue;ok++;const l=t.libT;t.stick={marks:t.stick?.marks||t.marks,tempos:t.stick?.tempos||t.tempos};
     t.src=l.src;t.loc=l.loc;t.marks=l.marks;if(l.tempos.length)t.tempos=l.tempos;t.rating=l.rating;t.outId=l.id;t.path=l.path;t.stickPath=t.stickPath||('/Volumes/'+state.volName+t.usbRel);
     if(!t.orig)t.comments=l.comments;else t.orig.comments=l.comments;applyMeta(t)}
@@ -113,35 +102,33 @@ function attachLib(lib,name){
   const miss=state.tracks.size-ok;toast(`Collection verknüpft: ${ok} von ${state.tracks.size} Stick-Tracks zugeordnet${miss?`, ${miss} ohne Treffer`:''}. Exporte zeigen jetzt auf deine Library.`,miss>ok);
 }
 /* ================= import: rekordbox USB export (export.pdb + ANLZ) ================= */
+/* Playlist-Baum des Datenmodells → Baum und Playlists der App (für XML und Stick gleich) */
+function loadTree(rootNode){
+  const walk=(node,depth,path)=>{for(const ch of node.children){const nm=ch.name;
+    if(ch.type==='folder'){const fp=[...path,nm];state.tree.push({type:'folder',name:nm,depth,key:fp.join('/')});walk(ch,depth+1,fp)}
+    else{const ids=ch.trackIds.filter(id=>state.tracks.has(id));
+      const idx=state.playlists.length;state.playlists.push({name:nm,folder:path,ids});state.tree.push({type:'list',name:nm,depth,idx,parent:path.join('/')})}}};
+  walk(rootNode,0,[]);
+}
+/* Gelesen wird mit dem Stick-Adapter aus src/core (export.pdb + ANLZ → Datenmodell), daraus entstehen die Tracks der App. */
 async function loadUsb(files,volHint){
   const pdbF=files.find(f=>/(^|\/)PIONEER\/rekordbox\/export\.pdb$/i.test(relOf(f)));
   const rp=relOf(pdbF);const root=rp.slice(0,rp.search(/PIONEER\/rekordbox\/export\.pdb$/i));
   const vol=volHint||(root.split('/').filter(Boolean).pop())||'USB';
-  const lib=RB.parse(await pdbF.arrayBuffer());
-  if(!lib.tracks.length)throw new Error('Keine Tracks in export.pdb gefunden.');
   const fm=new Map(files.map(f=>[nfc(relOf(f)).toLowerCase(),f]));
   const get=p=>fm.get(nfc(root+String(p).replace(/^\//,'')).toLowerCase());
+  const{lib:L,previews}=await readRekordboxStick({pdb:await pdbF.arrayBuffer(),volume:vol,idOf:String,read:async rel=>{const f=get(rel);return f?f.arrayBuffer():null}});
   resetLib();state.source='usb';state.libName=vol+' (USB)';state.volName=vol;state.usbRoot=root;state.product='';
-  const kindOf=f=>({mp3:'MP3 File',wav:'WAV File',aif:'AIFF File',aiff:'AIFF File',flac:'FLAC File',m4a:'M4A File',mp4:'M4A File'}[(f.split('.').pop()||'').toLowerCase()]||'');
-  let i=0;
-  for(const r of lib.tracks){
-    const t=mkTrack({id:String(r.id),title:r.title||r.file,artist:r.artist,album:r.album,genre:r.genre,bpm:r.bpm,keyRaw:r.key,dur:r.dur,size:r.size,rating:RATING_VAL[clamp(r.rating,0,5)]||0,
-      comments:r.comment,path:'/Volumes/'+vol+r.path,usbRel:r.path,fname:r.path.split('/').pop(),kind:kindOf(r.path),kbps:r.bitrate,srate:r.sr});
-    t.loc='usb:'+r.path;
-    const dat=get(r.anlz),ext=r.anlz?get(r.anlz.replace(/\.DAT$/i,'.EXT')):null;
-    try{if(dat){const a=RB.anlz(await dat.arrayBuffer());let co2=[];if(ext){co2=RB.anlz(await ext.arrayBuffer()).co2}
-      const tem=[];let prev=null;for(const b of a.beats){if(prev===null||Math.abs(b.bpm-prev)>0.005){tem.push({t:b.t,bpm:b.bpm,beat:b.n||1});prev=b.bpm}}
-      t.tempos=tem;t.marks=co2.length?co2:a.cob;if(a.pv.length)t.pwav=a.pv}}catch(e){}
-    if(r.art)t.artFile=get(r.art)||null;
-    t.file=get(r.path)||null;
-    state.tracks.set(t.id,t);state.order.push(t.id);if(++i%60===0)await sleep(0);
-  }
-  const byParent=new Map();for(const n of lib.tree){if(!byParent.has(n.parent))byParent.set(n.parent,[]);byParent.get(n.parent).push(n)}
-  const walk=(pid,depth,path)=>{for(const n of(byParent.get(pid)||[]).sort((a,b)=>a.sort-b.sort)){
-    if(n.folder){const fp=[...path,n.name];state.tree.push({type:'folder',name:n.name,depth,key:fp.join('/')});walk(n.id,depth+1,fp)}
-    else{const ids=lib.entries.filter(e=>e.pl===n.id).sort((a,b)=>a.idx-b.idx).map(e=>String(e.track)).filter(id=>state.tracks.has(id));
-      const idx=state.playlists.length;state.playlists.push({name:n.name,folder:path,ids});state.tree.push({type:'list',name:n.name,depth,idx,parent:path.join('/')})}}};
-  walk(0,0,[]);
+  for(const id of L.order){const m=L.tracks[id],f=m.files[0];
+    const t=mkTrack({id,title:m.title,artist:m.artist,album:m.album,genre:m.genre,bpm:m.bpm,keyRaw:m.key,dur:m.duration,size:f.size,rating:RATING_VAL[m.rating]||0,
+      comments:m.comments,path:f.path,usbRel:f.location,fname:f.location.split('/').pop(),kind:f.kind,kbps:f.bitrate,srate:f.sampleRate,
+      tempos:m.grid.map(g=>({t:g.t,bpm:g.bpm,beat:g.beat})),
+      marks:m.cues.map(c=>({num:c.extra.Num!=null?+c.extra.Num:(c.kind==='hot'?c.slot:-1),type:c.end!=null||c.extra.Type==='4'?4:0,start:c.start,end:c.end,name:c.name}))});
+    t.loc='usb:'+f.location;if(previews.has(id))t.pwav=previews.get(id);
+    if(m.extra.artwork)t.artFile=get(m.extra.artwork)||null;
+    t.file=get(f.location)||null;
+    state.tracks.set(t.id,t);state.order.push(t.id)}
+  loadTree(L.playlists);
   addFiles(files,true);
   afterLoad();
 }

@@ -7,7 +7,8 @@ import { test, expect } from '@playwright/test';
 import { FX, manifest, openApp, expectNoErrors, loadCollection, connectMusic, selectPlaylist, analyze, golden, enableAndConfirmCues } from './helpers.js';
 import { sandbox, installFakeFs } from './fake-fs.js';
 
-const toast = (page, re) => expect(page.locator('.toast').filter({ hasText: re }).first()).toBeVisible({ timeout: 60_000 });
+// Meldungen bleiben im Verlauf der Statuszeile stehen: gezählt wird, wie oft eine passende Meldung schon kam.
+const toast = (page, re, n = 1) => expect(page.locator('#toasts .toast').filter({ hasText: re })).toHaveCount(n, { timeout: 60_000 });
 
 async function pickStickOrMusic(page) {
   await page.locator('#btnSrc').click();
@@ -104,13 +105,14 @@ test('Serato-Cues in MP3: als Kopie und in die Originaldatei, Ton bitgenau', asy
   await analyze(page);
   expect(await enableAndConfirmCues(page)).toEqual(['201']);
 
+  let seratoRuns = 0;
   const serato = async (mode) => {
     await page.locator('#btnExport').click();
     await page.locator('#exportMenu [data-act="serato"]').click();
     await page.locator(`#modal input[name="scue"][value="${mode}"]`).check();
     fake.pick('dir', 'JAILRUSB');
     await page.locator('#sGo').click();
-    await toast(page, /Serato: 1 Dateien mit Cues/);
+    await toast(page, /Serato: 1 Dateien mit Cues/, ++seratoRuns);
   };
 
   // 1) Kopie: Original bleibt unverändert

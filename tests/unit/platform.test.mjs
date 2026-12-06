@@ -59,7 +59,7 @@ test('Zugriff: erst prüfen, dann fragen', async () => {
 });
 
 test('Wache: src/ui ruft Dateidialoge, Schreibzugriff, Audio-Kontext und Teilen nur über src/platform auf', () => {
-  const direct = /show(Directory|SaveFile|OpenFile)Picker|createWritable|queryPermission|requestPermission|(Offline)?AudioContext\b|navigator\.share|requestMIDIAccess/;
+  const direct = /show(Directory|SaveFile|OpenFile)Picker|createWritable|queryPermission|requestPermission|(Offline)?AudioContext\b|navigator\.share|requestMIDIAccess|\bindexedDB\b/;
   for (const f of fs.readdirSync('src/ui')) {
     const bad = fs.readFileSync('src/ui/' + f, 'utf8').split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => direct.test(l.replace(/^import .*$/, '')));
     assert.deepEqual(bad.map(([n, l]) => `${f}:${n}: ${l.match(direct)[0]}`), []);

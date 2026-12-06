@@ -158,9 +158,20 @@ tests/
 
 ## ADR-004 – Lokale Datenhaltung
 
-**Status:** offen
+**Status:** Schnittstelle umgesetzt am 06.12.2026. Ob SQLite kommt, ist weiter offen.
 
 **Entscheidung bisher:** Zuerst eine **Repository-Schnittstelle** (`core/library`) vor den bestehenden IndexedDB-Code setzen. Ob später SQLite kommt (im Web über WASM, in Capacitor nativ), entscheiden echte Messungen mit 10.000+ Tracks. Die App darf nicht wissen, welche Datenbank darunter liegt.
+
+**Umsetzung (06.12.2026):**
+- Die Schnittstelle steht in `src/core/library/store.js` und hat nur drei Funktionen: `all(bereich)`, `get(bereich, schlüssel)`, `put(bereich, schlüssel, wert)`. Ein Wert `null` löscht den Eintrag.
+- Werte sind Kopien. Fehler im Speicher werfen nicht, die App läuft dann ohne Speicher weiter, wie bisher.
+- Umsetzungen:
+  - `memoryStore()` im Kern, für Tests und Node
+  - `openStore()` in `src/platform/web/storage.js` für IndexedDB. Datenbank `jailr-prep`, Version 3, Bereiche unverändert, also keine Migration im Browser.
+- Der Vertragstest liegt in `tests/unit/store.test.mjs`. Eine SQLite-Umsetzung in der iPad-Hülle muss denselben Test bestehen.
+- Die App greift nicht mehr direkt auf `indexedDB` zu, der Schutz-Test der Plattform-Schicht prüft das.
+- Ein E2E-Test hält fest, dass Analysen und Bestätigungen ein Neuladen überleben.
+- Bewusst klein gehalten: Die Bereiche sind die von v4.0, das Datenmodell aus ADR-003 wird noch nicht gespeichert. Das kommt, wenn die App intern mit dem Modell arbeitet.
 
 Abgleich zwischen Geräten: das bestehende Supabase-Schema (`server/schema.sql`, EU-Region, Row Level Security) wird erweitert. Synchronisiert werden nur Metadaten, nie Audio.
 

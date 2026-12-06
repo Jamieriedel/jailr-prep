@@ -74,7 +74,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | 1.2 Import-Adapter | ✅ rekordbox-XML: eigener Parser (`src/core/formats/xml.js`) und Adapter (`src/core/adapters/rekordbox-xml.js`), liest Jamies Collection genau wie v4.0. Seit 06.12.2026 liest die App ihre XML darüber (kein `DOMParser` mehr beim Import). ✅ Stick: `src/core/adapters/rekordbox-stick.js` liest `export.pdb` und ANLZ (Grid, Cues, Active Loops) ins Modell. Jamies echter Stick: 479 Tracks, 6 Playlists, 640 Einträge, Prüfung sauber. Die App lädt den Stick noch auf dem alten Weg. `exportExt.pdb` verschoben (siehe ADR-003). |
 
 | 1.3 Round-Trip | ✅ für XML: echte Collection, synthetische Collection und alle XML-Exporte der App überstehen lesen → schreiben → lesen ohne Verlust (jedes Element, jedes Attribut). Offen: Stick. |
-| 1.4 Library-Speicher | offen |
+| 1.4 Library-Speicher | ✅ Repository-Schnittstelle (`src/core/library/store.js`), IndexedDB dahinter in der Plattform-Schicht, Vertragstest und E2E „überlebt Neuladen“ (ADR-004). |
 | 1.5 iPad-Spike | offen, braucht Jamies Mac |
 
 **Abnahme:**

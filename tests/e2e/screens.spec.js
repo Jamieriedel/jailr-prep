@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { FX, manifest, openApp, prepared, expectNoErrors } from './helpers.js';
 
-const SHOT = { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.002, stylePath: path.resolve('tests/e2e/screens.css') };
+const SHOT = { animations: 'disabled', caret: 'hide', threshold: 0.02, maxDiffPixelRatio: 0.002, stylePath: path.resolve('tests/e2e/screens.css') };
 
 const SIZES = [
   { name: 'desktop', viewport: { width: 1440, height: 900 }, hasTouch: false },

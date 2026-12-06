@@ -1,0 +1,3 @@
+/* Nur für Screenshot-Tests: flüchtige Meldungen und Cursor ausblenden, damit die Bilder stabil sind. */
+.toast, #toasts { visibility: hidden !important; }
+* { caret-color: transparent !important; }

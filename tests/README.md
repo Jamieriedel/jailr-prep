@@ -41,6 +41,7 @@ npm run test:e2e
 | `app` | ein Skript, CSP, keine Requests nach draußen |
 | `storage` | Analysen und bestätigte Cues überleben ein Neuladen, Datenbank `jailr-prep` Version 3 mit denselben Bereichen wie v4.0 |
 | `real-stick` | Jamies echte `export.pdb` gegen seine echte Collection: alle Tracks eindeutig zugeordnet, gleiche Länge. Dazu ein privater Schnappschuss (`tests/fixtures/private/real-stick-snapshot.json`, beim ersten Lauf geschrieben). Nur lokal |
+| `screens` | Screenshots von Start, Tracks mit Detail und Set-Planer (Desktop 1440×900 und iPad quer 1194×834) und Set Master. Bilder in `tests/e2e/screens.spec.js-snapshots/`. Nur lokal, nicht in der CI (der GitHub-Runner rendert Schrift minimal anders). Gewollte Änderung am Aussehen: `npx playwright test screens --update-snapshots`, Bilder im PR zeigen |
 | `real-data` | Jamies anonymisierte Collection lädt vollständig und genau wie in v4.0 (Golden File `real-collection.json`: Grids, Cues, Playlists). Nur wenn `tests/fixtures/real/collection-anon.xml` da ist |
 
 **Ordnerzugriff im Test:** `fake-fs.js` stellt `showDirectoryPicker`/`showSaveFilePicker` bereit und legt alles in einen Temp-Ordner. Im Test: `const fake = await installFakeFs(page, sandbox({...}))`, `openApp(page, { pickers: true })`, dann vor jedem Dialog `fake.pick('dir' | 'save', 'relativer/pfad')`. Danach prüft der Test die Bytes mit `fake.read(...)`. Nicht im Test: die echte Rückfrage von Chrome nach Schreibrechten.

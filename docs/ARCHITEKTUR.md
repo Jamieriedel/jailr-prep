@@ -26,6 +26,11 @@ Jede größere technische Entscheidung steht hier als ADR (Architecture Decision
 - Ein Codebestand für Prep und Library auf allen Geräten.
 - Die Plattform-Schicht (`src/platform`) ist Pflicht. Die App ruft nie direkt `showDirectoryPicker`, Web MIDI oder `AudioContext` auf, sondern immer die Schicht.
 - Zu prüfen im Spike: Speicher- und Leistungsgrenzen der WebView bei 10.000+ Tracks, Dekodieren großer Dateien, Zugriff auf externe Laufwerke über die Dateien-App, Hintergrundverhalten.
+- **Spike vorbereitet (06.12.2026):** `spikes/ipad-capacitor`.
+  - Testseite mit Stick-Adapter, Datenmodell und Speicher aus dem Kern.
+  - Eigenes Swift-Plugin, nur Apple-APIs: `UIDocumentPicker` für Ordner und Security-Scoped Bookmarks für den dauerhaften Zugriff.
+  - Gemessen werden: Stick lesen, Lesetempo über die Capacitor-Brücke (Base64), Dekodieren und Abspielen, 10.000 Tracks in IndexedDB, Zugriff nach Neustart und nach Ab- und Anstecken.
+  - Am Desktop mit Plugin-Attrappe geprüft. Ergebnis vom iPad steht noch aus.
 - Wenn der Spike scheitert (Leistung oder Dateizugriff), ist der Plan B eine native SwiftUI-App, die den Kern über eine JS-Engine oder per Neuimplementierung in Swift nutzt. Das wird dann neu entschieden.
 
 ---
@@ -153,7 +158,16 @@ tests/
 - **Rating und Farbe stehen in der `export.pdb` bei allen Tracks auf 0**, obwohl 201 dieser Tracks in der Collection ein Rating haben. Die Nachbarfelder (Jahr, Bittiefe, die feste 41 bei 0x56) liegen genau wie dokumentiert, es ist also kein Lesefehler. rekordbox 7 legt das Rating auf dem Stick offenbar nur noch in `exportLibrary.db` ab. Folge für die Abnahme von Stufe 1: „Ratings stimmen“ geht über die `export.pdb` nicht. Ratings kommen aus der Collection-XML, wenn sie geladen ist.
 - **`exportLibrary.db` (Device Library Plus / OneLibrary) ist verschlüsselt** (kein SQLite-Kopf). Zum Entschlüsseln bräuchte es einen Schlüssel aus der rekordbox-Software. **Vorschlag:** nicht entschlüsseln (Regel 5, keine Teile von AlphaTheta-Software). Solange rekordbox `export.pdb` mitschreibt, reicht die. Risiko: Schreibt eine spätere rekordbox-Version nur noch OneLibrary, fehlt JAILR der Stick-Zugang ohne Computer. Das beobachten wir bei jedem rekordbox-Update.
 - `exportExt.pdb` (72 KB) enthält auf Jamies Stick nur die Standard-Liste der „My Tags“ von rekordbox (Genre, Components, Situation …). Die Tabelle, die Tags den Tracks zuordnet, ist leer. **Entscheidung:** vorerst nicht lesen. Ein Parser ohne echte Zuordnungen wäre geraten. Sobald Jamie Tracks taggt und einen Stick exportiert, wird er nach echten Daten gebaut.
-- **Stick-Adapter (06.12.2026):** `readRekordboxStick` liest Tracks, Playlists, Grid (aus PQTZ, wie die App) und Cues (PCO2 aus der `.EXT`, sonst PCOB). Active Loops erkennt er am PCPT-Status 4. Die JAILR-ID ist vorerst `stick:` + ID aus der `export.pdb`. Die App lädt den Stick noch selbst. Umstellen kommt zusammen mit dem Verknüpfen von Stick und Collection im Modell (gleiche JAILR-ID für beide).
+- **Stick-Adapter (06.12.2026):** `readRekordboxStick` liest Tracks, Playlists, Grid (aus PQTZ, wie die App) und Cues (PCO2 aus der `.EXT`, sonst PCOB). Active Loops erkennt er am PCPT-Status 4. Die JAILR-ID ist vorerst `stick:` + ID aus der `export.pdb`.
+- **Stick in der App (06.12.2026):** `loadUsb` liest über den Stick-Adapter. Die Wellenform-Vorschau (PWAV) gibt der Adapter getrennt zurück, sie gehört nicht ins Modell. Zwei Sonderfälle merkt sich der Adapter in `extra`, damit die App sie sieht wie vorher: ein Loop ohne gültiges Ende und eine Cue-Nummer über H.
+- **Stick ↔ Collection (06.12.2026):** Die Zuordnungsregeln aus `attachLib` stehen unverändert in `src/core/adapters/link.js`, die App ruft sie von dort. Die Reihenfolge ist:
+  1. gleicher Dateiname
+  2. gleicher Anfang des Dateinamens (mind. 12 Zeichen, gleiche Endung)
+  3. gleicher Titel und Artist
+
+  Die Länge muss auf ±2 s passen, bei mehreren Kandidaten entscheidet die Größe. Wollen zwei Stick-Tracks denselben Collection-Track, bekommt ihn keiner.
+- **Gleiche JAILR-ID:** `adoptCollectionIds` gibt verknüpften Stick-Tracks im Modell die ID des Collection-Tracks und führt die `refs` zusammen. Mit Jamies echtem Stick: 479 von 479.
+  - Die App selbst arbeitet intern weiter mit den Stick-IDs und `outId`, weil Sets und Ansichten daran hängen. Das ändert sich erst, wenn die App direkt mit dem Modell arbeitet.
 ---
 
 ## ADR-004 – Lokale Datenhaltung

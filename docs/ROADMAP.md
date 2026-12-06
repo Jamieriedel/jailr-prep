@@ -71,11 +71,11 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | Schritt | Stand |
 |---|---|
 | 1.1 Datenmodell | ✅ v1 in `src/core/model/` mit Unit-Tests (ADR-003). Die App nutzt es noch nicht, das kommt mit den Adaptern. |
-| 1.2 Import-Adapter | ✅ rekordbox-XML: eigener Parser (`src/core/formats/xml.js`) und Adapter (`src/core/adapters/rekordbox-xml.js`), liest Jamies Collection genau wie v4.0. Seit 06.12.2026 liest die App ihre XML darüber (kein `DOMParser` mehr beim Import). ✅ Stick: `src/core/adapters/rekordbox-stick.js` liest `export.pdb` und ANLZ (Grid, Cues, Active Loops) ins Modell. Jamies echter Stick: 479 Tracks, 6 Playlists, 640 Einträge, Prüfung sauber. Die App lädt den Stick noch auf dem alten Weg. `exportExt.pdb` verschoben (siehe ADR-003). |
+| 1.2 Import-Adapter | ✅ rekordbox-XML: eigener Parser (`src/core/formats/xml.js`) und Adapter (`src/core/adapters/rekordbox-xml.js`), liest Jamies Collection genau wie v4.0. Seit 06.12.2026 liest die App ihre XML darüber (kein `DOMParser` mehr beim Import). ✅ Stick: `src/core/adapters/rekordbox-stick.js` liest `export.pdb` und ANLZ (Grid, Cues, Active Loops) ins Modell. Jamies echter Stick: 479 Tracks, 6 Playlists, 640 Einträge, Prüfung sauber. Seit 06.12.2026 lädt die App den Stick darüber, und die Zuordnung Stick ↔ Collection liegt im Kern (`link.js`). `exportExt.pdb` verschoben (siehe ADR-003). |
 
 | 1.3 Round-Trip | ✅ für XML: echte Collection, synthetische Collection und alle XML-Exporte der App überstehen lesen → schreiben → lesen ohne Verlust (jedes Element, jedes Attribut). Offen: Stick. |
 | 1.4 Library-Speicher | ✅ Repository-Schnittstelle (`src/core/library/store.js`), IndexedDB dahinter in der Plattform-Schicht, Vertragstest und E2E „überlebt Neuladen“ (ADR-004). |
-| 1.5 iPad-Spike | offen, braucht Jamies Mac |
+| 1.5 iPad-Spike | vorbereitet in `spikes/ipad-capacitor` (Testseite mit dem echten Kern, eigenes Swift-Plugin für Ordnerzugriff, Anleitung). JavaScript-Teil am Desktop geprüft. **Wartet auf Jamie:** bauen und testen am Mac und iPad. |
 
 **Abnahme:**
 - Jamies echter Stick wird am iPad geladen. Playlists, Cues und Beatgrids stimmen mit rekordbox überein (Stichprobe von 20 Tracks). Ratings nur mit Collection-XML, weil rekordbox 7 sie nicht in die `export.pdb` schreibt (Befund bei ADR-003).

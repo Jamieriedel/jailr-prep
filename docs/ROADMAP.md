@@ -1,6 +1,6 @@
 # JAILR – Roadmap
 
-> **Jetzt dran: Stufe 0 – Fundament.**
+> **Jetzt dran: Stufe 1 – Rekordbox-Brücke** (seit 06.12.2026). Stufe 0 abgenommen am 06.12.2026.
 > Wenn eine Stufe abgenommen ist, diese Zeile ändern und das Datum dazuschreiben.
 
 ## Das Zielbild in einem Satz
@@ -35,7 +35,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 5. **Plattform-Schicht** (`platform/`) für Dateizugriff, Audio-Ausgabe und später MIDI. Heute gibt es nur eine Web-Umsetzung.
 6. **CI:** GitHub Actions für Build und Tests bei jedem Push und PR.
 
-**Stand 06.12.2026** (Pull Requests, noch nicht gemergt):
+**Stand 06.12.2026: abgenommen.** (Pull Requests #3 bis #11)
 
 | Schritt | Stand |
 |---|---|
@@ -46,7 +46,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | 0.5 Plattform-Schicht | ✅ `src/platform/web` für Dateien, Audio-Kontext, Teilen. **Noch nicht:** MIDI (Stufe 4), Speicher (ADR-004). |
 | 0.6 CI | ✅ GitHub Actions (`.github/workflows/test.yml`): Build, Unit- und E2E-Tests bei jedem Push und PR. |
 | Weiterer Umzug | ✅ Serato-Formate, ZIP und Set Master im Kern. Energie und Set-Planer bleiben bewusst in der UI, rekordbox-XML kommt mit Stufe 1 (Entscheidung in `ARCHITEKTUR.md`). |
-| **Abnahme** | **offen:** Jamie macht einmal seinen normalen Ablauf mit der neuen Version. Danach „Jetzt dran“ auf Stufe 1 setzen. |
+| **Abnahme** | ✅ 06.12.2026: Jamie hat seinen normalen Ablauf mit der neuen Version gemacht, kein Unterschied. |
 
 **Abnahme:**
 - Alle E2E-Tests sind vor und nach dem Umbau grün. Die exportierte XML ist bei gleichem Input inhaltlich gleich.

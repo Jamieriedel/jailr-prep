@@ -372,8 +372,11 @@ function renderSide(){
 }
 function renderBar(){
   const bar=$('#bar');bar.style.display=state.source?'':'none';if(!state.source)return;
-  const pl=state.cur>=0?state.playlists[state.cur]:null;$('#curPl').innerHTML=`${esc(pl?pl.name:'Collection')}<svg class="i only-m" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`;
+  const pl=state.cur>=0?state.playlists[state.cur]:null;
   const ids=listIds().map(id=>state.tracks.get(id)).filter(Boolean),cnt={all:ids.length,open:0,done:0,warn:0,err:0};
+  {const sec=ids.reduce((s,t)=>s+(t.dur||0),0),h=Math.floor(sec/3600),mi=Math.round(sec%3600/60),an=ids.filter(t=>t.analysis).length;
+   const meta=[`${ids.length} Tracks`,sec?(h?`${h} h ${mi} min`:`${mi} min`):'',an&&an<ids.length?`${an} analysiert`:an?'alle analysiert':''].filter(Boolean).join(' · ');
+   $('#curPl').innerHTML=`<span class="plnm">${esc(pl?pl.name:'Collection')}</span><span class="plmeta no-m">${meta}</span><svg class="i only-m" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`}
   for(const t of ids){const s=statusOf(t);if(s==='done')cnt.done++;else if(s==='warn')cnt.warn++;else if(s==='open')cnt.open++;else if(s==='err'||s==='nofile')cnt.err++}
   $('#filt').innerHTML=[['all','Alle'],['done','Fertig'],['warn','Prüfen'],['open','Offen'],['err','Fehler']].filter(([k])=>k==='all'||cnt[k]||state.filter===k).map(([k,l])=>`<button data-f="${k}" class="${state.filter===k?'on':''}" aria-pressed="${state.filter===k}">${l}<span class="n">${cnt[k]}</span></button>`).join('');
   {const kc={};for(const t of ids)if(statusOf(t)==='warn')for(const h of hints(t))kc[h.k]=(kc[h.k]||0)+1;$('#warnK').innerHTML=state.filter==='warn'&&Object.keys(kc).length?['grid','conf','cue','qual','loud'].filter(k=>kc[k]).map(k=>`<button class="pchip ${state.warnK===k?'on':''}" data-wk="${k}">${HL[k]} <small>${kc[k]}</small></button>`).join(''):''}

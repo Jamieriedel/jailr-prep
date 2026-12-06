@@ -91,6 +91,23 @@ export function main() {
   }
   manifest.stick = { volume: STICK.volume, dir: 'stick/' + STICK.volume, tracks: stickTracks.map((s) => ({ id: s.id, from: s.from })) };
 
+  // ---------- Stick für Active Loops: derselbe Stick (ohne Audio), dazu Emergency Loops von JAILR ----------
+  // Track 1: Emergency Loop, noch normal → wird eingeschaltet. Track 2: nur der eigene Loop → bleibt unberührt.
+  // Track 3: Emergency Loop ist schon Active Loop → zählt als „schon an“.
+  {
+    const act = path.join(OUT, 'stick-active', STICK.volume);
+    write(path.join(act, 'PIONEER/rekordbox/export.pdb'), pdb);
+    const extra = { 1: { start: 108.8, end: 112.55, status: 1 }, 3: { start: 108.8, end: 112.609, status: 4 } };
+    manifest.stickActive = { dir: 'stick-active/' + STICK.volume, loops: {} };
+    for (const s of stickTracks) {
+      const t = s.src, cues = (t.marks || []).map((m) => ({ hot: m.num >= 0 ? m.num + 1 : 0, start: m.start, end: m.end ?? undefined, name: m.name }));
+      if (extra[s.id]) { cues.push({ hot: 0, ...extra[s.id], name: 'Emergency Loop 8 Beats' }); manifest.stickActive.loops[s.id] = extra[s.id]; }
+      const dir = path.join(act, `PIONEER/USBANLZ/P0${s.id}/0000000${s.id}`);
+      write(path.join(dir, 'ANLZ0000.DAT'), buildAnlzDat({ beats: beatsOf(t.audio.bpm, t.grid.start, t._dur), cues }));
+      write(path.join(dir, 'ANLZ0000.EXT'), buildAnlzExt({ cues }));
+    }
+  }
+
   // ---------- MP3 mit Encoder-Delay (optional) ----------
   try {
     const t = TRACKS[0], wav = path.join(OUT, 'music', t.file), mp3dir = path.join(OUT, 'mp3'), mp3 = path.join(mp3dir, t.file.replace(/\.wav$/, '.mp3'));

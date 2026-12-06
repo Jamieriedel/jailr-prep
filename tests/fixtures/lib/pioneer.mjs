@@ -94,7 +94,8 @@ function anlzFile(sections) {
 
 /**
  * ANLZ0000.DAT: Beatgrid (PQTZ), Cues (PCOB hot + memory), Vorschau-Waveform (PWAV).
- * @param {{beats: Array<{n:number,bpm:number,t:number}>, cues?: Array<{hot:number,start:number,end?:number}>, preview?: number[]}} a  hot: 1–8, 0 = Memory Cue
+ * @param {{beats: Array<{n:number,bpm:number,t:number}>, cues?: Array<{hot:number,start:number,end?:number,status?:number}>, preview?: number[]}} a  hot: 1–8, 0 = Memory Cue;
+ *        status: 1 = normal (Standard), 4 = Active Loop
  */
 export function buildAnlzDat(a) {
   const qb = Buffer.alloc(a.beats.length * 8);
@@ -102,7 +103,7 @@ export function buildAnlzDat(a) {
   const pqtz = section('PQTZ', 24, (h) => { h.writeUInt32BE(0x80000, 16); h.writeUInt32BE(a.beats.length, 20); }, qb);
   const pcpt = (c) => {
     const e = Buffer.alloc(0x38); e.write('PCPT', 0, 'latin1'); e.writeUInt32BE(0x1c, 4); e.writeUInt32BE(0x38, 8);
-    e.writeUInt32BE(c.hot || 0, 12); e.writeUInt32BE(4, 16); e[28] = c.end != null ? 2 : 1; e.writeUInt32BE(Math.round(c.start * 1000), 32);
+    e.writeUInt32BE(c.hot || 0, 12); e.writeUInt32BE(c.status ?? 1, 16); e[28] = c.end != null ? 2 : 1; e.writeUInt32BE(Math.round(c.start * 1000), 32);
     e.writeUInt32BE(c.end != null ? Math.round(c.end * 1000) : 0xffffffff, 36); return e;
   };
   const cues = a.cues || [];
@@ -112,13 +113,17 @@ export function buildAnlzDat(a) {
   return anlzFile([pqtz, pcob(true), pcob(false), pwav]);
 }
 
-/** ANLZ0000.EXT: erweiterte Cues (PCO2). */
+/** ANLZ0000.EXT: erweiterte Cues (PCO2), optional mit Namen (Kommentar, UTF-16BE mit Null am Ende). */
 export function buildAnlzExt(a) {
   const cues = a.cues || [];
   const pcp2 = (c) => {
-    const e = Buffer.alloc(0x30); e.write('PCP2', 0, 'latin1'); e.writeUInt32BE(0x10, 4); e.writeUInt32BE(0x30, 8);
+    const nm = c.name ? Buffer.concat([Buffer.from(c.name, 'utf16le').swap16(), Buffer.alloc(2)]) : Buffer.alloc(0);
+    const len = c.name ? 0x2c + nm.length + 4 : 0x30;
+    const e = Buffer.alloc(len); e.write('PCP2', 0, 'latin1'); e.writeUInt32BE(0x10, 4); e.writeUInt32BE(len, 8);
     e.writeUInt32BE(c.hot || 0, 12); e[16] = c.end != null ? 2 : 1; e.writeUInt32BE(Math.round(c.start * 1000), 20);
-    e.writeUInt32BE(c.end != null ? Math.round(c.end * 1000) : 0xffffffff, 24); return e;
+    e.writeUInt32BE(c.end != null ? Math.round(c.end * 1000) : 0xffffffff, 24);
+    if (c.name) { e.writeUInt32BE(nm.length, 40); nm.copy(e, 44); }
+    return e;
   };
   const pco2 = (hot) => { const list = cues.filter((c) => (hot ? c.hot > 0 : !c.hot)); return section('PCO2', 20, (h) => { h.writeUInt32BE(hot ? 1 : 0, 12); h.writeUInt16BE(list.length, 16); }, Buffer.concat(list.map(pcp2))); };
   return anlzFile([pco2(true), pco2(false)]);

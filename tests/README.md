@@ -13,6 +13,7 @@ Testen den Kern (`src/core`) direkt in Node, ohne Browser (`node --test`, keine 
 | `core-no-dom.test.mjs` | Jede Datei in `src/core` lädt in Node und greift nicht auf `document`, `window`, `localStorage` usw. zu |
 | `keys-util.test.mjs` | Tonarten (Camelot), kleine Hilfsfunktionen |
 | `formats.test.mjs` | `export.pdb` und ANLZ lesen (Mini-Stick), kaputte Dateien werden abgelehnt, AIFF/AIFC, ID3-Cover |
+| `platform.test.mjs` | Datei-Helfer der Plattform-Schicht gegen einen Ordner im Speicher; Wache, dass `src/ui` die Browser-APIs nicht direkt aufruft |
 | `analysis-cues.test.mjs` | Analyse (Versatz, Lautheit, Fehlerfälle), Quantize-Prüfung (Grid 15 ms zu früh), Cue-Zeiten (gleiche Werte wie im Browser-Export), Einstellungen, Korrekturen von Hand, eigene Cues bleiben erhalten |
 
 `npm test` startet erst die Unit-Tests, dann die E2E-Tests.
@@ -34,10 +35,11 @@ npm run test:e2e
 | `exports` | Serato-ZIP, Problemliste (CSV), Set-Planer als rekordbox-Playlist und m3u8 |
 | `mp3` | MP3-Encoder-Delay wird als Versatz erkannt, Grid gilt als richtig |
 | `setmaster` | Aufnahme + CUE → Lücke gefunden → rendern → WAV, CUE, Report |
+| `write-access` | mit Ordnerzugriff (Test-Attrappe): feste XML-Datei überschreiben, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus) |
 | `app` | ein Skript, CSP, keine Requests nach draußen |
 | `real-data` | Jamies anonymisierte Collection lädt vollständig (nur wenn `tests/fixtures/real/collection-anon.xml` da ist) |
 
-**Nicht abgedeckt** (brauchen den echten Ordnerzugriff von Chrome, `showDirectoryPicker`): Serato-Cues direkt in MP3s schreiben, Active Loops auf dem Stick setzen, feste XML-Datei überschreiben. Diese Wege bleiben Handarbeit, bis es eine Test-Attrappe für den Dateizugriff gibt (kommt mit der Plattform-Schicht, Roadmap 0.5).
+**Ordnerzugriff im Test:** `fake-fs.js` stellt `showDirectoryPicker`/`showSaveFilePicker` bereit und legt alles in einen Temp-Ordner. Im Test: `const fake = await installFakeFs(page, sandbox({...}))`, `openApp(page, { pickers: true })`, dann vor jedem Dialog `fake.pick('dir' | 'save', 'relativer/pfad')`. Danach prüft der Test die Bytes mit `fake.read(...)`. Nicht im Test: die echte Rückfrage von Chrome nach Schreibrechten.
 
 **Golden Files** (`tests/e2e/golden/`) halten die Ausgaben des Stands vor dem Umbau fest (v4.0). Fehlt eine, schreibt der Test sie beim ersten Lauf. `JAILR_UPDATE_GOLDEN=1 npm test` schreibt alle neu, das ist nur richtig, wenn sich die Ausgabe gewollt ändert. Die Analyse-Ergebnisse hängen an der Chromium-Version (Resampling beim Dekodieren). Playwright pinnt sie, deshalb ist `@playwright/test` fest auf eine Version gesetzt.
 
@@ -56,6 +58,7 @@ Erzeugt alles nach `tests/fixtures/generated/` (in `.gitignore`, ca. 85 MB, daue
 | Klick-Tracks (WAV, 44,1 kHz, mono) | `music/*.wav` | bekanntes BPM, Downbeat, Abschnitte Intro → Groove → Break → Drop → Outro |
 | Collection | `collection.xml` | 6 Tracks, Ordner + Playlists, vorhandene Cues, Sonderfälle |
 | Mini-Stick | `stick/JAILRSTICK/` | `export.pdb` + `ANLZ0000.DAT/.EXT` + `Contents/`, drei Tracks, Ordner mit Playlist |
+| Stick für Active Loops | `stick-active/JAILRSTICK/` | derselbe Stick ohne Audio, Track 1 mit Emergency Loop (aus), Track 3 mit Emergency Loop (schon an) |
 | MP3 mit Encoder-Delay | `mp3/` | nur wenn `ffmpeg` mit libmp3lame installiert ist, sonst übersprungen |
 | Set-Aufnahme | `recording/REC 2026-12-01.wav` + `.cue` | 45 s Stereo, eine Lücke von 1,2 s, leicht zu laut; für Set Master |
 | Sollwerte | `manifest.json` | BPM, erster Downbeat, Größen |

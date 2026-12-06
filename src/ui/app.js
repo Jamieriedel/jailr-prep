@@ -15,12 +15,13 @@ import { S, setSettings } from '../core/settings.js';
 import { DRIFT_T, GRID_T, fixedTempos, gridErr, gridFix, gridOn, gridState } from '../core/cues/quantize.js';
 import { LOOP_LENS, LOOP_T, bRows, barD, barI, barT, beatD, beatNo, beatT, computeCues, cueCache, findA, findB, findH, findT1, loopAt, loopErr, pickLoop, rowsCache, structCache, structure, uniq, uniqCache, vocalIn } from '../core/cues/cues.js';
 import { blocked, cueTimes, isOurLoop, needsConfirm, ownAt, slotState, validate, cuesOn } from '../core/cues/plan.js';
-import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share } from '../platform/index.js';
+import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share, openStore } from '../platform/index.js';
 import { zip } from '../core/formats/zip.js';
 import { seratoLoc, crateBytes, dbBytes, writeSeratoMp3 } from '../core/formats/serato.js';
 import ANALYSIS_WORKER from 'virtual:analysis-worker';
 import MASTER_WORKER from 'virtual:master-worker';
 import { SMCORE } from '../core/master/setmaster.js';
+import { withHooks } from '../core/library/store.js';
 import { readRekordboxXml, trackElement } from '../core/adapters/rekordbox-xml.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
@@ -38,12 +39,9 @@ function toast(msg,err,withUndo){const d=document.createElement('div');d.classNa
 try{Object.assign(S,JSON.parse(localStorage.getItem('jailr-prep-settings')||'{}'))}catch(e){}
 if(S.mixV!==2){S.mixBars=8;S.mixV=2} // v2.5: Fenster wird in Beats gedacht, Standard 32 Beats
 function saveS(){ACC.mark('settings','main');try{localStorage.setItem('jailr-prep-settings',JSON.stringify(S))}catch(e){}}
-const IDB={db:undefined,
-  open(){if(this.db!==undefined)return Promise.resolve(this.db);return new Promise(res=>{try{const r=indexedDB.open('jailr-prep',3);r.onupgradeneeded=()=>{for(const n of['analysis','manual','handles','sets'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n)};r.onsuccess=()=>{this.db=r.result;this.db.onversionchange=()=>{this.db.close();this.db=undefined};res(this.db)};r.onblocked=()=>toast('JAILR Prep ist noch in einem anderen Tab offen. Bitte den anderen Tab schließen.',1);r.onerror=()=>{this.db=null;res(null)}}catch(e){this.db=null;res(null)}})},
-  async all(st){const db=await this.open();const m=new Map();if(!db)return m;return new Promise(res=>{try{const q=db.transaction(st).objectStore(st).openCursor();q.onsuccess=()=>{const c=q.result;if(c){m.set(c.key,c.value);c.continue()}else res(m)};q.onerror=()=>res(m)}catch(e){res(m)}})},
-  async get(st,k){const db=await this.open();if(!db)return null;return new Promise(res=>{try{const q=db.transaction(st).objectStore(st).get(k);q.onsuccess=()=>res(q.result??null);q.onerror=()=>res(null)}catch(e){res(null)}})},
-  async put(st,k,v){if(st==='manual')ACC.mark('track',k);else if(st==='sets')ACC.mark('set',k);const db=await this.open();if(!db)return;return new Promise(res=>{try{const tx=db.transaction(st,'readwrite');v==null?tx.objectStore(st).delete(k):tx.objectStore(st).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>res()}catch(e){res()}})}
-};
+// Speicher nur über die Repository-Schnittstelle (ADR-004), IndexedDB steckt in src/platform/web/storage.js
+const IDB=withHooks(openStore({onBlocked:()=>toast('JAILR Prep ist noch in einem anderen Tab offen. Bitte den anderen Tab schließen.',1)}),
+  {onPut:(st,k)=>{if(st==='manual')ACC.mark('track',k);else if(st==='sets')ACC.mark('set',k)}});
 const mKey=t=>nfc(t.fname).toLowerCase()+'|'+t.size;
 const aKey=t=>ALG_V+'|'+mKey(t)+'|'+(t.tempos[0]?t.tempos[0].t.toFixed(3)+'@'+t.tempos[0].bpm:'-');
 

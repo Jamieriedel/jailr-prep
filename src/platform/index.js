@@ -1,5 +1,5 @@
 // @ts-check
-// Plattform-Schicht: alles, was je nach Gerät anders geht (Dateien, Audio, Teilen). Heute gibt es nur die Web-Umsetzung.
+// Plattform-Schicht: alles, was je nach Gerät anders geht (Dateien, Audio, Teilen, Speicher). Heute gibt es nur die Web-Umsetzung.
 // Eine native Hülle (iPad, ADR-001) bekommt später eine eigene Umsetzung mit denselben Funktionen; die App ruft nur diese hier auf.
 //
 // Vertrag für Ordner und Dateien („Handles“): dieselbe Form wie die File System Access API von Chrome, aber nur dieser Teil:
@@ -10,3 +10,4 @@
 export * from './web/files.js';
 export * from './web/audio.js';
 export * from './web/share.js';
+export * from './web/storage.js';

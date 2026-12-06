@@ -31,7 +31,9 @@ import { starsToRb } from '../core/model/index.js';
 
 /* ================= utils ================= */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-function toast(msg,err,withUndo){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=msg;if(withUndo){const b=document.createElement('button');b.className='lnk';b.textContent='Rückgängig';b.onclick=()=>{d.remove();undo()};d.append(' ',b)}while($('#toasts').children.length>3)$('#toasts').firstChild.remove();$('#toasts').append(d);setTimeout(()=>d.remove(),err?7000:3800)}
+// Meldungen landen in der Statuszeile unten (#status): die neueste bleibt stehen und wird nach ein paar Sekunden blasser, Fehler bleiben rot. „Verlauf“ zeigt die letzten 30.
+function toast(msg,err,withUndo){const box=$('#toasts'),d=document.createElement('div');d.className='toast'+(err?' err':'');const tx=document.createElement('span');tx.className='tx';tx.textContent=msg;tx.title=msg;const tm=document.createElement('span');tm.className='tm';tm.textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});d.append(tx);if(withUndo){const b=document.createElement('button');b.className='lnk';b.textContent='Rückgängig';b.onclick=()=>{b.remove();undo()};d.append(b)}d.append(tm);for(const o of box.children)o.classList.add('old');while(box.children.length>=30)box.firstChild.remove();box.append(d);box.scrollTop=box.scrollHeight;$('#stLog').hidden=box.children.length<2;if(!err)setTimeout(()=>d.classList.add('old'),4000)}
+function stLog(open){const s=$('#status');open=open??!s.classList.contains('open');s.classList.toggle('open',open);$('#stLog').setAttribute('aria-expanded',open);$('#stLog').textContent=open?'Schließen':'Verlauf';if(open)$('#toasts').scrollTop=1e9}
 /* download() kommt aus src/platform */
 
 
@@ -958,6 +960,7 @@ function bindPlan(){
   const end=()=>{if(!D)return;el.classList.remove('dragging');if(PLAN.ids.join()!==D.start){PLAN.hist.push(D.pre);PLAN.redo.length=0;planSave()}D=null;renderPlan()};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
   $('#viewSw').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
+  $('#stLog').onclick=()=>stLog();document.addEventListener('pointerdown',e=>{if($('#status').classList.contains('open')&&!e.target.closest('#status'))stLog(false)});
 }
 const planName=()=>{const v=($('#pName')?.value||PLAN.name||'').trim();if(v)PLAN.name=v;return PLAN.name||`Set ${today()}`};
 function planCx(){return makeCtx({mode:'new',pl:null,ids:[...PLAN.ids],name:planName(),root:'/Volumes/'+state.volName})}

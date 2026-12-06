@@ -15,7 +15,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1, // die Analyse nutzt selbst alle Kerne
   retries: 0,
-  reporter: [['list']],
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']], // in CI zusätzlich ein Bericht zum Herunterladen
   use: {
     baseURL: `http://127.0.0.1:${PORT}/`,
     trace: 'off',

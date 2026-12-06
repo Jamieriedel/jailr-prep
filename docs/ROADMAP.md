@@ -44,7 +44,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | 0.3 Module | ✅ erster Umzug (Formate, Analyse), esbuild, Worker als eigenes Bündel. Exporte byte-gleich. |
 | 0.4 Kern ohne DOM | ✅ Formate, Analyse, Cue-Logik, Quantize in `src/core`, Unit-Tests in Node. **Noch nicht:** Energie, rekordbox-XML (DOMParser), Serato, Set-Planer, Set Master, Datenmodell (kommt mit ADR-003). |
 | 0.5 Plattform-Schicht | ✅ `src/platform/web` für Dateien, Audio-Kontext, Teilen. **Noch nicht:** MIDI (Stufe 4), Speicher (ADR-004). |
-| 0.6 CI | offen |
+| 0.6 CI | ✅ GitHub Actions (`.github/workflows/test.yml`): Build, Unit- und E2E-Tests bei jedem Push und PR. |
 
 **Abnahme:**
 - Alle E2E-Tests sind vor und nach dem Umbau grün. Die exportierte XML ist bei gleichem Input inhaltlich gleich.

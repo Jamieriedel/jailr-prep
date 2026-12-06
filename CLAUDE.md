@@ -83,7 +83,7 @@ Fixtures und Golden Files: siehe `tests/README.md`. Ändert sich eine Golden Fil
 ## Fertig heißt
 
 - `python3 src/build.py` läuft, die App startet ohne Konsolenfehler, CSP intakt.
-- Tests grün (sobald es welche gibt). Neue Logik hat Tests.
+- Tests grün, lokal (`npm test`) und in der CI auf GitHub (Workflow „Tests“). Neue Logik hat Tests.
 - Betroffene Abläufe von Hand geprüft. Die Testanleitung für Jamie steht in der Antwort.
 - README und `docs/` angepasst, falls sich Verhalten oder Plan geändert haben.
 - Kleine Commits mit deutschen Commit-Messages. Ein Branch pro Thema, Merge über Pull Request. Nie auf `main` force-pushen.

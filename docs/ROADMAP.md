@@ -63,13 +63,13 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 2. **Import-Adapter** auf dieses Modell:
    - rekordbox XML (gibt es schon, umziehen nach `src/core`; Prüfstein: Jamies echte Collection, die schon genau wie in v4.0 eingelesen wird)
    - `export.pdb` + ANLZ (gibt es schon, härten und alle Tabellen abdecken)
-   - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Zuerst prüfen, was auf Jamies Sticks liegt. rekordbox-Version: 7.2.20 (Collection vom 02.12.2026).
+   - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Geprüft am 06.12.2026: Jamies Stick hat `exportLibrary.db`, sie ist verschlüsselt. Vorschlag: nicht entschlüsseln, `export.pdb` reicht (Befund und Begründung bei ADR-003). rekordbox-Version: 7.2.20.
 3. **Round-Trip-Tests:** importieren → exportieren → vergleichen. Kein Cue, kein Grid, keine Playlist darf verloren gehen.
 4. **Library-Speicher** hinter einer Repository-Schnittstelle (ADR-004). Erst weiter IndexedDB, SQLite später ohne Umbau der App.
 5. **iPad-Spike** (ADR-001): Capacitor-Hülle um die bestehende Web-App, nativer Ordner-Picker für den USB-Stick mit dauerhafter Berechtigung, Lesen großer Dateien und Audio-Wiedergabe. Ergebnis als Notiz in `ARCHITEKTUR.md`.
 
 **Abnahme:**
-- Jamies echter Stick wird am iPad geladen. Playlists, Cues, Beatgrids und Ratings stimmen mit rekordbox überein (Stichprobe von 20 Tracks).
+- Jamies echter Stick wird am iPad geladen. Playlists, Cues und Beatgrids stimmen mit rekordbox überein (Stichprobe von 20 Tracks). Ratings nur mit Collection-XML, weil rekordbox 7 sie nicht in die `export.pdb` schreibt (Befund bei ADR-003).
 - Round-Trip mit Jamies echter XML: null Verluste.
 - Der Desktop-Ablauf im Browser funktioniert unverändert.
 

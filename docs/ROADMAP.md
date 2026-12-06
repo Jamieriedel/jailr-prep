@@ -45,6 +45,8 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | 0.4 Kern ohne DOM | ✅ Formate, Analyse, Cue-Logik, Quantize in `src/core`, Unit-Tests in Node. **Noch nicht:** Energie, rekordbox-XML (DOMParser), Serato, Set-Planer, Set Master, Datenmodell (kommt mit ADR-003). |
 | 0.5 Plattform-Schicht | ✅ `src/platform/web` für Dateien, Audio-Kontext, Teilen. **Noch nicht:** MIDI (Stufe 4), Speicher (ADR-004). |
 | 0.6 CI | ✅ GitHub Actions (`.github/workflows/test.yml`): Build, Unit- und E2E-Tests bei jedem Push und PR. |
+| Weiterer Umzug | ✅ Serato-Formate, ZIP und Set Master im Kern. Energie und Set-Planer bleiben bewusst in der UI, rekordbox-XML kommt mit Stufe 1 (Entscheidung in `ARCHITEKTUR.md`). |
+| **Abnahme** | **offen:** Jamie macht einmal seinen normalen Ablauf mit der neuen Version. Danach „Jetzt dran“ auf Stufe 1 setzen. |
 
 **Abnahme:**
 - Alle E2E-Tests sind vor und nach dem Umbau grün. Die exportierte XML ist bei gleichem Input inhaltlich gleich.
@@ -59,7 +61,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 
 1. **JAILR-Datenmodell** (ADR-003): Track, Datei, Beatgrid, Cue/Loop, Playlist/Ordner, Set, Analyse, Herkunft. Mit Schema-Version und Migrationen.
 2. **Import-Adapter** auf dieses Modell:
-   - rekordbox XML (gibt es schon, umziehen)
+   - rekordbox XML (gibt es schon, umziehen nach `src/core`; Prüfstein: Jamies echte Collection, die schon genau wie in v4.0 eingelesen wird)
    - `export.pdb` + ANLZ (gibt es schon, härten und alle Tabellen abdecken)
    - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Zuerst prüfen, was auf Jamies Sticks liegt. rekordbox-Version: 7.2.20 (Collection vom 02.12.2026).
 3. **Round-Trip-Tests:** importieren → exportieren → vergleichen. Kein Cue, kein Grid, keine Playlist darf verloren gehen.

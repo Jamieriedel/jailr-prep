@@ -14,6 +14,7 @@ Testen den Kern (`src/core`) direkt in Node, ohne Browser (`node --test`, keine 
 | `keys-util.test.mjs` | Tonarten (Camelot), kleine Hilfsfunktionen |
 | `formats.test.mjs` | `export.pdb` und ANLZ lesen (Mini-Stick), kaputte Dateien werden abgelehnt, AIFF/AIFC, ID3-Cover |
 | `serato-zip.test.mjs` | Serato-Crate und -Datenbank, Cues als „Serato Markers2“ in einer Mini-MP3 (Ton bitgenau, Tag erhalten), ZIP mit CRC |
+| `setmaster.test.mjs` | Set Master in Node: WAV-Prüfungen, Lücke in der Fixture-Aufnahme, Rendern ergibt Byte für Byte dieselbe WAV wie im Browser |
 | `platform.test.mjs` | Datei-Helfer der Plattform-Schicht gegen einen Ordner im Speicher; Wache, dass `src/ui` die Browser-APIs nicht direkt aufruft |
 | `analysis-cues.test.mjs` | Analyse (Versatz, Lautheit, Fehlerfälle), Quantize-Prüfung (Grid 15 ms zu früh), Cue-Zeiten (gleiche Werte wie im Browser-Export), Einstellungen, Korrekturen von Hand, eigene Cues bleiben erhalten |
 

@@ -1,0 +1,5 @@
+node_modules/
+ios/
+www/spike.js
+package.json
+package-lock.json

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JAILR iPad-Spike</title>
+<style>
+  body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px 16px; background: #111; color: #eee; }
+  h1 { font-size: 20px; margin: 0 0 4px; } p { color: #aaa; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 16px; }
+  button { font: inherit; padding: 14px; border-radius: 10px; border: 1px solid #444; background: #222; color: #eee; text-align: left; }
+  button:active { background: #333; } button b { display: block; } button small { color: #999; }
+  pre { white-space: pre-wrap; background: #000; border: 1px solid #333; border-radius: 10px; padding: 12px; font-size: 13px; min-height: 200px; }
+</style>
+</head>
+<body>
+<h1>JAILR iPad-Spike</h1>
+<p>Der Reihe nach antippen. Am Ende „Ergebnis kopieren“ und mir schicken.</p>
+<div class="grid">
+  <button data-a="pick"><b>1 · Stick wählen</b><small>Dateien-App, Stick unter „Orte“, Wurzelordner wählen</small></button>
+  <button data-a="stick"><b>2 · Stick lesen</b><small>export.pdb und ANLZ mit dem JAILR-Kern</small></button>
+  <button data-a="big"><b>3 · Große Datei lesen</b><small>Tempo beim Lesen</small></button>
+  <button data-a="play"><b>4 · MP3 abspielen</b><small>8 Sekunden aus einer MP3 vom Stick</small></button>
+  <button data-a="big10k"><b>5 · 10.000 Tracks</b><small>Datenmodell bauen und speichern</small></button>
+  <button data-a="restore"><b>6 · Nach Neustart</b><small>App beenden, neu öffnen, hier tippen (ohne Dialog)</small></button>
+  <button data-a="copy"><b>Ergebnis kopieren</b><small>in die Zwischenablage</small></button>
+</div>
+<pre id="log"></pre>
+<script type="module" src="spike.js"></script>
+</body>
+</html>

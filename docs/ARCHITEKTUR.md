@@ -26,13 +26,18 @@ Jede größere technische Entscheidung steht hier als ADR (Architecture Decision
 - Ein Codebestand für Prep und Library auf allen Geräten.
 - Die Plattform-Schicht (`src/platform`) ist Pflicht. Die App ruft nie direkt `showDirectoryPicker`, Web MIDI oder `AudioContext` auf, sondern immer die Schicht.
 - Zu prüfen im Spike: Speicher- und Leistungsgrenzen der WebView bei 10.000+ Tracks, Dekodieren großer Dateien, Zugriff auf externe Laufwerke über die Dateien-App, Hintergrundverhalten.
+- **Spike vorbereitet (06.12.2026):** `spikes/ipad-capacitor`.
+  - Testseite mit Stick-Adapter, Datenmodell und Speicher aus dem Kern.
+  - Eigenes Swift-Plugin, nur Apple-APIs: `UIDocumentPicker` für Ordner und Security-Scoped Bookmarks für den dauerhaften Zugriff.
+  - Gemessen werden: Stick lesen, Lesetempo über die Capacitor-Brücke (Base64), Dekodieren und Abspielen, 10.000 Tracks in IndexedDB, Zugriff nach Neustart und nach Ab- und Anstecken.
+  - Am Desktop mit Plugin-Attrappe geprüft. Ergebnis vom iPad steht noch aus.
 - Wenn der Spike scheitert (Leistung oder Dateizugriff), ist der Plan B eine native SwiftUI-App, die den Kern über eine JS-Engine oder per Neuimplementierung in Swift nutzt. Das wird dann neu entschieden.
 
 ---
 
 ## ADR-002 – Modulstruktur und Build (Stufe 0)
 
-**Status:** vorläufig
+**Status:** vorläufig, Build-Teil umgesetzt (06.12.2026)
 
 **Entscheidung**
 - Quellcode in ES-Modulen. **esbuild** bündelt sie zu genau einem Skript, `build.py` bleibt die letzte Stufe: Inline einsetzen, Schrift einbetten, CSP-Hash. Ergebnis wie heute: eine HTML-Datei.
@@ -59,9 +64,9 @@ src/
     master/             # Set Master: Lautheit, True Peak, Echo-Fill, Limiter
     library/            # Repository-Schnittstelle (ADR-004)
   platform/
-    index.js            # Schnittstelle: files, audio, midi, storage, share
-    web.js              # heutige Umsetzung (File System Access, Web Audio, IndexedDB)
-    capacitor.js        # ab Stufe 1
+    index.js            # Schnittstelle: files, audio, share (midi, storage folgen)
+    web/                # heutige Umsetzung (File System Access, Web Audio, Web Share)
+    capacitor/          # ab Stufe 1
   ui/                   # Rendern, Modals, Events, Player, Set-Planer-Ansicht
   workers/              # analysis.worker.js, master.worker.js
   app.html              # Vorlage mit <!--CSP--> und Skript-Platzhalter
@@ -73,11 +78,50 @@ tests/
 
 **Reihenfolge beim Umzug:** von unten nach oben. Erst reine Funktionen (utils, keys, Formate), dann Analyse, dann State und Storage, zuletzt UI. Nach jedem Schritt laufen alle Tests.
 
+**Stand 06.12.2026 (Stufe 0.3, erster Umzug):**
+- `src/src.html` ist aufgeteilt in `src/app.html` (HTML/CSS mit Platzhalter `__APP_JS__`), `src/core/**` und `src/ui/app.js`. Bündeln: `src/bundle.mjs` (esbuild, IIFE), `build.py` bleibt die letzte Stufe.
+- Umgezogen nach `src/core` (Code unverändert, nur `export` davor): `util`, `constants`, `keys`, `formats/rekordbox-pdb` (export.pdb + ANLZ lesen), `formats/aiff`, `formats/id3` (APIC), `analysis/dsp`, `analysis/grid`, `analysis/kick`, `analysis/analyze`.
+- Einzige Änderung an der Logik: `analyzePcm(t, buf, {maxMin})` bekommt die Einstellung als Parameter statt aus dem globalen `S`.
+- **Worker neu gelöst:** Früher hat der Worker das Seitenskript bis zur Marke `/* ANALYSIS-END */` aus `document.scripts` kopiert. Das geht mit einem Bündler nicht mehr (Kommentare fallen weg, Reihenfolge ändert sich). Jetzt ist `src/workers/analysis.worker.js` ein eigenes Bündel, das als Text in die App kommt und wie bisher als Blob startet. Der Worker enthält nur noch die Analyse (13 KB statt der halben App).
+- esbuild bündelt mit `minifyWhitespace`, aber **ohne** Umbenennen (`minifyIdentifiers: false`), weil Set Master Funktionen per `toString()` in seinen Worker legt. `target: esnext`, damit nichts umgeschrieben wird. Ergebnis: 418 KB statt 425 KB.
+- Beleg: alle E2E-Tests und Golden Files sind vor und nach dem Umzug byte-gleich grün; zusätzlich prüft der Test, dass die Analyse wirklich in Web Workern läuft.
+- **Noch in `src/ui/app.js`:** State und Speicher, rekordbox-XML lesen/schreiben (hängt an `DOMParser`), Cue-Logik und Struktur (hängen an `S` und `t.manual`), Energie, Serato-Formate, Set-Planer, Set Master (`SMCORE`), Teilen, Konto, Ansichten, Events. Nächste Schritte in dieser Reihenfolge: Cue-Logik/Struktur/Energie/Quantize → Serato/ZIP/WAV/CUE-Formate → Set-Planer-Score und `SMCORE` → rekordbox-XML (braucht einen eigenen kleinen XML-Leser oder bleibt beim DOMParser, Entscheidung in Stufe 1 mit ADR-003) → State/Storage → Plattform-Schicht → UI.
+
+**Stand 06.12.2026 (Stufe 0.4, Kern ohne DOM):**
+- Umgezogen nach `src/core/cues/` (Code unverändert, nur `export` und Imports): `cues.js` (Struktur, Phrasen, A/B/D/F/G/H, Emergency Loop), `quantize.js` (Grid-Prüfung und Korrektur für den Export), `plan.js` (Cue-Zeiten, Slot-Belegung, `validate`, `needsConfirm`).
+- Die Einstellungen `S` liegen jetzt in `src/core/settings.js` als Live-Bindung (`export let S`, `setSettings()`). Die App lädt und speichert sie weiter in `localStorage`, der Kern liest nur. Das ist ein Zwischenschritt: sauberer wäre, die Werte als Parameter zu übergeben. Das kommt, wenn das Datenmodell steht (ADR-003), sonst müsste jede Funktion der Cue-Logik umgeschrieben werden.
+- Unit-Tests in Node (`tests/unit/`, `node --test`, keine neue Abhängigkeit): Formate, Analyse, Quantize, Cues. Die Cue-Zeiten in Node sind dieselben wie im Browser-Export (Golden File). Ein Test sorgt dafür, dass `src/core` ohne Browser-Objekte auskommt.
+- **Noch nicht im Kern:** Energie-Bewertung (hängt an der Track-Liste im State), rekordbox-XML lesen/schreiben (`DOMParser`/`XMLSerializer`), Serato-Formate, ZIP/WAV/CUE, Set-Planer-Score, `SMCORE`. Reihenfolge wie oben.
+
+**Stand 06.12.2026 (Stufe 0.5, Plattform-Schicht):**
+- `src/platform/index.js` ist die Schnittstelle, `src/platform/web/` die einzige Umsetzung: `files.js` (Ordner- und Speichern-Dialog, Zugriffsrechte, Lesen/Schreiben, Ordner durchgehen, Download), `audio.js` (AudioContext, OfflineAudioContext), `share.js` (Teilen über das System).
+- **Vertrag für Handles:** Ordner und Dateien haben die Form der File System Access API, aber nur ein festgelegter Teil davon (steht in `src/platform/index.js`). Eigene Wrapper-Objekte hätten jede Stelle der App geändert, ohne heute etwas zu bringen. Eine native Hülle (Capacitor) liefert später Objekte mit genau diesem Teil.
+- `src/ui/app.js` ruft keine Dateidialoge, `createWritable`, Zugriffsrechte, `AudioContext` oder `navigator.share` mehr direkt auf. Ein Unit-Test wacht darüber.
+- **Neu getestet** (vor dem Umbau geschrieben, gegen den alten Code grün): feste XML-Datei überschreiben mit Rücklesen, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus). Dafür setzt `tests/e2e/fake-fs.js` den Handle-Vertrag auf einem Temp-Ordner um.
+- **Noch nicht in der Schicht:** MIDI (gibt es in der App noch nicht, kommt mit Stufe 4), Speicher (IndexedDB/`localStorage`, kommt mit ADR-004), Drag & Drop von Ordnern (`getAsFileSystemHandle`, hängt am Event), Blob-URLs für Worker und Wiedergabe.
+
+**Stand 06.12.2026 (weiterer Umzug: Formate):**
+- Nach `src/core` umgezogen (Code unverändert): `bytes.js` (Bytes zusammenfügen, Big-Endian, UTF-16BE, Base64), `formats/zip.js` (ZIP ohne Kompression, CRC-32), `formats/serato.js` (Crate, `database V2`, Cues als „Serato Markers2“ in MP3), `cuesOn` nach `cues/plan.js`.
+- Einzige Änderung an einer Schnittstelle: `dbBytes(tracks, pathOf)` bekommt die Pfad-Funktion als Parameter, statt den State zu lesen.
+- Unit-Tests in Node: ZIP mit CRC-Prüfwert, Crate und Datenbank, Markers2 in einer Mini-MP3 (Ton bitgenau, andere ID3-Frames bleiben, zweimal schreiben ergibt dieselben Bytes). Die E2E-Golden-Files für Serato sind unverändert.
+- **Noch in `src/ui/app.js`:** Energie (hängt an der Track-Liste), rekordbox-XML (DOMParser), Set-Planer-Score, Set Master (`SMCORE` ist schon in sich geschlossen und könnte als Nächstes umziehen), State/Storage, UI.
+
+**Stand 06.12.2026 (Set Master):**
+- `SMCORE` liegt unverändert in `src/core/master/setmaster.js`, der Worker-Rahmen in `src/workers/master.worker.js`. Der Worker ist jetzt ein eigenes esbuild-Bündel wie der Analyse-Worker. Der `toString()`-Trick ist weg, Namen dürften also beim Bündeln wieder gekürzt werden (`minifyIdentifiers` bleibt trotzdem aus, damit Fehlermeldungen lesbar bleiben).
+- Preis: Die App enthält den Set-Master-Kern zweimal (im Hauptskript, weil die Track-Tabelle `integrated()` nutzt, und im Worker-Text). Das HTML wächst von 418 auf 435 KB. Falls das stört: die Lautheit pro Track auch im Worker rechnen lassen.
+- Beleg: Ein Unit-Test rendert die Fixture-Aufnahme in Node und bekommt **Byte für Byte** dieselbe WAV wie Chrome (Golden File). Die Set-Master-Rechnung hängt also nicht am Browser.
+- **Noch in `src/ui/app.js`:** Energie, rekordbox-XML (DOMParser), Set-Planer-Score, CUE-Datei lesen/schreiben für Set Master, State/Storage, UI.
+
+**Entscheidung 06.12.2026 (mit Jamie): Umzug in Stufe 0 endet hier.**
+- **Energie und Set-Planer bleiben vorerst in `src/ui/app.js`.** Beide hängen eng an der Oberfläche (Track-Liste, Auswahl, Drag & Drop) und sind durch die E2E-Tests und Golden Files abgesichert. Ein Umzug kostet viel und bringt heute wenig. Er kommt, wenn eine Stufe die Logik außerhalb der UI braucht (z. B. Set-Verwaltung in Stufe 2 oder die iPad-Hülle).
+- **rekordbox-XML zieht mit Stufe 1 um,** zusammen mit dem Datenmodell (ADR-003) und den Import-Adaptern. Prüfstein ist Jamies echte Collection (`tests/fixtures/real/`, Golden File vom Stand v4.0).
+- Bis dahin gilt weiter: Neue Logik kommt gleich in `src/core` (mit Unit-Tests), nicht in `app.js`.
+
 ---
 
 ## ADR-003 – JAILR-Datenmodell
 
-**Status:** offen (Stufe 1)
+**Status:** entschieden am 06.12.2026, Version 1 in `src/core/model/index.js`
 
 **Grundsätze**
 - Ein eigenes, versioniertes Modell. rekordbox, Serato und später andere Formate sind Adapter dafür.
@@ -86,15 +130,62 @@ tests/
 - Stabile IDs pro Track, unabhängig vom Dateipfad. Pfade wechseln zwischen Computer, Stick und iPad.
 - Schema-Version mit Migrationen und Tests für jede Migration.
 
-**Kern-Entitäten (Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.
+**Entscheidung v1 (06.12.2026):**
+- **Reines JSON**, keine Klassen, keine Maps. So geht es ohne Umwandlung nach IndexedDB, in die Sicherungsdatei und später nach SQLite. Typen stehen als JSDoc im Modul, kein TypeScript (kein neuer Build-Schritt).
+- **Library** = `schema`, `source`, `tracks` (nach JAILR-ID), `order`, `playlists` (Baum aus Ordnern und Playlists), `sets`, `extra`.
+- **Track:** Titel, Artist, Album, Genre, Kommentar, Tonart (wie in der Quelle), BPM, Länge, Rating (Sterne 0–5), `files` (eine Datei pro Ort: Collection, Stick, Gerät), `grid` (Tempo-Abschnitte mit Taktart), `cues`, `analysis`, `refs` (TrackID der Collection, ID in der `export.pdb`).
+- **Cue:** Hot Cue (Slot 0–7 = A–H) oder Memory Cue, Loop wenn `end` gesetzt, Farbe als RGB, `active` nur für Active Loops vom Stick.
+- **Herkunft** (`rekordbox` / `jailr` / `user`) steht an jedem Cue, am Rating und am Grid. Feiner (pro Titel, pro Genre) nicht: diese Felder schreibt JAILR nie.
+- **`extra`** an Library, Track, Cue und Playlist-Knoten nimmt alles auf, was das Modell nicht kennt (in Jamies Collection z. B. Composer, Grouping, Label, Remixer, Mix, PlayCount, DateAdded). Adapter schreiben es unverändert zurück. Das ist die Grundlage für den verlustfreien Round-Trip.
+- **IDs:** Die JAILR-ID vergibt der Adapter beim ersten Import. Wie sie über mehrere Importe stabil bleibt (Abgleich über `refs` und Datei), wird mit den Adaptern entschieden.
+- **Migration:** `migrate()` geht Schema für Schema vor, lehnt neuere Versionen ab, ändert das Original nicht. Heute gibt es nur v1.
+- **`check()`** findet, was beim Export Schaden anrichten würde: doppelter Slot, Loop-Ende vor dem Start, Cue hinter dem Ende, Grid nicht aufsteigend, Playlist mit unbekanntem Track, ungültige Herkunft. Adapter rufen es vor jedem Schreiben auf.
+- **rekordbox-XML-Adapter (06.12.2026):** eigener Parser statt `DOMParser`, damit er in Worker, Node und der iPad-Hülle gleich läuft. Er lehnt DOCTYPE und eigene Entities ab, wie bisher die App.
+  - Zahlen schreibt rekordbox mit festen Nachkommastellen: BPM mit 2, Zeiten mit 3. Der Adapter schreibt sie genauso. Weicht eine Datei davon ab, bleibt der Originaltext in `extra` und wird unverändert zurückgeschrieben, solange sich der Wert nicht ändert.
+  - Cue-Typen 1–3 (Fade-In, Fade-Out, Load) und unbekannte Kindelemente bleiben ebenfalls in `extra`.
+  - JAILR-ID vorerst `rb:` + TrackID.
+  - Playlist-Einträge ohne Track in der Collection fallen beim Lesen weg. Sie werden als Hinweis gemeldet, wie bisher in der App.
+  - **Die App liest damit (06.12.2026).** Jeder Track behält seinen Modell-Track in `t.src`. Der XML-Export baut daraus das TRACK-Element, das er bisher aus dem DOM kopiert hat. Die Export-Logik mit allen Sicherheitsnetzen ist unverändert.
+  - Einziger sichtbarer Unterschied: Leerraum im TRACK-Element kommt nicht mehr aus der geladenen Datei. Ein Track ohne Grid und Cues steht jetzt als `<TRACK …/>` da, genau wie rekordbox selbst ihn schreibt. Der Inhalt ist geprüft gleich.
+  - Der Export selbst (DOM, `XMLSerializer`) zieht später auf `writeRekordboxXml` um.
+- Noch **nicht** im Modell: Tags (kommen mit `exportExt.pdb`), Analyse-Felder einzeln (bleibt vorerst das Objekt der heutigen Analyse mit `version`).
 
+**Kern-Entitäten (ursprünglicher Entwurf):** Track, TrackFile (Pfad pro Gerät/Quelle, Größe, Hash), Beatgrid (Tempo-Abschnitte), Cue (Typ, Slot, Start, Ende, Farbe, Name, Herkunft), Analysis (Version, Energie, LUFS, Struktur, Fingerabdruck), Playlist/Ordner, Set (Reihenfolge, Übergangs-Notizen, Bewertung), Tag.
+
+
+**Befund am echten Stick (06.12.2026, rekordbox 7.2.20):**
+- `export.pdb` (444 KB, Seitengröße 4096, 20 Tabellen): 479 Tracks (476 MP3, 2 WAV, 1 AIFF), 6 Playlists, 640 Einträge. Der Parser der App liest alles. Alle 479 Tracks werden eindeutig und mit gleicher Länge der Collection zugeordnet (Test `real-stick`, läuft nur lokal).
+- **Rating und Farbe stehen in der `export.pdb` bei allen Tracks auf 0**, obwohl 201 dieser Tracks in der Collection ein Rating haben. Die Nachbarfelder (Jahr, Bittiefe, die feste 41 bei 0x56) liegen genau wie dokumentiert, es ist also kein Lesefehler. rekordbox 7 legt das Rating auf dem Stick offenbar nur noch in `exportLibrary.db` ab. Folge für die Abnahme von Stufe 1: „Ratings stimmen“ geht über die `export.pdb` nicht. Ratings kommen aus der Collection-XML, wenn sie geladen ist.
+- **`exportLibrary.db` (Device Library Plus / OneLibrary) ist verschlüsselt** (kein SQLite-Kopf). Zum Entschlüsseln bräuchte es einen Schlüssel aus der rekordbox-Software. **Vorschlag:** nicht entschlüsseln (Regel 5, keine Teile von AlphaTheta-Software). Solange rekordbox `export.pdb` mitschreibt, reicht die. Risiko: Schreibt eine spätere rekordbox-Version nur noch OneLibrary, fehlt JAILR der Stick-Zugang ohne Computer. Das beobachten wir bei jedem rekordbox-Update.
+- `exportExt.pdb` (72 KB) enthält auf Jamies Stick nur die Standard-Liste der „My Tags“ von rekordbox (Genre, Components, Situation …). Die Tabelle, die Tags den Tracks zuordnet, ist leer. **Entscheidung:** vorerst nicht lesen. Ein Parser ohne echte Zuordnungen wäre geraten. Sobald Jamie Tracks taggt und einen Stick exportiert, wird er nach echten Daten gebaut.
+- **Stick-Adapter (06.12.2026):** `readRekordboxStick` liest Tracks, Playlists, Grid (aus PQTZ, wie die App) und Cues (PCO2 aus der `.EXT`, sonst PCOB). Active Loops erkennt er am PCPT-Status 4. Die JAILR-ID ist vorerst `stick:` + ID aus der `export.pdb`.
+- **Stick in der App (06.12.2026):** `loadUsb` liest über den Stick-Adapter. Die Wellenform-Vorschau (PWAV) gibt der Adapter getrennt zurück, sie gehört nicht ins Modell. Zwei Sonderfälle merkt sich der Adapter in `extra`, damit die App sie sieht wie vorher: ein Loop ohne gültiges Ende und eine Cue-Nummer über H.
+- **Stick ↔ Collection (06.12.2026):** Die Zuordnungsregeln aus `attachLib` stehen unverändert in `src/core/adapters/link.js`, die App ruft sie von dort. Die Reihenfolge ist:
+  1. gleicher Dateiname
+  2. gleicher Anfang des Dateinamens (mind. 12 Zeichen, gleiche Endung)
+  3. gleicher Titel und Artist
+
+  Die Länge muss auf ±2 s passen, bei mehreren Kandidaten entscheidet die Größe. Wollen zwei Stick-Tracks denselben Collection-Track, bekommt ihn keiner.
+- **Gleiche JAILR-ID:** `adoptCollectionIds` gibt verknüpften Stick-Tracks im Modell die ID des Collection-Tracks und führt die `refs` zusammen. Mit Jamies echtem Stick: 479 von 479.
+  - Die App selbst arbeitet intern weiter mit den Stick-IDs und `outId`, weil Sets und Ansichten daran hängen. Das ändert sich erst, wenn die App direkt mit dem Modell arbeitet.
 ---
 
 ## ADR-004 – Lokale Datenhaltung
 
-**Status:** offen
+**Status:** Schnittstelle umgesetzt am 06.12.2026. Ob SQLite kommt, ist weiter offen.
 
 **Entscheidung bisher:** Zuerst eine **Repository-Schnittstelle** (`core/library`) vor den bestehenden IndexedDB-Code setzen. Ob später SQLite kommt (im Web über WASM, in Capacitor nativ), entscheiden echte Messungen mit 10.000+ Tracks. Die App darf nicht wissen, welche Datenbank darunter liegt.
+
+**Umsetzung (06.12.2026):**
+- Die Schnittstelle steht in `src/core/library/store.js` und hat nur drei Funktionen: `all(bereich)`, `get(bereich, schlüssel)`, `put(bereich, schlüssel, wert)`. Ein Wert `null` löscht den Eintrag.
+- Werte sind Kopien. Fehler im Speicher werfen nicht, die App läuft dann ohne Speicher weiter, wie bisher.
+- Umsetzungen:
+  - `memoryStore()` im Kern, für Tests und Node
+  - `openStore()` in `src/platform/web/storage.js` für IndexedDB. Datenbank `jailr-prep`, Version 3, Bereiche unverändert, also keine Migration im Browser.
+- Der Vertragstest liegt in `tests/unit/store.test.mjs`. Eine SQLite-Umsetzung in der iPad-Hülle muss denselben Test bestehen.
+- Die App greift nicht mehr direkt auf `indexedDB` zu, der Schutz-Test der Plattform-Schicht prüft das.
+- Ein E2E-Test hält fest, dass Analysen und Bestätigungen ein Neuladen überleben.
+- Bewusst klein gehalten: Die Bereiche sind die von v4.0, das Datenmodell aus ADR-003 wird noch nicht gespeichert. Das kommt, wenn die App intern mit dem Modell arbeitet.
 
 Abgleich zwischen Geräten: das bestehende Supabase-Schema (`server/schema.sql`, EU-Region, Row Level Security) wird erweitert. Synchronisiert werden nur Metadaten, nie Audio.
 
@@ -137,3 +228,12 @@ Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten 
 - **06.12.2026 – Fixtures werden erzeugt, nicht eingecheckt.** `tests/fixtures/make-fixtures.mjs` baut Klick-Tracks, Collection-XML, Mini-Stick, MP3 und Set-Aufnahme deterministisch (eigener Zufallsgenerator mit festem Seed). Im Repo liegt nur der Generator (wenige KB statt 85 MB Audio). Ändert sich `spec.mjs`, müssen die Golden Files neu erzeugt werden.
 - **06.12.2026 – Mini-Stick selbst geschrieben.** Der PDB/ANLZ-Writer in `tests/fixtures/lib/pioneer.mjs` folgt der offenen Doku von Deep Symmetry, kein fremder Code. Er kann nur das, was die Tests brauchen (eine Seite pro Tabelle, ≤ 16 Zeilen). Für das Schreiben auf echte Sticks (Stufe 3) ist er **nicht** gedacht.
 - **06.12.2026 – Echte Daten.** Jamies Collection kommt anonymisiert nach `tests/fixtures/real/` (Skript `anonymize-xml.mjs`). Ein echter Stick-Export enthält Titel und Pfade im Klartext und bleibt deshalb in `tests/fixtures/private/` (nicht im Repo).
+- **06.12.2026 – E2E-Tests ohne System-Dateidialoge.** Die Tests schalten `showSaveFilePicker`/`showDirectoryPicker` ab. Die App nimmt dann `<input>` und Download, genau wie in Safari/Firefox. Die Schreibwege mit Ordnerzugriff testet `write-access.spec.js` über die Test-Attrappe `fake-fs.js` (seit 0.5).
+- **06.12.2026 – Unit-Tests mit `node --test` statt Vitest.** Node bringt den Testläufer mit, keine weitere Abhängigkeit, keine Lizenzfrage. Reicht für reine Funktionen. Falls später TypeScript kommt, kann man umsteigen.
+- **06.12.2026 – Einstellungen als geteilter Zustand im Kern.** `src/core/settings.js` statt Parameter überall, siehe Stand 0.4 bei ADR-002.
+- **06.12.2026 – Build braucht jetzt Node.** `python3 src/build.py` ruft esbuild auf (`npm install` einmalig). Wer kein Node hat: `JAILR_NO_BUNDLE=1` mit einem fertigen `build/app.js`.
+- **06.12.2026 – Test-Attrappe für den Ordnerzugriff auf der Ebene der Browser-API.** `fake-fs.js` ersetzt `showDirectoryPicker`/`showSaveFilePicker` und legt die Dateien in einen Temp-Ordner. So läuft im Test genau der Code, der auch in Chrome läuft, inklusive Plattform-Schicht.
+- **06.12.2026 – Cue-Status in der Stick-Fixture.** Der Fixture-Writer hat bisher bei jedem Cue Status 4 (Active Loop) geschrieben, jetzt 1. Die App liest den Status nur für Active Loops, die Golden Files bleiben gleich. Welche Werte rekordbox wirklich schreibt (und ob „aus“ 0 oder 1 sein sollte; die App schreibt 0), wird am echten Stick geprüft.
+- **06.12.2026 – CI auf Ubuntu 24.04, fest.** Die Golden Files hängen an der Chromium-Version (von Playwright gepinnt) und an ffmpeg (MP3-Fixture). Der Runner ist deshalb fest `ubuntu-24.04`, nicht `ubuntu-latest`. Wechselt das Image, kann eine Golden File abweichen: Ursache prüfen, nur bei gewollter Änderung neu schreiben. In CI legt der Test keine fehlenden Golden Files an.
+- **06.12.2026 – Jamies echte Collection.** rekordbox 7.2.20, 661 Tracks: 627 MP3, 19 WAV, 1 AIFF, 14 SoundCloud (Typ „Unbekanntes Format“, Pfad `file://localhostsoundcloud:…`). 183 Tracks haben ein Beatgrid mit Tempowechseln, 12 keins. 2.077 Cues, davon 1.623 schon von JAILR Prep. Alle Pfade liegen unter `/Users`, nichts auf externen Platten. Die anonymisierte Fassung liegt in `tests/fixtures/real/`, das Original nur lokal in `tests/fixtures/private/`. Die Golden File `real-collection.json` kommt vom Stand v4.0 (main) und hält fest, wie jedes Grid und jeder Cue eingelesen wird.
+- **06.12.2026 – Golden Files vom Stand v4.0.** `tests/e2e/golden/` enthält die Exporte des unveränderten Codes. Nach dem Umbau müssen sie Byte für Byte gleich sein. `@playwright/test` ist fest gepinnt, weil die Analyse vom Resampling der Chromium-Version abhängt.

@@ -1,0 +1,26 @@
+// Cue-Zeiten für den Export, Belegung der Slots, Prüfung vor dem Schreiben. Kein DOM.
+import { CUE, HOT, LBL, MK, PAIR } from '../constants.js';
+import { barT, beatT, computeCues } from './cues.js';
+import { gridFix } from './quantize.js';
+import { S } from '../settings.js';
+import { clamp } from '../util.js';
+
+export function cueTimes(t){const c=computeCues(t);if(!c)return null;const a=t.analysis,cap=x=>clamp(gridFix(t,x),0,a.dur-0.05);const at=b=>b==null?null:cap(barT(a,b));return{A:at(c.A),B:at(c.B),D:at(c.D),X:at(c.X),F:cap(barT(a,c.F)),G:cap(barT(a,c.G)),L0:cap(barT(a,c.L)),L1:cap(beatT(a,c.L*4+c.LB)),c}}
+export function isOurLoop(n){n=n||'';return n.startsWith(CUE.L.name)||n.startsWith('Exit Loop')}
+export function slotState(t,k){if(k!=='L'){const c=t.analysis&&computeCues(t);if(c&&c[k]==null)return t.marks.some(m=>m.num===CUE[k].num)?'kept':'none'}if(k==='L')return t.marks.some(m=>m.num===-1&&isOurLoop(m.name))?'repl':'set';const ex=t.marks.find(m=>m.num===CUE[k].num);return ex?(S.overwrite?'repl':'kept'):'set'}
+export const ownAt=(t,k)=>{if(slotState(t,k)!=='kept')return null;const m=t.marks.find(m=>m.num===CUE[k].num);return m?m.start:null};
+export function blocked(t,ct,k){ // why a cue is not written although its own slot is free; pairs only make sense together and in order
+  const pk=PAIR[k];if(pk&&(slotState(t,k)==='kept'||slotState(t,pk)==='kept'))return`${LBL[k]<LBL[pk]?LBL[k]+' oder '+LBL[pk]:LBL[pk]+' oder '+LBL[k]} ist schon mit deinem eigenen Cue belegt`;
+  const oa=ownAt(t,'A');if(oa!=null&&ct&&ct[k]!=null&&k!=='A'&&oa>=ct[k==='X'?'D':k==='G'?'F':k]-0.01)return'dein Cue A liegt dahinter';return''}
+export function needsConfirm(t){const c=computeCues(t);return!!c&&c.conf==='low'&&!c.ok&&S.requireConfirm}
+export function validate(t){
+  const a=t.analysis;if(!a)return['nicht analysiert'];const ct=cueTimes(t),d=a.dur,e=[];
+  const ok=x=>Number.isFinite(x)&&x>=0&&x<=d;
+  for(const k of HOT)if(ct[k]!=null&&!ok(ct[k]))e.push(`${LBL[k]} liegt außerhalb des Tracks`);
+  if(ct.B!=null&&!(ct.A<ct.B))e.push('B liegt nicht nach A');if(ct.D!=null&&ct.X!=null&&!(ct.D<ct.X))e.push('F liegt nicht nach D');if(ct.D!=null&&ct.D<ct.A)e.push('D liegt vor A');
+  if(!ok(ct.L0)||!ok(ct.L1))e.push('Emergency Loop endet nach dem Track');
+  if(!(ct.L1>ct.L0))e.push('Emergency Loop hat keine Länge');
+  if(!(ct.A<=ct.F))e.push('G liegt vor A');if(!(ct.F<ct.G))e.push('H liegt nicht nach G');
+  return e;
+}
+export const cuesOn=t=>{const m=t.manual||{};return m.cue!=null?!!m.cue:(!!m.ok||MK.some(k=>m[k]!=null))}; // cues are opt-in per track; edited or confirmed tracks count as on

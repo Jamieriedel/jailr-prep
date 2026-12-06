@@ -1,5 +1,54 @@
 # Tests und Fixtures
 
+## Unit-Tests (Node)
+
+```bash
+npm run test:unit
+```
+
+Testen den Kern (`src/core`) direkt in Node, ohne Browser (`node --test`, keine Abhängigkeit). Die Klick-Tracks kommen aus demselben Generator wie die Fixtures, werden aber im Speicher erzeugt (22,05 kHz, schnell).
+
+| Datei | Was |
+|---|---|
+| `core-no-dom.test.mjs` | Jede Datei in `src/core` lädt in Node und greift nicht auf `document`, `window`, `localStorage` usw. zu |
+| `keys-util.test.mjs` | Tonarten (Camelot), kleine Hilfsfunktionen |
+| `formats.test.mjs` | `export.pdb` und ANLZ lesen (Mini-Stick), kaputte Dateien werden abgelehnt, AIFF/AIFC, ID3-Cover |
+| `serato-zip.test.mjs` | Serato-Crate und -Datenbank, Cues als „Serato Markers2“ in einer Mini-MP3 (Ton bitgenau, Tag erhalten), ZIP mit CRC |
+| `setmaster.test.mjs` | Set Master in Node: WAV-Prüfungen, Lücke in der Fixture-Aufnahme, Rendern ergibt Byte für Byte dieselbe WAV wie im Browser |
+| `platform.test.mjs` | Datei-Helfer der Plattform-Schicht gegen einen Ordner im Speicher; Wache, dass `src/ui` die Browser-APIs nicht direkt aufruft |
+| `analysis-cues.test.mjs` | Analyse (Versatz, Lautheit, Fehlerfälle), Quantize-Prüfung (Grid 15 ms zu früh), Cue-Zeiten (gleiche Werte wie im Browser-Export), Einstellungen, Korrekturen von Hand, eigene Cues bleiben erhalten |
+
+`npm test` startet erst die Unit-Tests, dann die E2E-Tests.
+
+## E2E-Tests (Playwright)
+
+```bash
+npm install
+npx playwright install chromium   # einmalig
+npm run test:e2e
+```
+
+`playwright.config.js` baut `dist/` (über den Webserver), erzeugt die Fixtures und testet in Chromium gegen `http://127.0.0.1:8765/`. Die Dateidialoge des Systems werden im Test abgeschaltet, die App nimmt dann die Wege über `<input>` und Download (dieselben wie in Safari/Firefox).
+
+| Test | Weg |
+|---|---|
+| `xml-roundtrip` | Collection laden → Musikordner → Analyse → Cues bestätigen (C) → rekordbox-XML |
+| `usb` | Mini-Stick laden → Playlists/Grid/Cues prüfen → ohne Collection gesperrt → Collection dazu → XML mit Library-Pfaden. Golden Files `stick-load.json` und `stick-linked.json` halten jedes Feld jedes Stick-Tracks fest, vor und nach dem Verknüpfen |
+| `exports` | Serato-ZIP, Problemliste (CSV), Set-Planer als rekordbox-Playlist und m3u8 |
+| `mp3` | MP3-Encoder-Delay wird als Versatz erkannt, Grid gilt als richtig |
+| `setmaster` | Aufnahme + CUE → Lücke gefunden → rendern → WAV, CUE, Report |
+| `write-access` | mit Ordnerzugriff (Test-Attrappe): feste XML-Datei überschreiben, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus) |
+| `app` | ein Skript, CSP, keine Requests nach draußen |
+| `storage` | Analysen und bestätigte Cues überleben ein Neuladen, Datenbank `jailr-prep` Version 3 mit denselben Bereichen wie v4.0 |
+| `real-stick` | Jamies echte `export.pdb` gegen seine echte Collection: alle Tracks eindeutig zugeordnet, gleiche Länge. Dazu ein privater Schnappschuss (`tests/fixtures/private/real-stick-snapshot.json`, beim ersten Lauf geschrieben). Nur lokal |
+| `real-data` | Jamies anonymisierte Collection lädt vollständig und genau wie in v4.0 (Golden File `real-collection.json`: Grids, Cues, Playlists). Nur wenn `tests/fixtures/real/collection-anon.xml` da ist |
+
+**Ordnerzugriff im Test:** `fake-fs.js` stellt `showDirectoryPicker`/`showSaveFilePicker` bereit und legt alles in einen Temp-Ordner. Im Test: `const fake = await installFakeFs(page, sandbox({...}))`, `openApp(page, { pickers: true })`, dann vor jedem Dialog `fake.pick('dir' | 'save', 'relativer/pfad')`. Danach prüft der Test die Bytes mit `fake.read(...)`. Nicht im Test: die echte Rückfrage von Chrome nach Schreibrechten.
+
+**Golden Files** (`tests/e2e/golden/`) halten die Ausgaben des Stands vor dem Umbau fest (v4.0). Fehlt eine, schreibt der Test sie beim ersten Lauf. `JAILR_UPDATE_GOLDEN=1 npm test` schreibt alle neu, das ist nur richtig, wenn sich die Ausgabe gewollt ändert. Die Analyse-Ergebnisse hängen an der Chromium-Version (Resampling beim Dekodieren). Playwright pinnt sie, deshalb ist `@playwright/test` fest auf eine Version gesetzt.
+
+Einen alten Stand testen: `dist/` selbst bauen und `JAILR_SKIP_BUILD=1 npm test`.
+
 ## Fixtures
 
 ```bash
@@ -13,6 +62,7 @@ Erzeugt alles nach `tests/fixtures/generated/` (in `.gitignore`, ca. 85 MB, daue
 | Klick-Tracks (WAV, 44,1 kHz, mono) | `music/*.wav` | bekanntes BPM, Downbeat, Abschnitte Intro → Groove → Break → Drop → Outro |
 | Collection | `collection.xml` | 6 Tracks, Ordner + Playlists, vorhandene Cues, Sonderfälle |
 | Mini-Stick | `stick/JAILRSTICK/` | `export.pdb` + `ANLZ0000.DAT/.EXT` + `Contents/`, drei Tracks, Ordner mit Playlist |
+| Stick für Active Loops | `stick-active/JAILRSTICK/` | derselbe Stick ohne Audio, Track 1 mit Emergency Loop (aus), Track 3 mit Emergency Loop (schon an) |
 | MP3 mit Encoder-Delay | `mp3/` | nur wenn `ffmpeg` mit libmp3lame installiert ist, sonst übersprungen |
 | Set-Aufnahme | `recording/REC 2026-12-01.wav` + `.cue` | 45 s Stereo, eine Lücke von 1,2 s, leicht zu laut; für Set Master |
 | Sollwerte | `manifest.json` | BPM, erster Downbeat, Größen |

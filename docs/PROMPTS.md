@@ -21,7 +21,7 @@ Fang erst an, wenn ich Okay sage.
 ### 0.1 Bestandsaufnahme
 
 ```
-Mach eine Bestandsaufnahme von src/src.html, ohne die Datei komplett einzulesen
+Mach eine Bestandsaufnahme von src/ui/app.js, ohne die Datei komplett einzulesen
 (Abschnittsmarken suchen, gezielt lesen). Schreib docs/BESTAND.md mit:
 - jedem Abschnitt: Zeilenbereich, Aufgabe, wichtigste Funktionen, Abhängigkeiten zu anderen Abschnitten
 - globalem State und wo er verändert wird

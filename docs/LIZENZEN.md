@@ -37,12 +37,17 @@
 | Was | Lizenz | Hinweis |
 |---|---|---|
 | Space Grotesk (Schrift) | SIL Open Font License | Lizenztext liegt in `src/FONT-LICENSE-OFL.txt`. |
+| Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`, Ionic) | MIT | Hülle fürs iPad (ADR-001). **Vorerst nur im Spike** `spikes/ipad-capacitor`, nicht in der Web-App. Kommt es in die App, Lizenztext mitliefern. Das Swift-Plugin im Spike ist eigener Code und nutzt nur Apple-APIs. |
 
 ## Werkzeuge für Entwicklung und Tests (nicht in der App)
 
 | Werkzeug | Lizenz |
 |---|---|
-| *(wird in Stufe 0 ergänzt)* | |
+| esbuild, bündelt die Module zu einem Skript (Werkzeug, landet nicht als Code in der App) | MIT |
+| Playwright (`@playwright/test`), E2E-Tests | Apache-2.0 |
+| Chromium (von Playwright geladen, nur zum Testen) | BSD-3-Clause und weitere |
+| ffmpeg mit libmp3lame (optional, nur zum Erzeugen der MP3-Fixture, wird nicht mitgeliefert) | LGPL/GPL |
+| GitHub Actions: `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` (nur CI) | MIT |
 
 ## Marken
 

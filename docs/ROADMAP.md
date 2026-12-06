@@ -1,6 +1,6 @@
 # JAILR – Roadmap
 
-> **Jetzt dran: Stufe 0 – Fundament.**
+> **Jetzt dran: Stufe 1 – Rekordbox-Brücke** (seit 06.12.2026). Stufe 0 abgenommen am 06.12.2026.
 > Wenn eine Stufe abgenommen ist, diese Zeile ändern und das Datum dazuschreiben.
 
 ## Das Zielbild in einem Satz
@@ -35,6 +35,19 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 5. **Plattform-Schicht** (`platform/`) für Dateizugriff, Audio-Ausgabe und später MIDI. Heute gibt es nur eine Web-Umsetzung.
 6. **CI:** GitHub Actions für Build und Tests bei jedem Push und PR.
 
+**Stand 06.12.2026: abgenommen.** (Pull Requests #3 bis #11)
+
+| Schritt | Stand |
+|---|---|
+| 0.1 E2E-Tests | ✅ 8 Testdateien, 11 Golden Files vom Stand v4.0. Seit 0.5 auch die Schreibwege mit Ordnerzugriff (Test-Attrappe). |
+| 0.2 Fixtures | ✅ synthetisch (Klick-Tracks, Collection, Mini-Stick, MP3, Set-Aufnahme). ✅ Jamies Collection anonymisiert (rekordbox 7.2.20, 661 Tracks), wird genau wie in v4.0 eingelesen. **Offen:** echter Stick-Export. |
+| 0.3 Module | ✅ erster Umzug (Formate, Analyse), esbuild, Worker als eigenes Bündel. Exporte byte-gleich. |
+| 0.4 Kern ohne DOM | ✅ Formate, Analyse, Cue-Logik, Quantize in `src/core`, Unit-Tests in Node. **Noch nicht:** Energie, rekordbox-XML (DOMParser), Serato, Set-Planer, Set Master, Datenmodell (kommt mit ADR-003). |
+| 0.5 Plattform-Schicht | ✅ `src/platform/web` für Dateien, Audio-Kontext, Teilen. **Noch nicht:** MIDI (Stufe 4), Speicher (ADR-004). |
+| 0.6 CI | ✅ GitHub Actions (`.github/workflows/test.yml`): Build, Unit- und E2E-Tests bei jedem Push und PR. |
+| Weiterer Umzug | ✅ Serato-Formate, ZIP und Set Master im Kern. Energie und Set-Planer bleiben bewusst in der UI, rekordbox-XML kommt mit Stufe 1 (Entscheidung in `ARCHITEKTUR.md`). |
+| **Abnahme** | ✅ 06.12.2026: Jamie hat seinen normalen Ablauf mit der neuen Version gemacht, kein Unterschied. |
+
 **Abnahme:**
 - Alle E2E-Tests sind vor und nach dem Umbau grün. Die exportierte XML ist bei gleichem Input inhaltlich gleich.
 - Der Build liefert weiterhin eine einzige HTML-Datei mit gültiger CSP und funktioniert offline.
@@ -48,15 +61,24 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 
 1. **JAILR-Datenmodell** (ADR-003): Track, Datei, Beatgrid, Cue/Loop, Playlist/Ordner, Set, Analyse, Herkunft. Mit Schema-Version und Migrationen.
 2. **Import-Adapter** auf dieses Modell:
-   - rekordbox XML (gibt es schon, umziehen)
+   - rekordbox XML (gibt es schon, umziehen nach `src/core`; Prüfstein: Jamies echte Collection, die schon genau wie in v4.0 eingelesen wird)
    - `export.pdb` + ANLZ (gibt es schon, härten und alle Tabellen abdecken)
-   - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Zuerst prüfen, was auf Jamies Sticks liegt und welche rekordbox-Version er nutzt.
+   - **Device Library Plus / OneLibrary** (neuere rekordbox-Versionen legen zusätzlich eine SQLite-Datenbank auf dem Stick ab). Geprüft am 06.12.2026: Jamies Stick hat `exportLibrary.db`, sie ist verschlüsselt. Vorschlag: nicht entschlüsseln, `export.pdb` reicht (Befund und Begründung bei ADR-003). rekordbox-Version: 7.2.20.
 3. **Round-Trip-Tests:** importieren → exportieren → vergleichen. Kein Cue, kein Grid, keine Playlist darf verloren gehen.
 4. **Library-Speicher** hinter einer Repository-Schnittstelle (ADR-004). Erst weiter IndexedDB, SQLite später ohne Umbau der App.
 5. **iPad-Spike** (ADR-001): Capacitor-Hülle um die bestehende Web-App, nativer Ordner-Picker für den USB-Stick mit dauerhafter Berechtigung, Lesen großer Dateien und Audio-Wiedergabe. Ergebnis als Notiz in `ARCHITEKTUR.md`.
 
+| Schritt | Stand |
+|---|---|
+| 1.1 Datenmodell | ✅ v1 in `src/core/model/` mit Unit-Tests (ADR-003). Die App nutzt es noch nicht, das kommt mit den Adaptern. |
+| 1.2 Import-Adapter | ✅ rekordbox-XML: eigener Parser (`src/core/formats/xml.js`) und Adapter (`src/core/adapters/rekordbox-xml.js`), liest Jamies Collection genau wie v4.0. Seit 06.12.2026 liest die App ihre XML darüber (kein `DOMParser` mehr beim Import). ✅ Stick: `src/core/adapters/rekordbox-stick.js` liest `export.pdb` und ANLZ (Grid, Cues, Active Loops) ins Modell. Jamies echter Stick: 479 Tracks, 6 Playlists, 640 Einträge, Prüfung sauber. Seit 06.12.2026 lädt die App den Stick darüber, und die Zuordnung Stick ↔ Collection liegt im Kern (`link.js`). `exportExt.pdb` verschoben (siehe ADR-003). |
+
+| 1.3 Round-Trip | ✅ für XML: echte Collection, synthetische Collection und alle XML-Exporte der App überstehen lesen → schreiben → lesen ohne Verlust (jedes Element, jedes Attribut). Offen: Stick. |
+| 1.4 Library-Speicher | ✅ Repository-Schnittstelle (`src/core/library/store.js`), IndexedDB dahinter in der Plattform-Schicht, Vertragstest und E2E „überlebt Neuladen“ (ADR-004). |
+| 1.5 iPad-Spike | vorbereitet in `spikes/ipad-capacitor` (Testseite mit dem echten Kern, eigenes Swift-Plugin für Ordnerzugriff, Anleitung). JavaScript-Teil am Desktop geprüft. **Wartet auf Jamie:** bauen und testen am Mac und iPad. |
+
 **Abnahme:**
-- Jamies echter Stick wird am iPad geladen. Playlists, Cues, Beatgrids und Ratings stimmen mit rekordbox überein (Stichprobe von 20 Tracks).
+- Jamies echter Stick wird am iPad geladen. Playlists, Cues und Beatgrids stimmen mit rekordbox überein (Stichprobe von 20 Tracks). Ratings nur mit Collection-XML, weil rekordbox 7 sie nicht in die `export.pdb` schreibt (Befund bei ADR-003).
 - Round-Trip mit Jamies echter XML: null Verluste.
 - Der Desktop-Ablauf im Browser funktioniert unverändert.
 

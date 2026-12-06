@@ -26,31 +26,46 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 5. **Keine Pioneer/AlphaTheta-Software.** Keine Firmware, keine Teile davon, keine Logos, kein 1:1-Nachbau ihrer Oberfläche. Formate nur über offene Dokumentation und eigene Messungen nachbauen. Der RX3-Prototyp (rbpi4b) ist nur Referenz für FLX4-MIDI und Audio, nie Grundlage (siehe `docs/LIZENZEN.md`).
 6. **Funktionierendes nicht kaputt machen.** Vor einem Umbau gibt es einen Test, der das alte Verhalten festhält.
 
-## Aufbau (Stand v4.0, Dezember 2026)
+## Aufbau (Stand v4.0, Umbau Stufe 0 läuft, Dezember 2026)
 
 | Pfad | Inhalt |
 |---|---|
-| `src/src.html` | Die ganze App: HTML, CSS und **ein** `<script>`, ca. 2.900 Zeilen und 400 KB. Sehr lange Zeilen. |
-| `src/build.py` | Baut `dist/index.html` (App) und `index.html` (Umzugsseite), bettet die Schrift ein, setzt `config.json` ein, berechnet den CSP-Hash, kopiert `pwa/` nach `dist/`. |
+| `src/app.html` | HTML und CSS der App, Platzhalter `__APP_JS__` für das gebündelte Skript |
+| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `settings` (Einstellungen der Cue-Logik), `bytes`, `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3, Serato, ZIP), `analysis/` (DSP, Grid, Kick, `analyzePcm`), `cues/` (Struktur und Cues, Quantize-Prüfung, Slots und Prüfung vor dem Export), `master/` (Set Master: WAV lesen, Lautheit, True Peak, Lücken, Echo-Fill, Pegel, Limiter, WAV schreiben), `model/` (JAILR-Datenmodell v1 nach ADR-003: Aufbau, Prüfung, Migration), `adapters/` (rekordbox-XML ↔ Modell, Stick → Modell, Zuordnung Stick ↔ Collection), `formats/xml.js` (eigener XML-Parser, ohne DOCTYPE), `library/store.js` (Repository-Schnittstelle für den Speicher, ADR-004). Läuft in Browser, Worker und Node, Unit-Tests in `tests/unit/`. |
+| `src/ui/app.js` | Der Rest der App als **ein** großes Modul (ca. 2.400 Zeilen, sehr lange Zeilen): State, Speicher, Import, Ansichten, Cues, Set-Planer, Set Master, Exporte, Events. Wird Abschnitt für Abschnitt nach `src/core` und `src/ui` aufgeteilt. |
+| `src/platform/` | Plattform-Schicht: Dateien (Ordner-/Speichern-Dialog, Rechte, Lesen/Schreiben, Download), Audio-Kontext, Teilen, Speicher (IndexedDB). Heute nur `web/`. Die App ruft diese Browser-APIs nie direkt auf. |
+| `src/workers/` | Einstiege der Worker für Analyse und Set Master (je ein eigenes Bündel, als Text in die App gelegt) |
+| `src/bundle.mjs` | esbuild: bündelt `src/ui/app.js` + Kern + beide Worker zu `build/app.js` |
+| `src/build.py` | Ruft `bundle.mjs` auf, setzt das Bündel in `app.html` ein, bettet die Schrift ein, setzt `config.json` ein, berechnet den CSP-Hash, schreibt `dist/index.html` und `index.html` (Umzugsseite), kopiert `pwa/` nach `dist/`. |
 | `src/config.json` | Konto-API (leer = aus), Links zu Impressum und Rechtstexten |
 | `src/umzug.html` | Umzugsseite für die alte Adresse |
 | `pwa/` | Manifest, Service Worker, Icons (offline installierbar) |
 | `server/` | Supabase-Schema und Anleitung fürs optionale Konto (EU, RLS) |
+| `tests/` | E2E (Playwright), Fixtures, Golden Files, siehe `tests/README.md` |
 
-**Lies `src/src.html` nie komplett ein**, dafür ist die Datei zu groß. Such nach den Abschnittsmarken `/* ===== … ===== */` und lies gezielt:
+**Lies `src/ui/app.js` nie komplett ein**, dafür ist die Datei zu groß. Such nach den Abschnittsmarken `/* ===== … ===== */` und lies gezielt:
 
-utils · keys · settings & storage · state · import: rekordbox XML · import: rekordbox USB export (export.pdb + ANLZ) · music files · audio decoding · analysis · cue logic · track structure · beatgrid / quantize check · energy rating · manual edits + undo · quality / status · views · render · detail · playback · batch analysis · export plan / diff · export: Serato (inkl. ID3 GEOB „Serato Markers2“) · set planner · backup file · Set Master (WAV, True Peak, Echo-Fill, Pegel, CUE) · problem list (CSV) · modals · events
+settings & storage · state · import: rekordbox XML · import: rekordbox USB export · music files · audio decoding · analysis (Worker-Pool) · cue logic · track structure · beatgrid / quantize check · energy rating · manual edits + undo · quality / status · views · render · detail · playback · batch analysis · export plan / diff · export: Serato (inkl. ID3 GEOB „Serato Markers2“) · set planner · backup file · Set Master (WAV, True Peak, Echo-Fill, Pegel, CUE) · problem list (CSV) · modals · events
 
 Speicher im Browser: IndexedDB `jailr-prep` (Version 3), Einstellungen in `localStorage` (`jailr-prep-settings`). Analyse und Set Master laufen in Web Workern.
 
 ## Befehle
 
 ```bash
-python3 src/build.py                          # baut dist/ und index.html
+npm install                                   # einmalig: esbuild und Playwright (nur Entwicklung)
+python3 src/build.py                          # bündelt mit esbuild, baut dist/ und index.html
 python3 -m http.server -d dist 8000           # dann http://localhost:8000 in Chrome
 ```
 
-Tests gibt es noch keine. Stufe 0 der Roadmap führt sie ein. Danach stehen die Testbefehle hier.
+Tests (einmalig vorher: `npm install` und `npx playwright install chromium`):
+
+```bash
+npm test                                      # Unit-Tests (Node) + E2E-Tests (Playwright), ca. 1–2 Minuten
+npm run test:unit                             # nur der Kern in Node (src/core), ein paar Sekunden
+JAILR_UPDATE_GOLDEN=1 npm test                # Golden Files neu schreiben – nur wenn sich die Ausgabe gewollt ändert
+```
+
+Fixtures und Golden Files: siehe `tests/README.md`. Ändert sich eine Golden File, gehört die Begründung in den PR.
 
 ## Fachwissen, das leicht kaputtgeht
 
@@ -59,13 +74,16 @@ Tests gibt es noch keine. Stufe 0 der Roadmap führt sie ein. Danach stehen die 
 - **Active Loop** gibt es im XML nicht. Nur auf dem Stick über die ANLZ-Dateien, immer mit Sicherung und Rücklesen.
 - **Serato-Cues** werden nur in MP3s geschrieben, als ID3-GEOB. Der Ton bleibt bitgenau.
 - **CSP:** `build.py` verlangt genau ein `<script>`-Tag und hasht dessen Inhalt. Wer Inline-Skripte oder `eval` einführt, macht die App kaputt.
+- **Worker:** Analyse und Set Master sind eigene esbuild-Bündel (`virtual:analysis-worker`, `virtual:master-worker`, Einstiege in `src/workers/`), die als Text in die App kommen und als Blob starten. Kein Code mehr per `toString()` oder aus `document.scripts` in einen Worker legen.
+- **Module:** Alles in `src/core` kommt ohne DOM, `window`, `localStorage` und globale Einstellungen aus. Was die Logik an Einstellungen braucht, bekommt sie als Parameter (Beispiel: `analyzePcm(t, buf, {maxMin})`).
+- **Plattform-Schicht:** Dateidialoge, `createWritable`, Zugriffsrechte, `AudioContext`, Teilen und `indexedDB` nur über `src/platform` (ein Unit-Test prüft das). Von Ordner- und Datei-Handles nur den Teil nutzen, der in `src/platform/index.js` steht – den kann später auch die iPad-Hülle liefern.
 - **Downloads:** Blob-URLs nicht früh freigeben (siehe Fix vom 20.11.2026), sonst meldet Chrome „Fehlgeschlagen“.
 - **Plattform-Grenzen (geprüft Dezember 2026):** Safari auf iPad und iPhone hat weder `showDirectoryPicker` noch funktionierendes `webkitdirectory` und auch kein Web MIDI. Chrome auf Android hat beides.
 
 ## Fertig heißt
 
 - `python3 src/build.py` läuft, die App startet ohne Konsolenfehler, CSP intakt.
-- Tests grün (sobald es welche gibt). Neue Logik hat Tests.
+- Tests grün, lokal (`npm test`) und in der CI auf GitHub (Workflow „Tests“). Neue Logik hat Tests.
 - Betroffene Abläufe von Hand geprüft. Die Testanleitung für Jamie steht in der Antwort.
 - README und `docs/` angepasst, falls sich Verhalten oder Plan geändert haben.
 - Kleine Commits mit deutschen Commit-Messages. Ein Branch pro Thema, Merge über Pull Request. Nie auf `main` force-pushen.

@@ -31,7 +31,7 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 | Pfad | Inhalt |
 |---|---|
 | `src/app.html` | HTML und CSS der App, Platzhalter `__APP_JS__` für das gebündelte Skript |
-| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3), `analysis/` (DSP, Grid, Kick, `analyzePcm`). Läuft in Browser, Worker und Node. |
+| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `settings` (Einstellungen der Cue-Logik), `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3), `analysis/` (DSP, Grid, Kick, `analyzePcm`), `cues/` (Struktur und Cues, Quantize-Prüfung, Slots und Prüfung vor dem Export). Läuft in Browser, Worker und Node, Unit-Tests in `tests/unit/`. |
 | `src/ui/app.js` | Der Rest der App als **ein** großes Modul (ca. 2.400 Zeilen, sehr lange Zeilen): State, Speicher, Import, Ansichten, Cues, Set-Planer, Set Master, Exporte, Events. Wird Abschnitt für Abschnitt nach `src/core` und `src/ui` aufgeteilt. |
 | `src/workers/analysis.worker.js` | Einstieg des Analyse-Workers (eigenes Bündel, als Text in die App gelegt) |
 | `src/bundle.mjs` | esbuild: bündelt `src/ui/app.js` + Kern + Worker zu `build/app.js` |
@@ -59,7 +59,8 @@ python3 -m http.server -d dist 8000           # dann http://localhost:8000 in Ch
 Tests (einmalig vorher: `npm install` und `npx playwright install chromium`):
 
 ```bash
-npm test                                      # E2E-Tests (Playwright): baut dist/, erzeugt Fixtures, ca. 1 Minute
+npm test                                      # Unit-Tests (Node) + E2E-Tests (Playwright), ca. 1–2 Minuten
+npm run test:unit                             # nur der Kern in Node (src/core), ein paar Sekunden
 JAILR_UPDATE_GOLDEN=1 npm test                # Golden Files neu schreiben – nur wenn sich die Ausgabe gewollt ändert
 ```
 

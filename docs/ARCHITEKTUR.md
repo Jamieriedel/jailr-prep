@@ -82,6 +82,12 @@ tests/
 - Beleg: alle E2E-Tests und Golden Files sind vor und nach dem Umzug byte-gleich grün; zusätzlich prüft der Test, dass die Analyse wirklich in Web Workern läuft.
 - **Noch in `src/ui/app.js`:** State und Speicher, rekordbox-XML lesen/schreiben (hängt an `DOMParser`), Cue-Logik und Struktur (hängen an `S` und `t.manual`), Energie, Serato-Formate, Set-Planer, Set Master (`SMCORE`), Teilen, Konto, Ansichten, Events. Nächste Schritte in dieser Reihenfolge: Cue-Logik/Struktur/Energie/Quantize → Serato/ZIP/WAV/CUE-Formate → Set-Planer-Score und `SMCORE` → rekordbox-XML (braucht einen eigenen kleinen XML-Leser oder bleibt beim DOMParser, Entscheidung in Stufe 1 mit ADR-003) → State/Storage → Plattform-Schicht → UI.
 
+**Stand 06.12.2026 (Stufe 0.4, Kern ohne DOM):**
+- Umgezogen nach `src/core/cues/` (Code unverändert, nur `export` und Imports): `cues.js` (Struktur, Phrasen, A/B/D/F/G/H, Emergency Loop), `quantize.js` (Grid-Prüfung und Korrektur für den Export), `plan.js` (Cue-Zeiten, Slot-Belegung, `validate`, `needsConfirm`).
+- Die Einstellungen `S` liegen jetzt in `src/core/settings.js` als Live-Bindung (`export let S`, `setSettings()`). Die App lädt und speichert sie weiter in `localStorage`, der Kern liest nur. Das ist ein Zwischenschritt: sauberer wäre, die Werte als Parameter zu übergeben. Das kommt, wenn das Datenmodell steht (ADR-003), sonst müsste jede Funktion der Cue-Logik umgeschrieben werden.
+- Unit-Tests in Node (`tests/unit/`, `node --test`, keine neue Abhängigkeit): Formate, Analyse, Quantize, Cues. Die Cue-Zeiten in Node sind dieselben wie im Browser-Export (Golden File). Ein Test sorgt dafür, dass `src/core` ohne Browser-Objekte auskommt.
+- **Noch nicht im Kern:** Energie-Bewertung (hängt an der Track-Liste im State), rekordbox-XML lesen/schreiben (`DOMParser`/`XMLSerializer`), Serato-Formate, ZIP/WAV/CUE, Set-Planer-Score, `SMCORE`. Reihenfolge wie oben.
+
 ---
 
 ## ADR-003 – JAILR-Datenmodell
@@ -147,4 +153,7 @@ Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten 
 - **06.12.2026 – Mini-Stick selbst geschrieben.** Der PDB/ANLZ-Writer in `tests/fixtures/lib/pioneer.mjs` folgt der offenen Doku von Deep Symmetry, kein fremder Code. Er kann nur das, was die Tests brauchen (eine Seite pro Tabelle, ≤ 16 Zeilen). Für das Schreiben auf echte Sticks (Stufe 3) ist er **nicht** gedacht.
 - **06.12.2026 – Echte Daten.** Jamies Collection kommt anonymisiert nach `tests/fixtures/real/` (Skript `anonymize-xml.mjs`). Ein echter Stick-Export enthält Titel und Pfade im Klartext und bleibt deshalb in `tests/fixtures/private/` (nicht im Repo).
 - **06.12.2026 – E2E-Tests ohne System-Dateidialoge.** Die Tests schalten `showSaveFilePicker`/`showDirectoryPicker` ab. Die App nimmt dann `<input>` und Download, genau wie in Safari/Firefox. Schreibwege mit Ordnerzugriff (Serato-Cues in MP3, Active Loops, feste XML-Datei) sind deshalb noch nicht automatisch getestet; das kommt mit einer Test-Attrappe der Plattform-Schicht.
+- **06.12.2026 – Unit-Tests mit `node --test` statt Vitest.** Node bringt den Testläufer mit, keine weitere Abhängigkeit, keine Lizenzfrage. Reicht für reine Funktionen. Falls später TypeScript kommt, kann man umsteigen.
+- **06.12.2026 – Einstellungen als geteilter Zustand im Kern.** `src/core/settings.js` statt Parameter überall, siehe Stand 0.4 bei ADR-002.
+- **06.12.2026 – Build braucht jetzt Node.** `python3 src/build.py` ruft esbuild auf (`npm install` einmalig). Wer kein Node hat: `JAILR_NO_BUNDLE=1` mit einem fertigen `build/app.js`.
 - **06.12.2026 – Golden Files vom Stand v4.0.** `tests/e2e/golden/` enthält die Exporte des unveränderten Codes. Nach dem Umbau müssen sie Byte für Byte gleich sein. `@playwright/test` ist fest gepinnt, weil die Analyse vom Resampling der Chromium-Version abhängt.

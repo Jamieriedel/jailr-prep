@@ -54,7 +54,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 
 ## Entwicklung
 
-Live: https://jamieriedel.com/JAILR-Prep/ (Ordner `JAILR-Prep/` im Repo jamieriedel-website). `python3 src/build.py` baut die App aus `src/src.html` nach `dist/index.html` und die Umzugsseite der alten Adresse nach `index.html`: bettet die Schrift ein und setzt den CSP-Hash des Skripts.
+Live: https://jamieriedel.com/JAILR-Prep/ (Ordner `JAILR-Prep/` im Repo jamieriedel-website). `npm install` (einmalig), dann `python3 src/build.py`: esbuild bündelt `src/ui/app.js` und `src/core/` zu einem Skript, `build.py` baut daraus mit `src/app.html` nach `dist/index.html` und die Umzugsseite der alten Adresse nach `index.html`: bettet die Schrift ein und setzt den CSP-Hash des Skripts.
 Schrift: Space Grotesk (SIL Open Font License).
 
 Made by JAILR.

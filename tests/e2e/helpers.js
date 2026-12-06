@@ -9,19 +9,20 @@ export const GOLDEN = path.resolve('tests/e2e/golden');
 export const manifest = () => JSON.parse(fs.readFileSync(path.join(FX, 'manifest.json'), 'utf8'));
 
 /**
- * App öffnen wie am Desktop, aber ohne Dateidialoge des Systems: Ohne showSaveFilePicker/showDirectoryPicker nimmt die App
+ * App öffnen wie am Desktop, aber ohne Dateidialoge des Systems (außer mit pickers: true und fake-fs.js): Ohne showSaveFilePicker/showDirectoryPicker nimmt die App
  * die Wege über <input> und Download, die Playwright bedienen kann. Fehler auf der Seite werden gesammelt.
  */
-export async function openApp(page) {
+export async function openApp(page, { pickers = false } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.addInitScript(() => {
-    for (const k of ['showSaveFilePicker', 'showDirectoryPicker', 'showOpenFilePicker']) {
+  // pickers: true = die Dialoge kommen von der Test-Attrappe (fake-fs.js), nicht abschalten
+  await page.addInitScript((keep) => {
+    if (!keep) for (const k of ['showSaveFilePicker', 'showDirectoryPicker', 'showOpenFilePicker']) {
       try { Object.defineProperty(window, k, { value: undefined, configurable: true }); } catch (e) {}
     }
     try { localStorage.setItem('jailr-tour', 'seen'); } catch (e) {}
-  });
+  }, pickers);
   await page.clock.setFixedTime(new Date('2026-12-06T12:00:00')); // Datum in Dateinamen und LIESMICH fest
   await page.goto('index.html?notour');
   await expect(page.locator('#btnSrc')).toBeVisible();

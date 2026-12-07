@@ -356,7 +356,7 @@ function computeView(){
 }
 
 /* ================= render ================= */
-function renderAll(){renderTop();renderSide();renderBar();renderMain();renderDetail();if(PLAN.on||SM.on||decksOn()){$('#bar').hidden=true;$('#main').hidden=true;$('#detail').classList.add('hidden');if(PLAN.on)renderPlan();if(decksOn())renderDecks()}}
+function renderAll(){if(WANT&&state.source&&state.tracks.size){const v=WANT;WANT=null;setView(v);if(v!=='prep')renderSide();return}renderTop();renderSide();renderBar();renderMain();renderDetail();if(PLAN.on||SM.on||decksOn()){$('#bar').hidden=true;$('#main').hidden=true;$('#detail').classList.add('hidden');if(PLAN.on)renderPlan();if(decksOn())renderDecks()}}
 function musicLabel(){const all=[...state.tracks.values()],found=all.filter(t=>t.file).length;return state.fileCount?(all.length?`Musik: ${found}/${all.length} gefunden`:`${state.fileCount} Dateien`):'Musik verbinden'}
 function renderTop(){
   const pl=$('#pillLib'),pm=$('#pillMusic'),all=[...state.tracks.values()],found=all.filter(t=>t.file).length,lw=state.source==='usb'&&!state.lib;
@@ -364,7 +364,7 @@ function renderTop(){
   pm.className=state.fileCount&&found?'ok':state.source?'warn':'';pm.querySelector('.mt').textContent=state.fileCount?(all.length?`Musik: ${found} von ${all.length} gefunden`:`${state.fileCount} Dateien`):'Musik verbinden';
   $('#btnSrc').className='pill'+(state.source?(lw||!found?' warn':' ok'):'');$('#srcTxt').textContent=!state.source?'Quelle wählen':lw?'Collection fehlt':!found?'Musik verbinden':state.source==='usb'?state.volName:`${state.tracks.size} Tracks`;
   $('#srcRe').innerHTML=DIRS.list.slice(0,2).map((d,i)=>`<button data-re="${i}" role="menuitem"><span class="dot"></span><div>„${esc(d.name)}“ wieder verbinden</div></button>`).join('');
-  $('#btnAnalyze').disabled=!state.source||state.busy;$('#btnExport').disabled=!state.source;
+  $('#btnAnalyze').disabled=!state.source||state.busy;$('#btnExport').disabled=!state.source;$('#btnAnalyze').style.display=state.source?'':'none';$('#btnExport').closest('.menu-wrap').style.display=state.source?'':'none';
   const n=state.sel.size>1?state.sel.size:0;$('#btnAnalyzeTxt').textContent=n?`${n} analysieren`:'Playlist analysieren';
 }
 const musicOk=()=>state.fileCount>0&&[...state.tracks.values()].some(t=>t.file);
@@ -430,14 +430,16 @@ function heroDeck(){
     <div class="deck-head"><span class="art big"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg></span><div><b>Hermès</b><span>Vermeer</span></div><span class="chip-k">6A</span><span class="chip-b">150 BPM</span></div>
     <div class="padgrid">${pads.map(([l,c,o])=>`<i class="${o?'lit':''}" style="${c?`--c:${c};`:''}--d:${o*0.45}s">${o?l:''}</i>`).join('')}</div>
     <svg class="wave" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="${F*W}" y="0" width="${(G-F)*W}" height="${H}" fill="rgba(255,154,31,.08)"/>${svg}${mk(0.012,CUE.A.col,'A')}${mk(F,'#FF9A1F','G')}${mk(L0,'#3D9BFF','Loop')}${mk(G,'#F0443A','H')}<rect class="ph" x="0" y="4" width="1.5" height="${H-4}" fill="#fff"/></svg></div></div>`}
+/** Die drei Wege zu Tracks, auf der Startseite und im Dialog „Erst Tracks laden“. */
+function choices(coarse){return`<div class="pick3"><button class="pick" data-act="dir"><b>${coarse?'Audiodateien vom Gerät':'Mein USB-Stick'}</b><span>${coarse?'Einzelne Tracks auswählen.':'rekordbox-Stick einstecken und hier auswählen. Playlists und Cues kommen mit.'}</span></button><button class="pick" data-act="xml"><b>Meine rekordbox-Library</b><span>In rekordbox: Datei → Collection im xml-Format exportieren. Die Datei hier öffnen.</span></button><button class="pick demo" data-act="demo"><b>Erst mal ausprobieren</b><span>6 Demo-Tracks, keine eigene Musik nötig.</span></button></div>`}
 function renderMain(){
   const m=$('#main');
   if(!state.source){
     const coarse=matchMedia('(pointer:coarse)').matches;
     m.innerHTML=`<div class="empty"><section class="hero"><div class="hero-txt"><h1>Jeder Track bereit für den Mix.</h1>
     <p>Analysieren, Cues setzen, Set planen, Übergänge hören, Aufnahme mastern. Alles läuft in deinem Browser, deine Musik verlässt nie den Rechner.</p>
-    <div class="row"><button class="btn primary lg" data-act="xml">rekordbox XML laden</button><button class="btn lg" data-act="dir">${coarse?'Audiodateien wählen':'USB-Stick wählen'}</button><button class="btn ghost lg" data-act="demo" title="Sechs kleine Demo-Tracks, im Gerät erzeugt. Nichts wird geladen.">Demo ausprobieren</button><button class="btn ghost lg" data-act="tour">Tutorial</button></div></div>${heroDeck()}</section>
-    <ol class="three"><li><b>Vorbereiten</b>Library oder Stick laden, analysieren. Energie, Lautheit, Beatgrid, auf Wunsch Cues.</li><li><b>Planen</b>Set vorschlagen lassen und jeden Übergang fertig gemixt anhören.</li><li><b>Spielen</b>Zurück nach rekordbox oder Serato, oder als Link teilen.</li><li><b>Mastern</b>Aufnahme nach dem Gig fertig machen. <button class="lnk" data-act="master">Set Master öffnen</button></li></ol>
+    ${choices(coarse)}<p class="sub2"><button class="lnk" data-act="tour">Kurze Tour: so funktioniert JAILR</button></p></div>${heroDeck()}</section>
+    <ol class="three"><li><b>Vorbereiten</b>Library oder Stick laden, analysieren. Energie, Lautheit, Beatgrid, auf Wunsch Cues.</li><li><b>Planen</b>Set vorschlagen lassen und jeden Übergang fertig gemixt anhören.</li><li><b>Spielen</b>Auf zwei Decks auflegen, gern mit Controller. Oder zurück nach rekordbox und Serato.</li><li><b>Mastern</b>Aufnahme nach dem Gig fertig machen. <button class="lnk" data-act="master">Set Master öffnen</button></li></ol>
     ${DIRS.list.length?`<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">${DIRS.list.map((d,i)=>`<button class="btn" data-re="${i}">„${esc(d.name)}“ wieder verbinden</button>`).slice(0,2).join('')}</div>`:''}
     <p class="foot-tip">${coarse?'Am Handy lassen sich XML und einzelne Audiodateien wählen, ganze Ordner und Sticks nur am Rechner.':'Tipp: XML, Musikordner oder Stick einfach ins Fenster ziehen.'}</p><div class="hin">${HIN(null)}</div><p class="foot-legal">${LEGAL()}</p></div>`;
     $$('#main img[data-opt]').forEach(i=>{i.addEventListener('error',()=>i.remove());i.addEventListener('load',()=>i.classList.add('on'));if(i.complete&&i.naturalWidth)i.classList.add('on')});return}
@@ -886,10 +888,11 @@ function planApply(d){const by=new Map();for(const t of state.tracks.values())if
   for(const k of['name','min','play','curve','pts','tol','half','boost','prio','all'])if(d[k]!=null||k==='pts')PLAN[k]=d[k]??null;if(!CURVES[PLAN.curve])PLAN.curve='journey';
   PLAN.pls=new Set((d.pls||[]).map(n=>n==='*'?-1:state.playlists.findIndex(p=>[...p.folder,p.name].join('/')===n)).filter(i=>i>=-1&&(i===-1||state.playlists[i])));PLAN.sel=null;return d.tracks.length-PLAN.ids.length}
 async function planLoad(){PLAN.ids=[];PLAN.lock.clear();PLAN.pls.clear();PLAN.hist.length=0;PLAN.redo.length=0;PLAN.intro=PLAN.outro='';const d=await IDB.get('sets','__cur');if(d)planApply(d);PLAN.names=[...(await IDB.all('sets')).keys()].filter(k=>k!=='__cur');if(PLAN.on)renderPlan()}
-function setView(v){if(MIX.st!=='stop')MIX.stop();const on=v==='plan',sm=v==='master',dk=v==='decks';if((on||dk)&&!state.source){toast('Erst eine Library oder einen Stick laden.');return}if(dk)stop();document.body.classList.toggle('decking',dk);$('#decks').hidden=!dk;showDecks(dk);if(SM.on!==sm){stop();SM.quiet()}PLAN.on=on;SM.on=sm;document.body.classList.toggle('planning',on||sm);document.body.classList.toggle('mastering',sm);for(const b of $$('#viewSw button')){const x=b.dataset.view===v;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x)}
+let WANT=null; // Ansicht, die nach dem Laden der Tracks geöffnet wird
+function setView(v){if(MIX.st!=='stop')MIX.stop();const on=v==='plan',sm=v==='master',dk=v==='decks';if((on||dk)&&!state.source){openModal('needsrc',{v});WANT=v;return}if(dk)stop();document.body.classList.toggle('decking',dk);$('#decks').hidden=!dk;showDecks(dk);if(SM.on!==sm){stop();SM.quiet()}PLAN.on=on;SM.on=sm;document.body.classList.toggle('planning',on||sm);document.body.classList.toggle('mastering',sm);for(const b of $$('#viewSw button')){const x=b.dataset.view===v;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x)}
   $('#plan').hidden=!on;$('#master').hidden=!sm;$('#main').hidden=on||sm||dk;$('#bar').hidden=on||sm||dk;if(dk){state.focus=null;$('#detail').classList.add('hidden');renderTop();renderPlayer();return}
   if(on){if(!PLAN.pls.size&&!PLAN.ids.length)PLAN.pls.add(state.cur);state.focus=null;$('#detail').classList.add('hidden');renderPlan()}
-  else if(sm){state.focus=null;$('#detail').classList.add('hidden');renderSm();let no=false;try{no=localStorage.getItem('jailr-smintro')==='1'}catch(e){}if(!no&&!SM.seen){SM.seen=true;openModal('smintro')}}
+  else if(sm){state.focus=null;$('#detail').classList.add('hidden');renderSm();}
   else renderAll();renderTop();renderPlayer()}
 /* ---- view ---- */
 const hms=s=>{s=Math.round(s/60);return s>=60?`${Math.floor(s/60)} h ${String(s%60).padStart(2,'0')} min`:`${s} min`};
@@ -1632,6 +1635,8 @@ function openModal(kind,ctx){
     <div class="note warn">Importierst du damit nach rekordbox, kann es deine Tracks <b>doppelt</b> anlegen. rekordbox erkennt Tracks nur am exakten Pfad.</div>
     <p style="color:var(--smoke);line-height:1.6">So bekommst du die richtige Datei: rekordbox → <b>Datei → Collection im xml-Format exportieren</b>. Liegt deine Library wirklich auf einer externen Platte, kannst du weitermachen.</p>
     </div><div class="foot"><button class="btn ghost" data-close>${ctx?.attach?'Abbrechen':'Trotzdem weiter'}</button><button class="btn primary" data-act="loadLib">Andere XML laden</button></div>`;
+  }else if(kind==='needsrc'){const W={plan:['Set-Planer','Aus deinen Tracks ein Set bauen: Reihenfolge nach Energie und Tonart, jeden Übergang vorab anhören.'],decks:['Decks','Deine Tracks auf zwei Decks auflegen, mit Touch oder Controller.']}[ctx.v]||['JAILR',''];
+    h=`<h2>${W[0]}: erst Tracks laden</h2><p class="sub">${W[1]} Dafür braucht JAILR deine Musik. Woher kommt sie?</p><div class="body">${choices(matchMedia('(pointer:coarse)').matches)}<p class="pnote" style="margin-top:12px">Danach geht es direkt hier weiter.</p></div><div class="foot"><button class="btn ghost" data-close>Später</button></div>`;
   }else if(kind==='needdir'){const c=ctx.what==='Contents';
     h=`<h2>${c?'Noch die Musik verbinden':'Noch die Playlists verbinden'}</h2><p class="sub">Der Browser darf nur in Ordner schauen, die du auswählst. Aus „${esc(ctx.h.name)}“ kommt er nicht heraus.</p><div class="body">
     <p style="color:var(--smoke);line-height:1.6">${c?'Playlists, Beatgrids und Cues sind geladen. Es fehlt der Ordner <b>Contents</b> mit der Musik.':'Die Musik ist verbunden. Es fehlt der Ordner <b>PIONEER</b> mit Playlists und Beatgrids (oder deine Collection-XML).'}</p>
@@ -1692,11 +1697,12 @@ function openModal(kind,ctx){
     m.onchange=e=>{if(e.target.id==='ctlPre'){CT.map=CTL_PRESETS[e.target.value].make();ctlSave();CT.hit=null;ctlRender();toast('Vorlage geladen: '+CTL_PRESETS[e.target.value].name)}}}
   if(kind==='account')m.onclick=e=>{const b=e.target.closest('[data-acc]');if(b)accAct(b.dataset.acc,b)};
   if(kind==='accmerge')m.onclick=e=>{const b=e.target.closest('[data-mg]');if(!b)return;const r=b.dataset.mg;ctx.done=1;closeModal();ctx.res(r==='x'?null:r==='dev')};
+  if(kind==='needsrc')m.onclick=e=>{const a=e.target.closest('[data-act]');if(!a)return;const v=ctx.v,k=a.dataset.act;closeModal();WANT=v;if(k==='xml')$('#inXml').click();else if(k==='dir')pickMusic();else if(k==='demo')loadDemo()};
   if(kind==='needdir')m.onclick=e=>{const a=e.target.closest('[data-act=pickMore]');if(a){closeModal();pickDir(ctx.h)}};
   const f=m.querySelector('input,select,button.primary');if(f)f.focus();
 }
 function rdelClick(e){const d=e.target.closest('[data-rdel]');if(!d)return false;const x=(S.recipes||[]).find(r=>r.id===d.dataset.rdel);if(!x)return true;S.recipes=S.recipes.filter(r=>r!==x);if(S.recipe===x.id)S.recipe='auto';saveS();relCache=null;openModal('settings');renderMain();renderDetail();toast(`Rezept „${x.name}“ gelöscht. Tracks, die es schon haben, behalten ihre Regeln.`);return true}
-function closeModal(){if(CT.learn)ctlStart(null);if(modalCtx&&modalCtx.res&&!modalCtx.done){const r=modalCtx.res;modalCtx.done=1;r(null)}$('#modalBg').classList.remove('on');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function closeModal(){WANT=null;if(CT.learn)ctlStart(null);if(modalCtx&&modalCtx.res&&!modalCtx.done){const r=modalCtx.res;modalCtx.done=1;r(null)}$('#modalBg').classList.remove('on');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 
 /* ================= events ================= */
 async function readXmlFile(f){try{loadXml(await f.text(),f.name)}catch(e){toast(e.message,1)}}
@@ -1836,4 +1842,4 @@ renderAll();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#btnInst').hidden=false});addEventListener('appinstalled',()=>{$('#btnInst').hidden=true;toast('Installiert. JAILR Prep startet jetzt auch offline.')});$('#btnInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#btnInst').hidden=true};
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:'&&/\/JAILR-Prep\//.test(location.pathname))navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 const isShare=location.hash.startsWith('#set=');SHARE.init();ACC.init();Promise.all([XMLF.init(),DIRS.init()]).then(()=>{if(!state.source&&DIRS.list.length)renderMain()});
-try{if(!isShare&&!localStorage.getItem('jailr-tour')&&!/[?&]notour/.test(location.search)){localStorage.setItem('jailr-tour','seen');setTimeout(()=>{if(!$('#modalBg').classList.contains('on'))openModal('tour',{i:0})},700)}}catch(e){}
+// Kein Tutorial von selbst: die Startseite erklärt die drei Wege, die Tour gibt es per Knopf.

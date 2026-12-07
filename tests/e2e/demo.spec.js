@@ -16,13 +16,19 @@ test('Demo ausprobieren: ohne eigene Musik zur fertigen Analyse', async ({ page 
   await expectNoErrors(page, errors);
 });
 
-test('Erster Besuch: Demo direkt aus dem Tutorial starten', async ({ page }) => {
+test('Erster Besuch: kein Dialog, drei klare Wege; Tab ohne Tracks führt zum Laden und danach in den Tab', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto('index.html');
-  await expect(page.locator('.tour')).toBeVisible();
-  await page.locator('[data-tdemo]').click();
-  await expect(page.locator('#modalBg')).not.toHaveClass(/on/);
-  await page.waitForFunction(() => window.APP.tracks.size === 6, null, { timeout: 60_000 });
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#modalBg')).not.toHaveClass(/on/); // kein Tutorial von selbst
+  await expect(page.locator('#main .pick')).toHaveCount(3);
+  await expect(page.locator('#btnAnalyze')).toBeHidden(); // nichts Graues ohne Funktion
+  // Decks ohne Tracks: kein Abweisen, sondern die drei Wege, danach direkt in die Decks
+  await page.locator('[data-view="decks"]').click();
+  await expect(page.locator('#modal h2')).toContainText('Decks');
+  await page.locator('#modal [data-act="demo"]').click();
+  await expect(page.locator('#decks')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-view="decks"]')).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);
 });

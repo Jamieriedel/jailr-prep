@@ -1,18 +1,19 @@
-// JAILR iPad-Spike: misst, ob die Capacitor-Hülle trägt (ADR-001). Nutzt den echten Kern (Stick-Adapter, Datenmodell, Speicher).
+// WAVR iPad-Spike: misst, ob die Capacitor-Hülle trägt (ADR-001). Nutzt den echten Kern (Stick-Adapter, Datenmodell, Speicher).
 import { readRekordboxStick } from '../../../src/core/adapters/rekordbox-stick.js';
 import * as M from '../../../src/core/model/index.js';
 import { openStore } from '../../../src/platform/web/storage.js';
 import { walkPlaylists } from '../../../src/core/model/index.js';
+import { registerPlugin } from '@capacitor/core';
 
 const $ = (s) => document.querySelector(s);
 const out = [];
-const log = (msg) => { out.push(msg); $('#log').textContent = out.join('\n'); };
+const log = (msg) => { out.push(msg); $('#log').textContent = out.join('\n'); console.log('[spike] ' + msg); };
 const ms = (t0) => Math.round(performance.now() - t0) + ' ms';
 const FA = () => {
   const C = window.Capacitor;
   if (window.__FA) return window.__FA; // Test-Attrappe am Desktop
   if (!C) throw new Error('Keine Capacitor-Hülle: diese Seite läuft nur in der iPad-App.');
-  return C.Plugins.FolderAccess || C.registerPlugin('FolderAccess');
+  return (FA.p ||= registerPlugin('FolderAccess'));
 };
 const b64 = (s) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const read = async (path, offset, length) => b64((await FA().readFile({ path, offset, length })).data);
@@ -77,4 +78,14 @@ const actions = {
 };
 
 for (const [k, fn] of Object.entries(actions)) $(`[data-a="${k}"]`).addEventListener('click', fn);
-log(`JAILR iPad-Spike · ${navigator.userAgent}`);
+log(`WAVR iPad-Spike · ${navigator.userAgent}`);
+
+// Automatischer Lauf im Simulator (CI, SPIKE_AUTO=1 beim Bauen): Test-Stick aus den Dokumenten der App statt echtem Stick.
+// Ordnerwahl und „Nach Neustart“ brauchen echte Hände und einen echten Stick, die bleiben für Jamie.
+if (__SPIKE_AUTO__) {
+  (async () => {
+    await step(async () => { const r = await FA().useAppFolder({ name: 'JAILRSTICK' }); log(`Test-Stick: ${r.name}`); })();
+    for (const a of ['stick', 'big', 'play', 'big10k']) await actions[a]();
+    log('SPIKE-ENDE');
+  })();
+}

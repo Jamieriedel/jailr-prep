@@ -1,4 +1,4 @@
-// JAILR iPad-Spike (ADR-001): Ordner oder USB-Stick über die Dateien-App wählen, Zugriff dauerhaft merken, Dateien lesen.
+// WAVR iPad-Spike (ADR-001): Ordner oder USB-Stick über die Dateien-App wählen, Zugriff dauerhaft merken, Dateien lesen.
 // Eigener Code, nur Apple-APIs (UIDocumentPicker, Security-Scoped Bookmarks, FileHandle) und Capacitor (MIT).
 // Ungetestet geschrieben (in der Cloud gibt es kein Xcode). Kompilierfehler bitte mit der genauen Meldung zurückmelden.
 import Foundation
@@ -16,6 +16,7 @@ public class FolderAccessPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         CAPPluginMethod(name: "list", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stat", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "useAppFolder", returnType: CAPPluginReturnPromise),
     ]
 
     private var root: URL?
@@ -71,6 +72,20 @@ public class FolderAccessPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         } catch {
             call.reject("Lesezeichen ungültig: \(error.localizedDescription)")
         }
+    }
+
+    // Nur für den automatischen Test im Simulator (CI): Ordner in den eigenen Dokumenten der App statt Stick.
+    // Ein echter Stick lässt sich im Simulator nicht anstecken, die Lesewege danach sind dieselben.
+    @objc func useAppFolder(_ call: CAPPluginCall) {
+        let name = call.getString("name") ?? ""
+        if name.isEmpty || name.contains("/") || name.contains("..") { call.reject("Ungültiger Name"); return }
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { call.reject("Keine Dokumente"); return }
+        let url = docs.appendingPathComponent(name)
+        var dir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &dir), dir.boolValue else { call.reject("Ordner fehlt: \(name)"); return }
+        root?.stopAccessingSecurityScopedResource()
+        root = url
+        call.resolve(["name": name])
     }
 
     // Pfad relativ zum gewählten Ordner, nie darüber hinaus.

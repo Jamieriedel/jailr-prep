@@ -1,0 +1,60 @@
+# iPad-Hülle (ADR-001): baut die Capacitor-Hülle mit dem Spike für den iPad-Simulator und lässt ihn dort automatisch laufen.
+# Braucht kein Apple-Konto (Simulator, ohne Signieren). macOS-Runner sind für öffentliche Repos kostenlos.
+# Ergebnis: Log im Schritt „Im iPad-Simulator starten“, Bildschirmfoto als Artefakt „ipad-simulator“.
+name: iPad-Hülle
+
+on:
+  push:
+    paths: ['spikes/ipad-capacitor/**', 'src/core/**', 'src/platform/**', '.github/workflows/ipad.yml']
+  pull_request:
+    paths: ['spikes/ipad-capacitor/**', 'src/core/**', 'src/platform/**', '.github/workflows/ipad.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: spikes/ipad-capacitor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Werkzeuge (esbuild) und Test-Stick
+        working-directory: .
+        run: npm ci && npm run -s fixtures
+      - name: Capacitor (MIT) installieren
+        run: npm install --no-audit --no-fund
+      - name: Spike bauen (automatischer Lauf)
+        run: SPIKE_AUTO=1 node build.mjs
+      - name: iOS-Projekt erzeugen
+        run: npx cap add ios && npx cap sync ios
+      - name: Plugin eintragen
+        run: |
+          ruby -e "require 'xcodeproj'" 2>/dev/null || sudo gem install xcodeproj --no-document
+          ruby ci/prepare-ios.rb
+      - name: Für den Simulator bauen
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then SRC="-workspace App.xcworkspace"; else SRC="-project App.xcodeproj"; fi
+          xcodebuild $SRC -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ../../build \
+            CODE_SIGNING_ALLOWED=NO build | tail -40; test ${PIPESTATUS[0]} = 0
+      - name: Im iPad-Simulator starten
+        run: ci/run-simulator.sh
+      - name: Ergebnis hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipad-simulator
+          path: spikes/ipad-capacitor/ci-out/
+          retention-days: 14

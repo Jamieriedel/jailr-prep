@@ -13,6 +13,8 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - **Hot Cue B** (Bass Swap): spätestens hier im Track sein, am ersten vollen Abschnitt nach A
 - **Hot Cue D + F**: erste Transition, genau 16 Takte voller Groove bis zu einem Abschnittsende
 - **Hot Cue G + H** (zweite Transition) als 32-Beat-Mix-Out-Fenster: H am echten Energieabfall (Outro, Breakdown oder Trackende), nie mitten in Break oder Fill
+- **Highlight-Loops auf C und E** (frei, nur wenn du sie setzt): Hot Cue mit Loop, 4 bis 32 Beats, z. B. auf den Drops
+- **Cues über Anker und Abstände:** jeder Cue kann an einem Anker hängen (Groove-Start, Drops, Breakdown, Outro-Start, letzter Downbeat, eigener Anker) oder an einem anderen Cue, mit Abstand in Beats. Anker verschieben zieht die Cues mit. Rezepte Lang, Standard, Kurz und Open Format, auch für mehrere Tracks
 - **Emergency Loop** als Memory Loop hinter H: 16, 8 oder 4 Beats, die längste Länge, die nahtlos läuft. Auf dem Stick als **Active Loop** schaltbar
 - **Set-Planer:** Reihenfolge nach Key (Camelot), Tempo und Energiekurve, mit Score und Begründung pro Übergang, Export als rekordbox-Playlist oder Serato-Crate
 - **Energie 1–5** als Rating (Tempo, Dichte, Drive, Bass, Höhen – unabhängig von der Master-Lautstärke), per Klick überschreibbar

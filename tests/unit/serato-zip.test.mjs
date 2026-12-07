@@ -7,6 +7,7 @@ import { seratoLoc, crateBytes, dbBytes, writeSeratoMp3, readM2, m2Payload, isM2
 import { cat, enc16, asc } from '../../src/core/bytes.js';
 import { setSettings } from '../../src/core/settings.js';
 import { DEFAULTS } from '../../src/core/constants.js';
+import { RECIPES } from '../../src/core/cues/anchors.js';
 
 const u16be = (s) => Buffer.from(enc16(s));
 
@@ -91,4 +92,16 @@ test('Serato-Cues: ohne bestätigte Cues nur die vorhandenen rekordbox-Hot-Cues,
   assert.equal(r.wrote, 0);
   assert.deepEqual(markers(r.bytes).map((e) => e.name), ['COLOR', 'CUE']);
   assert.throws(() => writeSeratoMp3(new Uint8Array([1, 2, 3, 4]).buffer, t), /Keine gültige MP3/);
+});
+
+test('Serato-Cues: Highlight-Loops C und E kommen als gespeicherte Loops dazu, zweimal schreiben = gleich', async () => {
+  setSettings({ ...DEFAULTS });
+  const t = await analysedTrack({ bpm: 128 });
+  t.manual = { ok: true, rule: RECIPES.standard.rule, H2B: 8 }; t.marks = [];
+  const r = writeSeratoMp3(mp3(false), t);
+  assert.equal(r.wrote, 9);
+  const m = markers(r.bytes), loops = m.filter((e) => e.name === 'LOOP').map((e) => new TextDecoder().decode(e.data.subarray(20)).replace(/\0+$/, ''));
+  assert.deepEqual(loops, ['Emergency Loop 16 Beats', 'Highlight 1 16 Beats', 'Highlight 2 8 Beats']);
+  const again = writeSeratoMp3(r.bytes.slice().buffer, t);
+  assert.deepEqual([...again.bytes], [...r.bytes]);
 });

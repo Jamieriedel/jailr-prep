@@ -13,7 +13,7 @@ test('theme.js und :root in app.html haben dieselben Grundfarben', () => {
 });
 
 test('Cue-Farben im CSS entsprechen constants.js', () => {
-  const css = { A: 'cA', B: 'cB', D: 'cD', X: 'cX', F: 'cF', G: 'cG', L: 'cL' };
+  const css = { A: 'cA', B: 'cB', H1: 'cH1', D: 'cD', H2: 'cH2', X: 'cX', F: 'cF', G: 'cG', L: 'cL' };
   for (const [k, v] of Object.entries(css)) assert.equal(tok[v].toUpperCase(), CUE[k].col.toUpperCase(), `--${v} = Cue ${k}`);
 });
 

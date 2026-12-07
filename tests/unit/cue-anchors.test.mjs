@@ -9,7 +9,7 @@ import { setSettings } from '../../src/core/settings.js';
 import { DEFAULTS } from '../../src/core/constants.js';
 
 const pos = (c) => ({ A: c.A, B: c.B, D: c.D, X: c.X, F: c.F, G: c.G, L: c.L });
-const base = { A: 0, B: 16, D: 16, X: 32, F: 48, G: 56, L: 58 };
+const base = { A: 0, B: 16, H1: null, D: 16, H2: null, X: 32, F: 48, G: 56, L: 58 };
 const anchors = [{ id: 'kick', b: 0 }, { id: 'drop1', b: 16 }, { id: 'break', b: 32 }, { id: 'outro', b: 56 }, { id: 'end', b: 64 }];
 const res = (m) => resolveCues({ base, m, anchors, nb: 64, mixBars: 8 });
 
@@ -121,4 +121,27 @@ test('Gespeicherte Regeln und Anker werden geprüft', () => {
   assert.equal(okRules([]), null);
   assert.equal(okRules({}), null);
   assert.deepEqual(okAnchors({ outro: 40, own: -1, foo: 3 }), { outro: 40 });
+});
+
+test('Highlights C und E: ohne Regel nicht gesetzt, mit Rezept auf den Drops, als Loop', async () => {
+  setSettings({ ...DEFAULTS });
+  const t = await analysedTrack({ bpm: 128 });
+  let c = computeCues(t);
+  assert.equal(c.H1, null);
+  assert.equal(c.H2, null);
+  assert.equal(cueTimes(t).H1, null);
+  t.manual = { rule: RECIPES.standard.rule };
+  c = computeCues(t);
+  assert.equal(c.H1, 16);
+  assert.equal(c.H2, 40);
+  assert.equal(c.HB.H1, 16);
+  const ct = cueTimes(t), beat = 60 / 128;
+  assert.ok(Math.abs(ct.H1 - (0.05 + 64 * beat)) < 0.002);
+  assert.ok(Math.abs(ct.H1e - ct.H1 - 16 * beat) < 0.002);
+  assert.deepEqual(validate(t), []);
+  t.manual = { rule: RECIPES.standard.rule, H2B: 8 };
+  assert.ok(Math.abs(cueTimes(t).H2e - cueTimes(t).H2 - 8 * beat) < 0.002);
+  // Loop über das Trackende hinaus wird gemeldet
+  t.manual = { H1: 62 };
+  assert.ok(validate(t).some((x) => /Highlight C endet nach dem Track/.test(x)), validate(t).join(', '));
 });

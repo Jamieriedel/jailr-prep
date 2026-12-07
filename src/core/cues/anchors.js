@@ -28,6 +28,8 @@ const recipe = (name, hint, M) => ({ name, hint, M, rule: M == null ? {} : {
   D: { a: 'X', o: -M },           // D: Mix-Länge davor
   G: { a: 'outro', o: 0 },        // H: Outro-Start
   F: { a: 'G', o: -M },           // G: Mix-Länge vor H
+  H1: { a: 'drop1', o: 0 },       // C: Highlight-Loop auf dem ersten Drop
+  H2: { a: 'drop2', o: 0 },       // E: Highlight-Loop auf dem zweiten Drop
 } });
 export const RECIPES = {
   auto: recipe('Automatik', 'Die Analyse entscheidet, wie bisher', null),

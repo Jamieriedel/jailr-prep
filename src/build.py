@@ -6,7 +6,7 @@ import base64,hashlib,json,re,sys,os,subprocess
 def csp(s,connect,worker="'none'"):
     m=re.search(r'<script>(.*?)</script>',s,re.S); h=base64.b64encode(hashlib.sha256(m.group(1).encode()).digest()).decode()
     assert len(re.findall(r'<script',s))==1
-    return s.replace('<!--CSP-->',f"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-{h}'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src blob:; connect-src {connect}; worker-src {worker}; object-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'\">")
+    return s.replace('<!--CSP-->',f"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-{h}' 'strict-dynamic'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src blob:; connect-src {connect}; worker-src {worker}; object-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'\">")
 if not os.environ.get('JAILR_NO_BUNDLE'):
     subprocess.run(['node','src/bundle.mjs'],check=True)
 js=open('build/app.js',encoding='utf-8').read()

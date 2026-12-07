@@ -28,7 +28,7 @@ test('Decks: laden, Play, Sync, Pads, Loop, Beat Jump und Controller', async ({ 
   // Play beide, Sync auf Deck 2 → 126 BPM
   await page.locator('.dk[data-d="1"] [data-play]').click();
   await page.locator('.dk[data-d="2"] [data-play]').click();
-  await page.locator('.dk[data-d="2"] [data-sync]').click();
+  await page.locator('.dk[data-d="2"] [data-tg="sync"]').click();
   expect(await D(() => window.DECKS[1].rate)).toBeCloseTo(126 / 128, 3);
   await expect(page.locator('.dk[data-d="2"] .dkb')).toHaveText('126.0');
   await expect(page.locator('.dk[data-d="2"] .dkp')).toHaveText('-1.6 %');
@@ -37,7 +37,7 @@ test('Decks: laden, Play, Sync, Pads, Loop, Beat Jump und Controller', async ({ 
   // Pad D springt auf Hot Cue D
   const ctD = await D(() => window.DECKS[0].ct.D);
   await page.locator('.dk[data-d="1"] [data-pad="D"]').click();
-  expect(await D(() => window.DECKS[0].clk.at)).toBeCloseTo(ctD, 3);
+  expect(Math.abs(await D(() => window.DECKS[0].at) - ctD)).toBeLessThan(0.3); // Quantize hält die Phase, also nah am Cue
 
   // Loop 8 Beats, wieder aus
   await page.locator('.dk[data-d="1"] [data-loop="8"]').click();
@@ -48,17 +48,71 @@ test('Decks: laden, Play, Sync, Pads, Loop, Beat Jump und Controller', async ({ 
 
   // Deck 1 stoppen, Beat Jump +4 Beats
   await page.locator('.dk[data-d="1"] [data-play]').click();
-  const p0 = await D(() => window.DECKS[0].clk.at);
+  await page.waitForTimeout(300);
+  const p0 = await D(() => window.DECKS[0].at);
   await page.locator('.dk[data-d="1"] [data-jump="1"]').click();
-  expect(await D(() => window.DECKS[0].clk.at) - p0).toBeCloseTo((4 * 60) / 126, 2);
+  await page.waitForTimeout(300);
+  expect(await D(() => window.DECKS[0].at) - p0).toBeCloseTo((4 * 60) / 126, 2);
 
   // Controller: Play links startet Deck 1, Crossfader ganz links, Tempo-Fader ganz oben = −8 %
   await page.evaluate(() => window.__midi(0x90, 0x0b, 127));
-  await expect.poll(() => D(() => window.DECKS[0].clk.on)).toBe(true);
+  await expect.poll(() => D(() => window.DECKS[0].on)).toBe(true);
   await page.evaluate(() => { window.__midi(0xb6, 0x1f, 0); window.__midi(0xb0, 0x00, 127); window.__midi(0xb0, 0x20, 127); });
   expect(await D(() => window.DECKS[0].rate)).toBeCloseTo(0.92, 3);
   // Laden auf ein laufendes Deck wird verweigert
   await page.locator('.dkr', { hasText: 'Nachtbus' }).locator('[data-ld="1"]').click();
   await expect(page.locator('.dk[data-d="1"] .dkt b')).toHaveText('Treppenhaus');
+  await expectNoErrors(page, errors);
+});
+
+test('Performance: Keylock, Hot Cue setzen, Was passt, Aufnahme in Set Master', async ({ page }) => {
+  await page.addInitScript(() => {
+    const input = { name: 'DDJ-FLX4', state: 'connected', onmidimessage: null };
+    const acc = { inputs: new Map([['in', input]]), outputs: new Map(), onstatechange: null };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => acc, configurable: true });
+    window.__midi = (...b) => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(b) });
+    localStorage.setItem('jailr-ctrl-on', '1');
+  });
+  const errors = await openApp(page);
+  await page.locator('#main [data-act="demo"]').click();
+  await page.waitForFunction(() => window.APP.tracks.size === 6 && [...window.APP.tracks.values()].every((t) => t.status === 'done'), null, { timeout: 120_000 });
+  await page.locator('[data-view="decks"]').click();
+  const D = (fn) => page.evaluate(fn);
+  // Keylock und Quantize sind von Anfang an an
+  await expect(page.locator('[data-q]')).toHaveClass(/on/);
+  await expect(page.locator('.dk[data-d="1"] [data-tg="keylock"]')).toHaveClass(/on/);
+  await page.locator('.dkr', { hasText: 'Treppenhaus' }).locator('[data-ld="1"]').click();
+  await page.waitForFunction(() => window.DECKS[0].buf);
+  await page.locator('.dk[data-d="1"] [data-tg="keylock"]').click();
+  expect(await D(() => window.DECKS[0].keylock)).toBe(false);
+
+  // Aufnahme starten, Deck 1 spielt, Aufnahme stoppen → WAV mit Trackliste
+  await page.locator('[data-rec]').click();
+  await page.locator('.dk[data-d="1"] [data-play]').click();
+  await page.waitForTimeout(1500);
+  expect(await D(() => window.DECKS[0].at)).toBeGreaterThan((await D(() => window.DECKS[0].cue)) + 0.8);
+
+  // Shift + Pad A am Controller setzt Hot Cue A an der aktuellen Stelle (auf den Beat gerastet)
+  const a0 = await D(() => window.DECKS[0].ct.A);
+  await page.evaluate(() => { window.__midi(0x90, 0x3f, 127); window.__midi(0x97, 0x00, 127); window.__midi(0x90, 0x3f, 0); });
+  await expect.poll(() => D(() => window.DECKS[0].ct.A)).not.toBeCloseTo(a0, 1);
+  expect(Math.abs((await D(() => window.DECKS[0].ct.A)) - (await D(() => window.DECKS[0].at)))).toBeLessThan(1);
+
+  // Was passt: Liste sortiert nach Punkten zum laufenden Track
+  await page.locator('#dkMatch').click();
+  await expect(page.locator('.dkr')).toHaveCount(5);
+  const sc = await page.locator('.dkr .sc').allTextContents();
+  expect(sc.map(Number)).toEqual([...sc.map(Number)].sort((a, b) => b - a));
+
+  await page.locator('[data-rec]').click();
+  await expect(page.locator('[data-rec-sm]')).toBeVisible();
+  const rec = await D(() => ({ n: window.DECKS.dk.recDone.n, size: window.DECKS.dk.recDone.wav.size, sec: window.DECKS.dk.recDone.sec }));
+  expect(rec.n).toBe(1);
+  expect(rec.sec).toBeGreaterThan(1);
+  expect(rec.size).toBeGreaterThan(44 + 44100 * 4);
+  await page.locator('.dk[data-d="1"] [data-play]').click();
+  await page.locator('[data-rec-sm]').click();
+  await expect(page.locator('#master')).toBeVisible();
+  await expect(page.locator('#master')).toContainText('JAILR Mix');
   await expectNoErrors(page, errors);
 });

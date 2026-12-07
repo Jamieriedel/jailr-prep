@@ -15,8 +15,10 @@
 
 | Projekt | Lizenz | Was es ist | Bewertung für eine mögliche Closed-Source-App |
 |---|---|---|---|
-| FreeDJ-3000 | GPL-2.0-or-later (laut Vision) | DJ-Player-Software | **Nur Inspiration.** Code-Übernahme würde die ganze App unter die GPL stellen. |
-| Open DJ | Apache-2.0 (Hauptteil), andere Teile anders (laut Vision) | DJ-Software | Übernahme möglich mit Lizenztext und NOTICE. **Jede Datei einzeln prüfen**, Teile haben andere Lizenzen. |
+| FreeDJ-3000 / **OpenDeck DJ** (App Store) | GPL-2.0 (geprüft 07.12.2026, `COPYING`). Darin enthalten: Bungee (MPL-2.0), libusb (LGPL) | Rust, CDJ-artiger Player mit einem Deck, Pro DJ Link, Stems. Controller: allgemeines MIDI-Mapping, Pioneer-DDJ nicht genannt | **Nur Inspiration.** Code-Übernahme würde die ganze App unter die GPL stellen. Die App im Store ist genau dieser Code. |
+| Open DJ (openwave-studio/opendj) | **GPL-2.0-or-later**, gebaute Apps GPL-3.0 (wegen Slint), mit Zusatzerlaubnis für App Stores (geprüft 07.12.2026; die Vision ging noch von Apache-2.0 aus, das stimmt nicht mehr) | Rust, 2 oder 4 Decks, Stems, Automix. Controller: Mixxx-Mappings plus eigene, nennt Pioneer DDJ | **Nur Inspiration.** Die App-Store-Erlaubnis gilt nur für ihren eigenen Code und macht ihn nicht frei für Closed Source. |
+| OpenDJDecks (früher opendecks-session, nurkert) | GPL-3.0-or-later (geprüft 07.12.2026) | Rust, 2 bis 4 Decks, Controller-Mappings mit LEDs (laut README noch nicht alle an echter Hardware bestätigt), DMX | **Nur Inspiration.** |
+| Mixxx | GPL-2.0 (geprüft 07.12.2026) | C++/Qt, die große freie DJ-Software, über 200 Controller-Mappings | **Nur Inspiration.** Auch die Mappings nicht kopieren. Sauberer Weg: Pioneers veröffentlichte MIDI-Listen plus eigener Mitschnitt. |
 | libdjinterop | LGPL-3.0 | C++-Bibliothek, vor allem für das Engine-DJ-Format | Für rekordbox kaum nötig. Am iPad problematisch: LGPL verlangt, dass Nutzer die Bibliothek austauschen können, und das ist bei App-Store-Apps schwierig. **Nur Referenz.** |
 | crate-digger | EPL-2.0 (laut Vision mit Alternativen) | Java, rekordbox-PDB/ANLZ, Kaitai-Struct-Beschreibungen | **Referenz.** EPL gilt pro Datei: Änderungen an deren Dateien müssten offengelegt werden. Eigene Implementierung nach den Strukturbeschreibungen ist der saubere Weg. |
 | beat-link | EPL-2.0 | Java, Pro DJ Link | **Referenz** für Stufe 5. |
@@ -31,6 +33,7 @@
 |---|---|---|---|
 | Keylock / Time-Stretch | Rubber Band Library | GPL oder kommerzielle Lizenz | Für Closed Source eine Lizenz kaufen. |
 | Keylock / Time-Stretch | SoundTouch | LGPL-2.1 | LGPL am iPad schwierig, siehe oben. |
+| Keylock / Time-Stretch | Bungee | MPL-2.0 (laut FreeDJ-README, selbst prüfen) | **Kandidat.** MPL gilt pro Datei, also in Closed Source nutzbar. Änderungen an Bungee-Dateien offenlegen. Steckt auch in OpenDeck DJ. |
 
 ## Was schon in JAILR Prep steckt
 

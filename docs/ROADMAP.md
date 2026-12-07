@@ -9,6 +9,20 @@
 
 Jede Stufe unten ist ein Stück dieses Satzes: Stufe 1 = Stick ans iPad, Stufe 2 = vorbereiten und Set bauen, Stufe 3 = zurück auf den Stick, Stufe 4 = mit dem FLX4 spielen.
 
+### Kurs-Check 07.12.2026
+
+| Teil des Zielbilds | Stand | Was fehlt |
+|---|---|---|
+| Stick ans iPad | 🟡 Stick lesen geht in Chrome am Rechner (PDB-Adapter). | Am iPad kann Safari keine Ordner öffnen. Ohne native Hülle (ADR-001) geht es dort nicht. Spike vorbereitet, aber nie gelaufen. |
+| Songs vorbereiten | ✅ Stark: Cues mit Regeln und Rezepten, Energie, Highlight-Loops, Demo. | Feinschliff, Abnahme mit Jamies echter Library. |
+| Set bauen | ✅ Set-Planer. | Studio-Look (Phase C). |
+| Zurück auf den Stick | ❌ Stufe 3 noch nicht angefangen. | PDB und ANLZ schreiben: das schwerste Formatstück. |
+| FLX4 anstecken | 🟡 Anlernen und Vorlage in Chrome (Rechner, Android), noch nicht am echten Gerät geprüft. | iPad: kein Web MIDI, nur nativ (CoreMIDI). LED-Rückmeldung. |
+| Spielen im CDJ-Stil | 🟡 Deck-Modus v1: zwei Decks, Waveforms, Sync, Pads, Loops, Beat Jump, Mixer. | Keylock, Vorhören über Kopfhörer (FLX4 Kanal 3/4), Stabilität über zwei Stunden (ADR-005). |
+| Auf jedem Gerät | ❌ Das iPad ist der Engpass. | Native Hülle. |
+
+**Fazit:** Die Richtung stimmt, und Prep ist das stärkste Stück. Der kritische Pfad ist aber die **native iPad-Hülle**. Ohne sie gehen am iPad weder Stick noch FLX4 noch ein sauberer Kopfhörer-Ausgang. Zuletzt sind vor allem Teile entstanden, die am Rechner laufen; der größte unbekannte Block ist noch offen. **Nächster Schritt auf dem kritischen Pfad:** Hülle mit Capacitor (MIT) und iOS-Build auf GitHub Actions (macOS-Runner), damit Jamie ohne Mac-Befehle testen kann. Dafür braucht es ein Apple-Entwicklerkonto (Apple Developer Program) für TestFlight. Ein Build für den Simulator geht auch ohne Konto und beweist, dass die Hülle kompiliert.
+
 Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird trotzdem in Stufen, die jeweils für sich funktionieren und Jamie als DJ sofort etwas bringen. Jede Stufe hat eine **Abnahme**. Erst wenn die erfüllt ist, geht es weiter.
 
 ## Realitätscheck
@@ -109,6 +123,7 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 
 - ✅ **Demo-Library:** „Demo ausprobieren“ auf dem Startbildschirm erzeugt sechs Tracks im Gerät und analysiert sie. Für den ersten Eindruck und als Testweg für Jamie am iPad.
 - ✅ **Controller anlernen (vorgezogen aus Stufe 4, Schritt 2):** Einstellungen → Controller. Web MIDI in Chrome (Rechner, Android). FLX4-Vorlage als Entwurf nach Pioneers MIDI-Liste, jeder Knopf wird beim Drücken als „geprüft“ markiert; alles andere lernt man an (auch FLX6, GRV6 und jeder andere Controller). Heute schon: Browser wählt Tracks, Laden hört vor, Play, Cue, Pads = Hot Cues A–H. Mixer, Jog und Tempo warten auf den Deck-Modus. **Offen:** Jamie prüft die Vorlage am echten FLX4, LED-Rückmeldung, iPad (nur nativ).
+- ✅ **Deck-Modus v1 (vorgezogen aus Stufe 4):** Ansicht „Decks“ im Stil moderner Club-Player, eigenes Design. Zwei mitlaufende Waveforms in drei Bändern mit Beat-Raster und Cues, je Deck Restzeit, BPM, Tempo, Beat-Anzeige, Übersicht zum Springen, Pads A–H, CUE wie am Club-Player, Play, Sync mit Phase, Beat Jump, Auto-Loop, Tempo-Bereich; Mixer mit EQ, Filter, Kanal-Fadern, Crossfader; Browser mit Laden auf Deck 1/2. Der Controller steuert alles, auch Jog (Pitch Bend, stehend: Suchen). **Noch nicht:** Keylock (Tempo ändert die Tonhöhe), Vorhören über Kopfhörer, Hot Cues im Deck setzen, Aufnahme.
 - Test-Version als Link (privates Artifact), damit Jamie jeden Stand ohne Befehle prüfen kann. Downloads und Service Worker gehen dort nicht, Exporte also nur in der echten App.
 - Phase C fertig: Set-Planer und Set Master im Studio-Look.
 - Kaffee-/hinoko-Hinweis raus, sobald die App Geld kostet.

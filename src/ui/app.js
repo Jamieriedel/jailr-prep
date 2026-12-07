@@ -30,6 +30,7 @@ import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
 import { linkTracks, isStickLoc } from '../core/adapters/link.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
+import { initDecks, showDecks, deckAction, decksOn, render as renderDecks, DECKS } from './decks.js';
 import { parseMidi, msgKey, keyText, ACTIONS, PRESETS as CTL_PRESETS, okMapping, makeDecoder, guessControl, learn as ctlLearn, confirm as ctlConfirm } from '../core/control/midi.js';
 
 /* ================= utils ================= */
@@ -355,7 +356,7 @@ function computeView(){
 }
 
 /* ================= render ================= */
-function renderAll(){renderTop();renderSide();renderBar();renderMain();renderDetail();if(PLAN.on||SM.on){$('#bar').hidden=true;$('#main').hidden=true;$('#detail').classList.add('hidden');if(PLAN.on)renderPlan()}}
+function renderAll(){renderTop();renderSide();renderBar();renderMain();renderDetail();if(PLAN.on||SM.on||decksOn()){$('#bar').hidden=true;$('#main').hidden=true;$('#detail').classList.add('hidden');if(PLAN.on)renderPlan();if(decksOn())renderDecks()}}
 function musicLabel(){const all=[...state.tracks.values()],found=all.filter(t=>t.file).length;return state.fileCount?(all.length?`Musik: ${found}/${all.length} gefunden`:`${state.fileCount} Dateien`):'Musik verbinden'}
 function renderTop(){
   const pl=$('#pillLib'),pm=$('#pillMusic'),all=[...state.tracks.values()],found=all.filter(t=>t.file).length,lw=state.source==='usb'&&!state.lib;
@@ -885,8 +886,8 @@ function planApply(d){const by=new Map();for(const t of state.tracks.values())if
   for(const k of['name','min','play','curve','pts','tol','half','boost','prio','all'])if(d[k]!=null||k==='pts')PLAN[k]=d[k]??null;if(!CURVES[PLAN.curve])PLAN.curve='journey';
   PLAN.pls=new Set((d.pls||[]).map(n=>n==='*'?-1:state.playlists.findIndex(p=>[...p.folder,p.name].join('/')===n)).filter(i=>i>=-1&&(i===-1||state.playlists[i])));PLAN.sel=null;return d.tracks.length-PLAN.ids.length}
 async function planLoad(){PLAN.ids=[];PLAN.lock.clear();PLAN.pls.clear();PLAN.hist.length=0;PLAN.redo.length=0;PLAN.intro=PLAN.outro='';const d=await IDB.get('sets','__cur');if(d)planApply(d);PLAN.names=[...(await IDB.all('sets')).keys()].filter(k=>k!=='__cur');if(PLAN.on)renderPlan()}
-function setView(v){if(MIX.st!=='stop')MIX.stop();const on=v==='plan',sm=v==='master';if(on&&!state.source){toast('Erst eine Library oder einen Stick laden.');return}if(SM.on!==sm){stop();SM.quiet()}PLAN.on=on;SM.on=sm;document.body.classList.toggle('planning',on||sm);document.body.classList.toggle('mastering',sm);for(const b of $$('#viewSw button')){const x=b.dataset.view===v;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x)}
-  $('#plan').hidden=!on;$('#master').hidden=!sm;$('#main').hidden=on||sm;$('#bar').hidden=on||sm;
+function setView(v){if(MIX.st!=='stop')MIX.stop();const on=v==='plan',sm=v==='master',dk=v==='decks';if((on||dk)&&!state.source){toast('Erst eine Library oder einen Stick laden.');return}if(dk)stop();document.body.classList.toggle('decking',dk);$('#decks').hidden=!dk;showDecks(dk);if(SM.on!==sm){stop();SM.quiet()}PLAN.on=on;SM.on=sm;document.body.classList.toggle('planning',on||sm);document.body.classList.toggle('mastering',sm);for(const b of $$('#viewSw button')){const x=b.dataset.view===v;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x)}
+  $('#plan').hidden=!on;$('#master').hidden=!sm;$('#main').hidden=on||sm||dk;$('#bar').hidden=on||sm||dk;if(dk){state.focus=null;$('#detail').classList.add('hidden');renderTop();renderPlayer();return}
   if(on){if(!PLAN.pls.size&&!PLAN.ids.length)PLAN.pls.add(state.cur);state.focus=null;$('#detail').classList.add('hidden');renderPlan()}
   else if(sm){state.focus=null;$('#detail').classList.add('hidden');renderSm();let no=false;try{no=localStorage.getItem('jailr-smintro')==='1'}catch(e){}if(!no&&!SM.seen){SM.seen=true;openModal('smintro')}}
   else renderAll();renderTop();renderPlayer()}
@@ -1474,6 +1475,7 @@ const CT={map:null,dec:null,io:null,ports:[],last:null,learn:null,hit:null,raf:0
 function ctlLoad(){let m=null;try{m=okMapping(JSON.parse(localStorage.getItem('jailr-ctrl')||'null'))}catch(e){}CT.map=m||CTL_PRESETS.flx4.make();CT.dec=makeDecoder(CT.map)}
 function ctlSave(){CT.dec=makeDecoder(CT.map);try{localStorage.setItem('jailr-ctrl',JSON.stringify(CT.map))}catch(e){}}
 ctlLoad();
+initDecks({state,getCtx,decodeFile,cueTimes,toast,esc,offOf,TH,CUE,LBL,MK,HLC,plName:()=>{const pl=state.cur>=0?state.playlists[state.cur]:null;return pl?pl.name:'Collection'}});window.DECKS=DECKS;
 async function ctlConnect(quiet){if(CT.io)return true;if(!canMidi()){if(!quiet)toast('Dieser Browser kann kein MIDI. Nimm Chrome am Rechner oder auf Android.',1);return false}
   try{CT.io=await openMidi(ctlMsg,p=>{CT.ports=p;ctlRender()});try{localStorage.setItem('jailr-ctrl-on','1')}catch(e){}
     if(!quiet)toast(CT.ports.length?'Controller verbunden: '+CT.ports.join(', '):'MIDI ist an. Noch kein Controller eingesteckt.');ctlRender();return true}
@@ -1491,7 +1493,7 @@ function ctlLearnDone(){const L=CT.learn;if(!L)return;const got=guessControl(L.m
 function ctlStart(a,wiz){if(CT.learn&&CT.learn.t)clearTimeout(CT.learn.t);CT.learn=a?{a,msgs:[],t:0,wiz,from:performance.now(),skip:null}:null;ctlRender()}
 function ctlBrowse(n){const v=state.view;if(!v.length||PLAN.on||SM.on)return;let i=v.indexOf(state.focus);i=clamp((i<0?-1:i)+Math.sign(n)*Math.min(4,Math.abs(n)||1),0,v.length-1);const id=v[i];
   state.sel=new Set([id]);state.anchor=id;state.focus=id;scrollToId(id);updateSel();renderDetail()}
-function ctlAct(e){if($('#modalBg').classList.contains('on')||!state.source)return;
+function ctlAct(e){if($('#modalBg').classList.contains('on')||!state.source)return;if(deckAction(e))return;
   if(e.a==='browse'){ctlBrowse(e.v);return}
   if(e.ctl.k!=='btn'||e.v!==true)return;const act=e.a.split('.').pop();
   if(act==='play'){togglePlay();return}

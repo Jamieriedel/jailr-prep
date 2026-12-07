@@ -1,4 +1,4 @@
-// Deck-Logik für den Deck-Modus (JAILR Play, Stufe 4 vorgezogen). Kein DOM, kein Audio: nur Rechnen.
+// Deck-Logik für den Deck-Modus (WAVR Play, Stufe 4 vorgezogen). Kein DOM, kein Audio: nur Rechnen.
 // Zeiten sind Sekunden in rekordbox-Zeit (wie cueTimes). Das Beatgrid kommt aus der Analyse: a.db = Zeiten der Takt-Anfänge.
 import { barI, beatT } from '../cues/cues.js';
 

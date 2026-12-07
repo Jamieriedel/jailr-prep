@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Die Oberfläche von JAILR Prep: State, Speicher, Import, Ansichten, Exporte, Events.
+// Die Oberfläche von WAVR: State, Speicher, Import, Ansichten, Exporte, Events.
 // Noch ein großes Modul. Es wird Abschnitt für Abschnitt nach src/core (ohne DOM) und src/ui aufgeteilt, siehe docs/ARCHITEKTUR.md (ADR-002).
 import { esc, clamp, fmtT, r1, pct, sleep, nfc, today, safeName, med } from '../core/util.js';
 import { ALG_V, APP_V, RATING_VAL, ENERGY_T, DEFAULTS, CUE, LBL, KEY2CUE, HOT, HLC, MK, T1, PAIR, ERR, FIX, AErr } from '../core/constants.js';
@@ -50,7 +50,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('jailr-prep-settings')||'{}'
 if(S.mixV!==2){S.mixBars=8;S.mixV=2} // v2.5: Fenster wird in Beats gedacht, Standard 32 Beats
 function saveS(){ACC.mark('settings','main');try{localStorage.setItem('jailr-prep-settings',JSON.stringify(S))}catch(e){}}
 // Speicher nur über die Repository-Schnittstelle (ADR-004), IndexedDB steckt in src/platform/web/storage.js
-const IDB=withHooks(openStore({onBlocked:()=>toast('JAILR Prep ist noch in einem anderen Tab offen. Bitte den anderen Tab schließen.',1)}),
+const IDB=withHooks(openStore({onBlocked:()=>toast('WAVR ist noch in einem anderen Tab offen. Bitte den anderen Tab schließen.',1)}),
   {onPut:(st,k)=>{if(st==='manual')ACC.mark('track',k);else if(st==='sets')ACC.mark('set',k)}});
 const mKey=t=>nfc(t.fname).toLowerCase()+'|'+t.size;
 const aKey=t=>ALG_V+'|'+mKey(t)+'|'+(t.tempos[0]?t.tempos[0].t.toFixed(3)+'@'+t.tempos[0].bpm:'-');
@@ -85,7 +85,7 @@ function parseLib(text){
 const libNodes=lib=>{const out=[];const w=n=>{out.push(n);for(const c of n.children||[])w(c)};w(lib.model.playlists);return out};
 function libInfo(lib){ // is this really the collection – or one of our own exports / a stick-based file?
   const files=lib.tracks.filter(t=>/^file:\/\/(localhost)?\//i.test(t.loc)),stick=files.filter(t=>isStickLoc(t.loc)).length;
-  const nodes=libNodes(lib),own=nodes.some(n=>n.name==='JAILR Prep')&&nodes.filter(n=>n.type==='playlist').length<=2;
+  const nodes=libNodes(lib),own=nodes.some(n=>n.name==='WAVR'||n.name==='JAILR Prep')&&nodes.filter(n=>n.type==='playlist').length<=2;
   return{own,stick,files:files.length,stickMost:files.length>0&&stick/files.length>0.5}}
 function loadXml(text,name){
   const lib=parseLib(text);
@@ -99,8 +99,8 @@ function loadXml(text,name){
 }
 /* demo library: a few small tracks made on the device, so anyone can try the app without their own music */
 async function loadDemo(){if(state.busy)return;const box=$('#main .empty .row');if(box)box.setAttribute('aria-busy','true');toast('Demo wird erzeugt …');const files=[],sizes={},durs={};
-  for(const t of DEMO_TRACKS){await sleep(0);const r=renderDemo(t),w=demoWav(r.pcm,r.sr),f=new File([w],demoFile(t),{type:'audio/wav'});f._rel='JAILR Demo/'+demoFile(t);files.push(f);sizes[t.id]=w.length;durs[t.id]=r.dur}
-  try{await loadXml(demoXml(sizes,durs),'JAILR Demo.xml')}catch(e){toast(e.message,1);return}state.demo=true;addFiles(files,true);
+  for(const t of DEMO_TRACKS){await sleep(0);const r=renderDemo(t),w=demoWav(r.pcm,r.sr),f=new File([w],demoFile(t),{type:'audio/wav'});f._rel='WAVR Demo/'+demoFile(t);files.push(f);sizes[t.id]=w.length;durs[t.id]=r.dur}
+  try{await loadXml(demoXml(sizes,durs),'WAVR Demo.xml')}catch(e){toast(e.message,1);return}state.demo=true;addFiles(files,true);
   const i=state.playlists.findIndex(p=>p.name==='Demo-Set');if(i>=0)state.cur=i;renderAll();toast('Demo geladen: 6 Tracks, jetzt wird analysiert');analyzeIds(state.view)}
 /* Stick as source: every track is tied to its entry in the real collection (same Location, TrackID, cues, grid), so rekordbox never sees a second copy */
 function attachLib(lib,name){
@@ -205,7 +205,7 @@ async function readDropEntries(items){
   return out;
 }
 async function handleFiles(files,vol){
-  if(files.length===1&&/\.json$/i.test(files[0].name)&&files[0].size<3e6){const tx=await files[0].text();if(/^\s*\{\s*"app"\s*:\s*"JAILR Set"/.test(tx))await SHARE.open(tx);else await backupLoad(files[0]);return}
+  if(files.length===1&&/\.json$/i.test(files[0].name)&&files[0].size<3e6){const tx=await files[0].text();if(/^\s*\{\s*"app"\s*:\s*"(WAVR|JAILR) Set"/.test(tx))await SHARE.open(tx);else await backupLoad(files[0]);return}
   const xml=files.find(f=>/\.xml$/i.test(f.name)&&!/(^|\/)\._/.test(relOf(f)));
   const pdb=files.some(f=>/(^|\/)PIONEER\/rekordbox\/export\.pdb$/i.test(relOf(f)));
   if(xml&&!pdb){await readXmlFile(xml)}
@@ -241,7 +241,7 @@ async function openDir(h,remember=true){
       const pre=sp.root?sp.root.name+'/':'',files=[];
       if(sp.pio)files.push(...await walkDir(sp.pio,pre+'PIONEER/',p=>/PIONEER\/(rekordbox\/export\.pdb|USBANLZ\/.+\.(DAT|EXT)|Artwork\/.+\.(jpg|png))$/i.test(p),tick));
       if(sp.con)files.push(...await walkDir(sp.con,pre+'Contents/',p=>AUDIO_RE.test(p),tick));
-      else if(sp.root)files.push(...await walkDir(sp.root,pre,p=>AUDIO_RE.test(p)&&!/(^|\/)(PIONEER|_JAILR Serato)\//.test(p),tick));
+      else if(sp.root)files.push(...await walkDir(sp.root,pre,p=>AUDIO_RE.test(p)&&!/(^|\/)(PIONEER|_WAVR Serato|_JAILR Serato)\//.test(p),tick));
       if(remember)await DIRS.save(sp.root||h);scanMsg(false);state.stickHandle=sp.root||h;
       await handleFiles(files,sp.root?sp.root.name:'');
       if(sp.pio&&!sp.con&&!sp.root&&state.source==='usb'&&!files.some(f=>AUDIO_RE.test(f.name)))openModal('needdir',{what:'Contents',h});
@@ -439,7 +439,7 @@ function renderMain(){
     const coarse=matchMedia('(pointer:coarse)').matches;
     m.innerHTML=`<div class="empty"><section class="hero"><div class="hero-txt"><h1>Jeder Track bereit für den Mix.</h1>
     <p>Analysieren, Cues setzen, Set planen, Übergänge hören, Aufnahme mastern. Alles läuft in deinem Browser, deine Musik verlässt nie den Rechner.</p>
-    ${choices(coarse)}<p class="sub2"><button class="lnk" data-act="tour">Kurze Tour: so funktioniert JAILR</button></p></div>${heroDeck()}</section>
+    ${choices(coarse)}<p class="sub2"><button class="lnk" data-act="tour">Kurze Tour: so funktioniert WAVR</button></p></div>${heroDeck()}</section>
     <ol class="three"><li><b>Vorbereiten</b>Library oder Stick laden, analysieren. Energie, Lautheit, Beatgrid, auf Wunsch Cues.</li><li><b>Planen</b>Set vorschlagen lassen und jeden Übergang fertig gemixt anhören.</li><li><b>Spielen</b>Auf zwei Decks auflegen, gern mit Controller. Oder zurück nach rekordbox und Serato.</li><li><b>Mastern</b>Aufnahme nach dem Gig fertig machen. <button class="lnk" data-act="master">Set Master öffnen</button></li></ol>
     ${DIRS.list.length?`<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">${DIRS.list.map((d,i)=>`<button class="btn" data-re="${i}">„${esc(d.name)}“ wieder verbinden</button>`).slice(0,2).join('')}</div>`:''}
     <p class="foot-tip">${coarse?'Am Handy lassen sich XML und einzelne Audiodateien wählen, ganze Ordner und Sticks nur am Rechner.':'Tipp: XML, Musikordner oder Stick einfach ins Fenster ziehen.'}</p><div class="hin">${HIN(null)}</div><p class="foot-legal">${LEGAL()}</p></div>`;
@@ -712,12 +712,12 @@ function exportCtx(){
 function buildXmlDoc(cx){
   const doc=document.implementation.createDocument(null,'DJ_PLAYLISTS',null);const R=doc.documentElement;R.setAttribute('Version','1.0.0');
   const nl=(p,d)=>p.appendChild(doc.createTextNode('\n'+'  '.repeat(d)));
-  nl(R,1);const pr=doc.createElement('PRODUCT');pr.setAttribute('Name','JAILR Prep');pr.setAttribute('Version',APP_V);pr.setAttribute('Company','JAILR');R.appendChild(pr);
+  nl(R,1);const pr=doc.createElement('PRODUCT');pr.setAttribute('Name','WAVR');pr.setAttribute('Version',APP_V);pr.setAttribute('Company','WAVR');R.appendChild(pr);
   nl(R,1);const col=doc.createElement('COLLECTION');const uniqPlans=[...new Map(cx.plans.map(p=>[outId(p.t),p])).values()];col.setAttribute('Entries',String(uniqPlans.length));R.appendChild(col);
   for(const p of uniqPlans){nl(col,2);col.appendChild(buildTrackEl(doc,p.t,p,state.source==='usb'&&!p.t.libT?encLoc(cx.root+p.t.usbRel):null))}
   nl(col,1);nl(R,1);const pls=doc.createElement('PLAYLISTS');R.appendChild(pls);nl(pls,2);
   const root=doc.createElement('NODE');root.setAttribute('Type','0');root.setAttribute('Name','ROOT');root.setAttribute('Count','1');pls.appendChild(root);
-  const folders=cx.mode==='over'&&cx.pl?cx.pl.folder:['JAILR Prep'];let parent=root,d=3;
+  const folders=cx.mode==='over'&&cx.pl?cx.pl.folder:['WAVR'];let parent=root,d=3;
   for(const f of folders){nl(parent,d);const n=doc.createElement('NODE');n.setAttribute('Name',f);n.setAttribute('Type','0');n.setAttribute('Count','1');parent.appendChild(n);parent=n;d++}
   nl(parent,d);const pn=doc.createElement('NODE');pn.setAttribute('Name',cx.name);pn.setAttribute('Type','1');pn.setAttribute('KeyType','0');pn.setAttribute('Entries',String(cx.plans.length));parent.appendChild(pn);
   for(const p of cx.plans){nl(pn,d+1);const tr=doc.createElement('TRACK');tr.setAttribute('Key',outId(p.t));pn.appendChild(tr)}
@@ -743,7 +743,7 @@ function selfCheckXml(xml,cx){ // parse what we produced and verify it before it
 }
 const m3u8=cx=>'#EXTM3U\n'+cx.ids.map(id=>state.tracks.get(id)).filter(t=>t&&!/^soundcloud|^tidal|^beatport/i.test(t.path)).map(t=>`#EXTINF:${Math.round(t.dur||0)},${t.artist?t.artist+' - ':''}${t.title}\n${t.path}`).join('\n')+'\n';
 /* ----- one and the same XML file: handle is remembered, every export overwrites it ----- */
-const XMLF={handle:null,name:'JAILR Prep.xml',
+const XMLF={handle:null,name:'WAVR.xml',
   async init(){this.handle=await IDB.get('handles','xml')},
   async pick(){const h=await pickSaveFile({id:'jailr-xml',suggestedName:this.name,types:[{description:'rekordbox XML',accept:{'application/xml':['.xml']}}]});this.handle=h;await IDB.put('handles','xml',h);return h},
   async write(xml){
@@ -783,10 +783,10 @@ async function exportSerato(){
     const multi=vols.length>1,files=[];
     for(const c of crates){const byVol=new Map();for(const id of c.ids){const L=seratoLoc(sPath(state.tracks.get(id)));if(!byVol.has(L.vol))byVol.set(L.vol,[]);byVol.get(L.vol).push(L.rel)}for(const[vol,rels]of byVol)files.push({vol,name:`_Serato_/Subcrates/${c.cname}.crate`,data:crateBytes(rels)})}
     if(withDb)for(const[vol,m]of groups)files.push({vol,name:'_Serato_/database V2',data:dbBytes([...m.values()],sPath)});
-    const readme=`JAILR Prep – Serato Export (${today()})\n\nCrates: ${names.join(', ')}\n\n`+vols.map(v=>v==='Systemlaufwerk'?`• "${multi?v+'/':''}_Serato_" → in deinen Musik-Ordner (Mac: ~/Music/_Serato_) kopieren.`:`• "${multi?v+'/':''}_Serato_" → ins Hauptverzeichnis von "${v}" kopieren (neben PIONEER und Contents).`).join('\n')+
+    const readme=`WAVR – Serato Export (${today()})\n\nCrates: ${names.join(', ')}\n\n`+vols.map(v=>v==='Systemlaufwerk'?`• "${multi?v+'/':''}_Serato_" → in deinen Musik-Ordner (Mac: ~/Music/_Serato_) kopieren.`:`• "${multi?v+'/':''}_Serato_" → ins Hauptverzeichnis von "${v}" kopieren (neben PIONEER und Contents).`).join('\n')+
       `\n\nVorher einen vorhandenen _Serato_-Ordner sichern. ${mode==='over'?'Crates mit gleichem Namen werden ersetzt.':'Bestehende Crates bleiben, die neuen haben den Zusatz "'+suffix.trim()+'".'}${withDb?' Die "database V2" wird ersetzt.':''}\nOhne Cues exportiert.\n`;
     const zf=files.map(f=>({name:(multi?f.vol+'/':'')+f.name,data:f.data}));zf.push({name:'LIESMICH.txt',data:readme});
-    download(`JAILR_Serato_${today()}.zip`,zip(zf));closeModal();toast(`${chosen.length} Crates exportiert → ${vols.join(', ')}`);return}
+    download(`WAVR_Serato_${today()}.zip`,zip(zf));closeModal();toast(`${chosen.length} Crates exportiert → ${vols.join(', ')}`);return}
   // with cues: write straight onto the drive (Chrome/Edge)
   if(!hasDirectoryPicker()){toast('Cues schreiben geht nur in Chrome oder Edge am Desktop.',1);return}
   const drives=vols.filter(v=>v!=='Systemlaufwerk');
@@ -801,15 +801,15 @@ async function exportSerato(){
     $('#progTxt').textContent=`Serato-Cues ${++done}/${tracks.length}`;$('#progBar').style.width=(done/tracks.length*100)+'%';
     if(!/\.mp3$/i.test(rel)){rep.skip.push(`${t.title}: nur MP3 unterstützt`);continue}
     try{const src=await readFileAt(root,rel);const r=writeSeratoMp3(await src.arrayBuffer(),t);if(!r.count){rep.skip.push(`${t.title}: keine Cues`);continue}
-      const tgt=cueMode==='copy'?'_JAILR Serato/'+rel:rel;await writeFileAt(root,tgt,r.bytes);relMap.set(t.id,tgt);rep.ok++;rep.cues+=r.wrote}
+      const tgt=cueMode==='copy'?'_WAVR Serato/'+rel:rel;await writeFileAt(root,tgt,r.bytes);relMap.set(t.id,tgt);rep.ok++;rep.cues+=r.wrote}
     catch(e){rep.err.push(`${t.title}: ${e.name==='NotFoundError'?'Datei nicht auf dem Laufwerk gefunden':e.name==='QuotaExceededError'?'Laufwerk ist voll':e.name==='NotAllowedError'?'Kein Schreibzugriff':e.message||e}`)}
     await sleep(0)}
   try{for(const c of crates)await writeFileAt(root,`_Serato_/Subcrates/${c.cname}.crate`,crateBytes(c.ids.filter(id=>relMap.has(id)).map(id=>relMap.get(id))));
     if(withDb)await writeFileAt(root,'_Serato_/database V2',dbBytes(tracks.map(t=>Object.assign(Object.create(t),{path:'/Volumes/'+vol+'/'+relMap.get(t.id),stickPath:'/Volumes/'+vol+'/'+relMap.get(t.id)})),sPath))}
   catch(e){rep.err.push('Crates: '+(e.message||e))}
   state.busy=false;$('#progress').classList.remove('on');renderTop();
-  const log=`JAILR Prep – Serato-Cues (${today()})\nModus: ${cueMode==='copy'?'Kopien in "_JAILR Serato"':'Originaldateien ergänzt'}\n${rep.ok} Dateien mit Cues, ${rep.cues} neue Cues/Loops\n\nÜbersprungen:\n${rep.skip.join('\n')||'–'}\n\nFehler:\n${rep.err.join('\n')||'–'}\n`;
-  try{await writeFileAt(root,`_Serato_/JAILR-Prep-Log ${today()}.txt`,log)}catch(e){}
+  const log=`WAVR – Serato-Cues (${today()})\nModus: ${cueMode==='copy'?'Kopien in "_WAVR Serato"':'Originaldateien ergänzt'}\n${rep.ok} Dateien mit Cues, ${rep.cues} neue Cues/Loops\n\nÜbersprungen:\n${rep.skip.join('\n')||'–'}\n\nFehler:\n${rep.err.join('\n')||'–'}\n`;
+  try{await writeFileAt(root,`_Serato_/WAVR-Log ${today()}.txt`,log)}catch(e){}
   toast(`Serato: ${rep.ok} Dateien mit Cues, ${names.length} Crates geschrieben${rep.err.length?` · ${rep.err.length} Fehler (Log in _Serato_)`:''}`,rep.err.length>0);
 }
 
@@ -1046,7 +1046,7 @@ const ACT={
     let ok=0;const err=[],stamp=today()+' '+new Date().toTimeString().slice(0,5).replace(':','-');
     for(const j of R.jobs){try{
       const now=await(await j.fh.getFile()).arrayBuffer();if(now.byteLength!==j.buf.byteLength||new Uint8Array(now).some((v,i)=>v!==new Uint8Array(j.buf)[i]))throw new Error('Datei hat sich inzwischen geändert');
-      if(root)await writeFileAt(root,`JAILR Prep/Active-Loop-Sicherung/${stamp}/${j.rel}`,j.buf);
+      if(root)await writeFileAt(root,`WAVR/Active-Loop-Sicherung/${stamp}/${j.rel}`,j.buf);
       const nb=j.buf.slice(0);new DataView(nb).setUint32(j.o,on?4:0);await writeFile(j.fh,nb);
       const back=new Uint8Array(await(await j.fh.getFile()).arrayBuffer()),want=new Uint8Array(nb);if(back.length!==want.length||back.some((v,i)=>v!==want[i]))throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');ok++}
       catch(e){err.push(`${j.t.title}: ${e.message||e.name}`)}}
@@ -1055,7 +1055,7 @@ const ACT={
 /* ================= Cues on the stick (Stufe 3, Beta) =================
    Writes the prepared cues straight into the ANLZ files of a rekordbox stick (DAT: PCOB, EXT: PCO2). Same rules as the XML export
    (planTrack: own cues stay, slots are only replaced where the export would replace them), but measured against the cues that are
-   really on the stick. Every file is backed up first (JAILR Prep/Stick-Sicherung/<time>/PIONEER/…), written, read back and checked:
+   really on the stick. Every file is backed up first (WAVR/Stick-Sicherung/<time>/PIONEER/…), written, read back and checked:
    everything except the cue lists must be byte-equal and the lists must be exactly as planned. If anything fails, the original goes back. */
 const STK={
   key:t=>nfc(t.title).toLowerCase()+'|'+nfc(t.artist||'').toLowerCase(),
@@ -1066,7 +1066,7 @@ const STK={
     const lib=RB.parse(await(await pdb.getFile()).arrayBuffer()),by=new Map();for(const t of state.tracks.values()){const k=this.key(t);by.set(k,by.has(k)&&by.get(k)!==t?'dup':t)}
     const R={jobs:[],skip:[],unknown:0,same:0,err:[],total:lib.tracks.length},ms=x=>Math.round(x*1000);
     for(const s of lib.tracks){const t=by.get(this.key(s));
-      if(!t){R.unknown++;continue}if(t==='dup'){R.skip.push([s.title,'Titel und Artist kommen in JAILR doppelt vor']);continue}
+      if(!t){R.unknown++;continue}if(t==='dup'){R.skip.push([s.title,'Titel und Artist kommen in WAVR doppelt vor']);continue}
       if(!s.anlz){R.skip.push([s.title,'keine Analyse-Datei auf dem Stick']);continue}
       try{
         const rel=s.anlz.replace(/^\/?PIONEER\//i,''),fd=await ACT.file(pio,rel);if(!fd){R.skip.push([s.title,'Analyse-Datei fehlt']);continue}
@@ -1093,13 +1093,13 @@ const STK={
     for(const j of R.jobs){const files=[[j.fd,j.dat,j.nd,j.rel],[j.fe,j.ext,j.ne,j.rel.replace(/\.DAT$/i,'.EXT')]].filter(f=>f[0]),done=[];
       try{
         for(const[fh,old]of files){const now=new Uint8Array(await(await fh.getFile()).arrayBuffer());if(!this.same(now,old))throw new Error('Datei hat sich inzwischen geändert')}
-        for(const[,old,,rel]of files){const at=`JAILR Prep/Stick-Sicherung/${stamp}/PIONEER/${rel}`;await writeFileAt(root,at,old);if(!this.same(new Uint8Array(await(await readFileAt(root,at)).arrayBuffer()),old))throw new Error('Sicherung ließ sich nicht prüfen')}
+        for(const[,old,,rel]of files){const at=`WAVR/Stick-Sicherung/${stamp}/PIONEER/${rel}`;await writeFileAt(root,at,old);if(!this.same(new Uint8Array(await(await readFileAt(root,at)).arrayBuffer()),old))throw new Error('Sicherung ließ sich nicht prüfen')}
         for(const[fh,old,nw]of files){done.push([fh,old]);await writeFile(fh,nw.buf);const back=new Uint8Array(await(await fh.getFile()).arrayBuffer());
           if(!this.same(back,nw.buf))throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');const ck=checkCueEdit(old,back,nw.expect);if(ck.length)throw new Error('Prüfung: '+ck[0])}
         ok++}
       catch(e){let back='';for(const[fh,old]of done){try{await writeFile(fh,old)}catch(x){back=' Original nicht zurückgeschrieben, bitte „Sicherung zurückspielen“.'}}err.push(`${j.title}: ${e.message||e.name}${back}`)}}
     return{ok,err,stamp}},
-  async backups(root){const a=await childDir(root,'JAILR Prep'),b=a&&await childDir(a,'Stick-Sicherung');if(!b)return[];const fs=await walkDir(b,'',()=>true),m=new Map();for(const f of fs){const i=f._rel.indexOf('/');const st=f._rel.slice(0,i);if(!m.has(st))m.set(st,[]);m.get(st).push([f._rel.slice(i+1),f])}return[...m].sort((x,y)=>x[0]<y[0]?1:-1)},
+  async backups(root){const m=new Map();for(const top of['WAVR','JAILR Prep']){const a=await childDir(root,top),b=a&&await childDir(a,'Stick-Sicherung');if(!b)continue;const fs=await walkDir(b,'',()=>true);for(const f of fs){const i=f._rel.indexOf('/');const st=f._rel.slice(0,i);if(!m.has(st))m.set(st,[]);m.get(st).push([f._rel.slice(i+1),f])}}return[...m].sort((x,y)=>x[0]<y[0]?1:-1)},
   async restore(root,files){let ok=0;const err=[];for(const[rel,f]of files){try{const d=new Uint8Array(await f.arrayBuffer());await writeFileAt(root,rel,d);if(!this.same(new Uint8Array(await(await readFileAt(root,rel)).arrayBuffer()),d))throw new Error('Prüfung fehlgeschlagen');ok++}catch(e){err.push(`${rel}: ${e.message||e.name}`)}}return{ok,err}}
 };
 async function stickCues(mode='plan'){
@@ -1112,7 +1112,7 @@ async function stickCues(mode='plan'){
     const R=await STK.plan(sp.pio);scanMsg(false);openModal('stickcues',{R,root:sp.root})}
   catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
 async function stickWrite(ctx){closeModal();scanMsg(true,'Cues werden auf den Stick geschrieben…');const r=await STK.write(ctx.root,ctx.R);scanMsg(false);
-  toast(`${r.ok} Tracks haben jetzt ihre Cues auf dem Stick${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}. Sicherung: JAILR Prep/Stick-Sicherung/${r.stamp}. Stick vor dem Abziehen auswerfen.`,r.err.length>0)}
+  toast(`${r.ok} Tracks haben jetzt ihre Cues auf dem Stick${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}. Sicherung: WAVR/Stick-Sicherung/${r.stamp}. Stick vor dem Abziehen auswerfen.`,r.err.length>0)}
 async function activeLoops(on=true){
   if(!dirApi()){toast('Geht nur in Chrome oder Edge am Rechner.',1);return}
   let h;try{h=await pickDirectory({id:'jailr-music',mode:'readwrite',...(state.stickHandle?{startIn:state.stickHandle}:{})})}catch(e){if(e.name!=='AbortError')toast('Auswahl fehlgeschlagen: '+e.message,1);return}
@@ -1123,14 +1123,14 @@ async function activeWrite(ctx){closeModal();scanMsg(true,'Active Loops werden g
 
 /* ================= backup file: everything you set yourself, independent of browser and address ================= */
 const CFG=__CONFIG__;
-async function backupData(){const man=Object.fromEntries(await IDB.all('manual')),sets=Object.fromEntries(await IDB.all('sets'));return{app:'JAILR Prep',v:1,date:new Date().toISOString(),settings:S,tracks:man,sets}}
-async function backupSave(){const d=await backupData();download(`JAILR Prep Sicherung ${today()}.json`,JSON.stringify(d),'application/json');toast(`${Object.keys(d.tracks).length} Tracks gesichert`)}
+async function backupData(){const man=Object.fromEntries(await IDB.all('manual')),sets=Object.fromEntries(await IDB.all('sets'));return{app:'WAVR',v:1,date:new Date().toISOString(),settings:S,tracks:man,sets}}
+async function backupSave(){const d=await backupData();download(`WAVR Sicherung ${today()}.json`,JSON.stringify(d),'application/json');toast(`${Object.keys(d.tracks).length} Tracks gesichert`)}
 const okSettings=o=>{const r={};for(const k of Object.keys(DEFAULTS).concat('allCols'))if(o&&k in o&&(typeof o[k]===typeof DEFAULTS[k]||k==='allCols'))r[k]=o[k];if('recipes'in r)r.recipes=okRecipes(r.recipes);if('recipe'in r&&!allRecipes(r.recipes||S.recipes)[r.recipe])r.recipe='auto';return r};
 const okManual=m=>{if(!m||typeof m!=='object'||Array.isArray(m))return null;const r={};for(const k of[...MK,'LB','H1B','H2B','E','ph'])if(Number.isFinite(m[k])&&m[k]>=0&&m[k]<1e5)r[k]=m[k];for(const k of['ok','cue','grid'])if(typeof m[k]==='boolean')r[k]=m[k];{const ru=okRules(m.rule),an=okAnchors(m.anc);if(ru)r.rule=ru;if(an)r.anc=an}if(m.ack&&typeof m.ack==='object'){r.ack={};for(const k of Object.keys(HL))if(m.ack[k])r.ack[k]=1}if(m.meta&&typeof m.meta==='object'){r.meta={};for(const k of['title','artist','album','genre','keyRaw','comments'])if(typeof m.meta[k]==='string')r.meta[k]=m.meta[k].slice(0,500)}return Object.keys(r).length?r:null};
 const okSet=d=>d&&typeof d==='object'&&Array.isArray(d.tracks)&&d.tracks.every(x=>typeof x==='string')?d:null;
 async function backupLoad(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('Das ist keine lesbare Sicherung.',1);return}
-  if(!d||d.app!=='JAILR Prep'||!d.tracks){toast('Das ist keine JAILR-Prep-Sicherung.',1);return}
+  if(!d||!['WAVR','JAILR Prep'].includes(d.app)||!d.tracks){toast('Das ist keine WAVR-Sicherung.',1);return}
   let n=0;for(const[k,m]of Object.entries(d.tracks)){const x=okManual(m);if(x&&k.length<400){await IDB.put('manual',k,x);n++}}
   for(const[k,x]of Object.entries(d.sets||{})){const y=okSet(x);if(y&&k.length<120)await IDB.put('sets',k,y)}
   Object.assign(S,okSettings(d.settings));saveS();await reloadLocal();closeModal();toast(`Sicherung geladen: ${n} Tracks`)}
@@ -1277,7 +1277,7 @@ function smTracks(){ // loudness per track; rekordbox logs every master change, 
 function smHints(){const an=SM.an,o=[];for(const x of smTracks()){if(x.d>=1.5)o.push(`Gain bei „${x.title}“ zu hoch (+${num(x.d)} dB zum Set${x.clip>50?`, ${x.clip} übersteuerte Samples`:''}).`);else if(x.d<=-2.5)o.push(`„${x.title}“ ist ${num(-x.d)} dB leiser als der Rest.`)}
   if(an.clips>200)o.push(`${an.clips.toLocaleString('de-DE')} übersteuerte Samples: Der Master lief in den roten Bereich.`);if(an.lufs>-8)o.push('Die Aufnahme ist schon sehr laut, der Limiter muss stark arbeiten.');return o}
 function smClipMin(){const o=[],an=SM.an;for(let i=0;i<an.clip.length;i+=600){let n=0;for(let k=i;k<Math.min(an.clip.length,i+600);k++)n+=an.clip[k];if(n)o.push([i/600,n])}return o}
-function smReport(){const an=SM.an,r=SM.rep,g=r.o.gaps,L=[`JAILR Prep – Set Master`,`${SM.file.name} → ${r.name}`,'',`              vorher     nachher`,`Lautheit     ${num(an.lufs,2).padStart(7)}    ${num(r.lufs,2).padStart(7)} LUFS`,`True Peak    ${num(an.tp,2).padStart(7)}    ${num(r.tp,2).padStart(7)} dBTP`,`Clips        ${String(an.clips).padStart(7)}    ${String(r.clips).padStart(7)}`,`Länge        ${fmtT(an.dur).padStart(7)}    ${fmtT(r.dur).padStart(7)}`,'',`Verstärkung ${num(r.G,2)} dB, Ziel ${num(r.o.target)} LUFS, Start bei ${num(r.o.start,2)} s`,''];
+function smReport(){const an=SM.an,r=SM.rep,g=r.o.gaps,L=[`WAVR – Set Master`,`${SM.file.name} → ${r.name}`,'',`              vorher     nachher`,`Lautheit     ${num(an.lufs,2).padStart(7)}    ${num(r.lufs,2).padStart(7)} LUFS`,`True Peak    ${num(an.tp,2).padStart(7)}    ${num(r.tp,2).padStart(7)} dBTP`,`Clips        ${String(an.clips).padStart(7)}    ${String(r.clips).padStart(7)}`,`Länge        ${fmtT(an.dur).padStart(7)}    ${fmtT(r.dur).padStart(7)}`,'',`Verstärkung ${num(r.G,2)} dB, Ziel ${num(r.o.target)} LUFS, Start bei ${num(r.o.start,2)} s`,''];
   L.push(`Reparierte Lücken: ${g.length}`,...an.gaps.filter(x=>g.includes(x.t)).map(x=>{const e=r.echo.find(y=>Math.abs(y.t-x.t)<0.02);return`  ${fmtT(x.t)} (${num(x.d,2)} s)${e?`, ${num(60/e.B)} BPM`:''}`}));const cm=smClipMin();if(cm.length)L.push('',`Übersteuerung pro Minute (Original)`,...cm.map(([m,n])=>`  ${m}:00  ${n}`));const h=smHints();if(h.length)L.push('','Hinweise',...h.map(x=>'  '+x));return L.join('\n')+'\n'}
 /* ---- view ---- */
 const smCard=(x,i,live)=>`<div class="step smc" data-sm="${i}"><b><span class="smn">${i+1}</span></b><h3>${x.t}</h3><p>${x.s}</p>${live?`<canvas class="smm" data-mini="${i}" aria-hidden="true"></canvas><div class="smbar"><i></i></div>`:''}<details class="mo"><summary>Details</summary><div class="smd">${x.d}</div></details></div>`;
@@ -1471,7 +1471,7 @@ const SHARE={cur:null,LIM:7000,MAX:500,CK:['A','B','D','X','F','G'],
   b64(u){let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
   unb64(s){const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))},
   async pipe(u,T,cap){const r=new Blob([u]).stream().pipeThrough(T).getReader(),out=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>cap){r.cancel();throw new Error('zu groß')}out.push(value)}const o=new Uint8Array(n);let p=0;for(const x of out){o.set(x,p);p+=x.length}return o},
-  build(ids,name,cues){return{app:'JAILR Set',v:1,n:name,t:ids.map(id=>state.tracks.get(id)).filter(Boolean).map(t=>{
+  build(ids,name,cues){return{app:'WAVR Set',v:1,n:name,t:ids.map(id=>state.tracks.get(id)).filter(Boolean).map(t=>{
     const r=[t.title,t.artist,Math.round((t.bpm||0)*100)/100,t.cam||'',stars0(t)||0,Math.round(t.dur||0)];
     if(cues&&t.analysis&&cuesOn(t)){const ms=x=>x==null?null:Math.round(x*1000),c=this.cues(t);r.push([...this.CK.map(k=>ms(c[k])),ms(c.L0),c.LB])}return r})}},
   cues(t){ // what the sender really plays with: own rekordbox cues where they sit on a beat and fit together, otherwise the suggestion
@@ -1481,7 +1481,7 @@ const SHARE={cur:null,LIM:7000,MAX:500,CK:['A','B','D','X','F','G'],
   async pack(d){const u=new TextEncoder().encode(JSON.stringify(d));return typeof CompressionStream==='function'?'1'+this.b64(await this.pipe(u,new CompressionStream('deflate-raw'),4e6)):'0'+this.b64(u)},
   async unpack(s){if(!/^[01][A-Za-z0-9_-]+$/.test(s)||s.length>400000)throw new Error('ungültig');let u=this.unb64(s.slice(1));if(s[0]==='1'){if(typeof DecompressionStream!=='function')throw new Error('Browser zu alt');u=await this.pipe(u,new DecompressionStream('deflate-raw'),1e6)}return this.check(JSON.parse(new TextDecoder().decode(u)))},
   check(d){ // links come from strangers: only plain, bounded values survive
-    if(!d||d.app!=='JAILR Set'||d.v!==1||!Array.isArray(d.t)||!d.t.length||d.t.length>this.MAX)throw new Error('Kein geteiltes Set');
+    if(!d||!['WAVR Set','JAILR Set'].includes(d.app)||d.v!==1||!Array.isArray(d.t)||!d.t.length||d.t.length>this.MAX)throw new Error('Kein geteiltes Set');
     const str=(x,n)=>typeof x==='string'?x.replace(/[\u0000-\u001f‪-‮⁦-⁩]/g,' ').trim().slice(0,n):'',num=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b?x:0;
     return{n:str(d.n,80)||'Geteiltes Set',t:d.t.filter(Array.isArray).map(r=>{const c=Array.isArray(r[6])&&r[6].length===8&&r[6].slice(0,7).every(x=>x===null||Number.isFinite(x)&&x>=0&&x<36e5)&&[4,8,16].includes(r[6][7])?r[6]:null;
       return{title:str(r[0],200),artist:str(r[1],200),bpm:num(r[2],0,400),cam:/^([1-9]|1[0-2])[AB]$/.test(r[3])?r[3]:'',e:Math.round(num(r[4],0,5)),dur:Math.round(num(r[5],0,36000)),c}}).filter(x=>x.title)}},
@@ -1612,13 +1612,13 @@ const TOUR=[
  {t:'Set planen',b:`<ol class="guide"><li>Oben auf <b>Set-Planer</b>. Playlist, Dauer und Kurve wählen, <b>Set vorschlagen</b>.</li><li>Zwischen den Tracks steht, warum es passt, z. B. „8A → 9A · +2 BPM · Energie +1“.</li><li>Ziehen sortiert um, das Schloss fixiert. Ein Klick auf einen Track zeigt, was danach, davor oder stattdessen passt.</li><li>Das <b>▶</b> zwischen zwei Tracks spielt den fertigen Übergang: im Takt, mit Bass Swap auf B und Ausstieg auf H. <b>Übergänge anhören</b> spielt alle nacheinander.</li><li><b>Teilen</b> macht aus dem Set einen Link. Wer ihn öffnet, sieht die Tracks und welche davon in der eigenen Library liegen. Musik wird nicht geteilt.</li><li>Alles Weitere (Intro, Outro, Toleranz, Boost) steckt unter <b>Mehr Optionen</b>.</li></ol>`},
  {t:'Set Master',b:`<p>Oben auf <b>Set Master</b>: macht eine rekordbox-Aufnahme fertig zum Hochladen.</p><ol class="guide"><li><b>Aufnahme wählen:</b> WAV und CUE zusammen. Sie liegen unter Musik/rekordbox/Recording.</li><li><b>Ansehen:</b> Lautheit über die Zeit, übersteuerte Stellen, Lücken. Jede Lücke kannst du vorher und nachher anhören und einzeln abschalten.</li><li><b>Rendern:</b> Start, Ziel-Lautheit und Übergang wählen. Du bekommst WAV, CUE, Tracklist und einen Report.</li></ol><div class="note">Das ist eine Reparatur im fertigen Stereo-Mix: Echo-Füllung statt echtem Übergang. Clipping lässt sich nur begrenzen, nicht rückgängig machen.</div>`},
  {t:'Exportieren',b:()=>`<div class="seg"><button data-dj="rb" class="${tourDj==='rb'?'on':''}">rekordbox</button><button data-dj="se" class="${tourDj==='se'?'on':''}">Serato</button></div>`+(tourDj==='rb'?`
-  <ol class="guide"><li><b>Export → rekordbox XML</b>. ${xmlApi()?'Beim ersten Mal Speicherort wählen, danach wird dieselbe Datei überschrieben.':'Die alte „JAILR Prep.xml“ vorher löschen. In Chrome und Edge geht das automatisch.'}</li>
+  <ol class="guide"><li><b>Export → rekordbox XML</b>. ${xmlApi()?'Beim ersten Mal Speicherort wählen, danach wird dieselbe Datei überschrieben.':'Die alte „WAVR.xml“ vorher löschen. In Chrome und Edge geht das automatisch.'}</li>
   <li>Einmal in rekordbox: <b>Voreinstellungen → Erweitert → Datenbank → rekordbox xml</b> → die Datei wählen. Und unter <b>Betrachten → Layout</b> „rekordbox xml“ anhaken.</li>
   <li>Links <b>rekordbox xml → ↻</b>, Tracks markieren, Rechtsklick → <b>In Sammlung importieren</b>.</li><li>Rechtsklick auf die Playlist → <b>Wiedergabeliste importieren</b>. Nicht über Datei → Importieren.</li><li><b>Active Loops:</b> nach dem Export auf den Stick hier <b>Export → Active Loops auf dem Stick</b>.</li></ol>`:`
   <ol class="guide"><li><b>Export → Serato</b>, Playlists wählen, bei Bedarf <b>„Mit Cues“</b>.</li><li>Stick oder Platte wählen. Crates und Cues werden direkt geschrieben.</li><li>Serato öffnen: A liegt auf Cue 1, G und H auf 7 und 8, dazu der Loop.</li></ol><div class="note">Cues gehen nur in MP3-Dateien.</div>`)}
 ];
 function fileBox(){
-  if(!xmlApi())return`<div class="note warn">Dieser Browser kann keine feste Datei überschreiben. Die XML landet als <b>JAILR Prep.xml</b> im Download-Ordner. Damit rekordbox sie findet: <b>alte „JAILR Prep.xml“ vorher löschen</b> oder die neue Datei („JAILR Prep (1).xml“) so umbenennen und die alte ersetzen. Mit Chrome oder Edge geht das automatisch.</div>`;
+  if(!xmlApi())return`<div class="note warn">Dieser Browser kann keine feste Datei überschreiben. Die XML landet als <b>WAVR.xml</b> im Download-Ordner. Damit rekordbox sie findet: <b>alte „WAVR.xml“ vorher löschen</b> oder die neue Datei („WAVR (1).xml“) so umbenennen und die alte ersetzen. Mit Chrome oder Edge geht das automatisch.</div>`;
   return`<div class="note" id="xFile">${XMLF.handle?`Überschreibt <b>${esc(XMLF.handle.name)}</b>. <button class="lnk" data-act="xmlOther">Andere Datei wählen</button>`:'Du wählst gleich einmal den Speicherort. Danach wird immer diese Datei überschrieben.'}</div>`}
 let modalCtx=null;
 function openModal(kind,ctx){
@@ -1645,7 +1645,7 @@ function openModal(kind,ctx){
     <h3>Sicherung</h3><p class="pnote">Deine Einstellungen, Änderungen pro Track und Sets als Datei. Nützlich beim Wechsel von Browser, Rechner oder Adresse.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-bk="save">Sicherung speichern</button><button class="btn sm" data-bk="load">Sicherung laden</button><input type="file" id="inBk" accept=".json,application/json" hidden></div>
     </div><div class="foot"><button class="btn primary" data-close>Fertig</button></div>`;
   }else if(kind==='smintro'){h=`<div class="tour"><div class="kick">Set Master</div><h2>So wird deine Aufnahme fertig</h2><div class="body"><p>Hier wird deine Set-Aufnahme fertig gemacht: gleichmäßige Lautstärke, keine Lücken in den Übergängen, bereit für SoundCloud & Co. Alles läuft lokal in deinem Browser, deine Datei verlässt nie deinen Rechner.</p><div class="sms in">${SMS.map((x,i)=>smCard(x,i,0)).join('')}</div><div class="note">${SMNOTE}</div></div><div class="foot"><label class="pchk"><input type="checkbox" id="smNo"> Nicht mehr anzeigen</label><button class="btn primary" data-close>Los geht's</button></div></div>`;
-  }else if(kind==='ctrl'){h=`<h2>Controller</h2><p class="sub">MIDI-Controller als Fernbedienung für JAILR. Die Belegung bleibt in diesem Browser.</p><div class="body"><div id="ctlBody">${ctlHtml()}</div></div><div class="foot"><button class="btn primary" data-close>Fertig</button></div>`;
+  }else if(kind==='ctrl'){h=`<h2>Controller</h2><p class="sub">MIDI-Controller als Fernbedienung für WAVR. Die Belegung bleibt in diesem Browser.</p><div class="body"><div id="ctlBody">${ctlHtml()}</div></div><div class="foot"><button class="btn primary" data-close>Fertig</button></div>`;
   }else if(kind==='shared'){h=sharedHtml();
   }else if(kind==='share'){const n=shareIds().length;h=`<h2>Teilen</h2><p class="sub">${n} Tracks${PLAN.on&&PLAN.ids.length?' aus deinem Set':state.sel.size>1?' aus deiner Auswahl':''}, in dieser Reihenfolge.</p><div class="body">
     <div class="field"><label for="shName">Name</label><input class="inp" id="shName" maxlength="80" value="${esc(shareName())}"></div>
@@ -1657,7 +1657,7 @@ function openModal(kind,ctx){
   }else if(kind==='account'){h=accountHtml();
   }else if(kind==='accmerge'){h=`<h2>Zwei Stände gefunden</h2><p class="sub">Bei ${ctx.n} Einträgen unterscheiden sich dieses Gerät und dein Konto.</p><div class="body"><p style="color:var(--smoke);line-height:1.6">Welcher Stand soll gelten? Alles, was nur auf einer Seite existiert, bleibt in jedem Fall erhalten.</p></div><div class="foot"><button class="btn ghost" data-mg="x">Abbrechen</button><button class="btn" data-mg="dev">Dieses Gerät</button><button class="btn primary" data-mg="acc">Mein Konto</button></div>`;
   }else if(kind==='legal'){h=`<h2>Rechtliches</h2><div class="body"><p><a href="${CFG.impressum}" target="_blank" rel="noopener">Impressum</a> · <a href="${CFG.datenschutz}" target="_blank" rel="noopener">Datenschutz</a> · <a href="${CFG.nutzung}" target="_blank" rel="noopener">Nutzungsbedingungen</a></p>
-    <h3>Marken</h3><p style="color:var(--smoke);line-height:1.6">JAILR Prep ist ein unabhängiges Werkzeug. Es steht in keiner Verbindung zu AlphaTheta, Pioneer DJ oder Serato und wird von ihnen weder angeboten noch unterstützt. rekordbox, Pioneer DJ und Serato sind Marken ihrer jeweiligen Inhaber und werden nur genannt, um die Kompatibilität zu beschreiben.</p>
+    <h3>Marken</h3><p style="color:var(--smoke);line-height:1.6">WAVR ist ein unabhängiges Werkzeug. Es steht in keiner Verbindung zu AlphaTheta, Pioneer DJ oder Serato und wird von ihnen weder angeboten noch unterstützt. rekordbox, Pioneer DJ und Serato sind Marken ihrer jeweiligen Inhaber und werden nur genannt, um die Kompatibilität zu beschreiben.</p>
     <h3>Nutzung auf eigene Verantwortung</h3><p style="color:var(--smoke);line-height:1.6">Sichere deine Library, bevor du Dateien importierst oder schreiben lässt. Verwende nur Musik, die du nutzen darfst.</p>
     <h3>Schrift</h3><p style="color:var(--smoke);line-height:1.6">Space Grotesk, © The Space Grotesk Project Authors, lizenziert unter der SIL Open Font License 1.1 (openfontlicense.org).</p></div><div class="foot"><button class="btn primary" data-close>Schließen</button></div>`;
   }else if(kind==='xml'){
@@ -1683,24 +1683,24 @@ function openModal(kind,ctx){
   }else if(kind==='activeintro'){
     h=`<h2>Emergency Loops scharf schalten</h2><p class="sub">Ein Active Loop rastet von selbst ein, sobald der Track dort ankommt. Deshalb liegt er hinter H, möglichst spät.</p><div class="body">
     <h3>Auf dem Stick (USB)</h3><ol class="guide"><li>XML exportieren, in rekordbox importieren und die Playlist wie gewohnt auf den Stick exportieren.</li><li>Dann hier den Stick wählen. Die App findet die Emergency Loops und setzt bei jedem die Markierung „Active“.</li></ol>
-    <div class="note">Geändert wird nur diese eine Markierung in den Analyse-Dateien. Jede Datei wird vorher gesichert (Ordner „JAILR Prep/Active-Loop-Sicherung“), geschrieben und zurückgelesen. Eigene Active Loops bleiben.</div>
+    <div class="note">Geändert wird nur diese eine Markierung in den Analyse-Dateien. Jede Datei wird vorher gesichert (Ordner „WAVR/Active-Loop-Sicherung“), geschrieben und zurückgelesen. Eigene Active Loops bleiben.</div>
     <h3>In der rekordbox-Sammlung (Laptop mit FLX4)</h3><div class="note warn">Das XML-Format von rekordbox kann „Active“ nicht übertragen. In der Sammlung schaltest du ihn pro Track einmal selbst: Track laden, in der <b>Memory-Liste</b> den Emergency Loop suchen und auf sein <b>orangefarbenes Loop-Symbol</b> klicken, bis es rot ist. Importierst du den Track später neu aus der XML, ist die Markierung wieder weg. Am FLX4 schaltet <b>Shift + 4 Beat</b> Active Loops an und aus.</div>
     </div><div class="foot"><button class="btn ghost" data-act="actOff" style="margin-right:auto" ${dirApi()?'':'disabled'}>Wieder ausschalten</button><button class="btn ghost" data-close>Schließen</button><button class="btn primary" data-act="actOn" ${dirApi()?'':'disabled'}>Stick wählen</button></div>`;
   }else if(kind==='stickintro'){
     h=`<h2>Cues direkt auf den Stick <span class="tag" style="font-size:12px;vertical-align:middle">Beta</span></h2><p class="sub">Für CDJs und XDJs ohne Laptop: Deine vorbereiteten Cues kommen ohne Umweg über rekordbox auf den Stick.</p><div class="body">
     <ol class="guide"><li>Den Stick wie gewohnt einmal mit rekordbox exportiert haben.</li><li>Hier „Stick wählen“ und den <b>Stick selbst</b> auswählen. Du siehst vorher genau, was sich bei welchem Track ändert.</li><li>Erst nach deinem Okay wird geschrieben.</li></ol>
-    <div class="note">Geändert werden nur die Cue-Listen in den Analyse-Dateien. Deine eigenen Cues bleiben, wie beim XML-Export. Jede Datei wird vorher gesichert (Ordner „JAILR Prep/Stick-Sicherung“ auf dem Stick), geschrieben und zurückgelesen. Geht etwas schief, kommt das Original zurück.</div>
+    <div class="note">Geändert werden nur die Cue-Listen in den Analyse-Dateien. Deine eigenen Cues bleiben, wie beim XML-Export. Jede Datei wird vorher gesichert (Ordner „WAVR/Stick-Sicherung“ auf dem Stick), geschrieben und zurückgelesen. Geht etwas schief, kommt das Original zurück.</div>
     <div class="note warn"><b>Beta:</b> Das Format ist nicht offiziell dokumentiert. Bitte vor dem ersten Gig an deinem Player prüfen, ob die Cues richtig ankommen. Öffnest du den Stick danach in rekordbox, können dort die alten Cues stehen, bis du neu exportierst. Ob Player, die die neuere „Device Library Plus“ lesen (z. B. CDJ-3000X), die Cues von hier übernehmen, ist noch nicht geprüft.</div>
     </div><div class="foot"><button class="btn ghost" data-act="stkRestore" style="margin-right:auto" ${dirApi()?'':'disabled'}>Sicherung zurückspielen</button><button class="btn ghost" data-close>Schließen</button><button class="btn primary" data-act="stkPick" ${dirApi()?'':'disabled'}>Stick wählen</button></div>`;
   }else if(kind==='stickcues'){const{R}=ctx;
     h=`<h2>Cues auf den Stick schreiben</h2><p class="sub">${R.total} Tracks auf dem Stick gelesen.</p><div class="body">
-    <div class="sum"><div><b>${R.jobs.length}</b><span>bekommen Cues</span></div><div><b>${R.same}</b><span>schon aktuell</span></div><div><b>${R.skip.length}</b><span>übersprungen</span></div><div><b>${R.unknown}</b><span>nicht in JAILR</span></div></div>
+    <div class="sum"><div><b>${R.jobs.length}</b><span>bekommen Cues</span></div><div><b>${R.same}</b><span>schon aktuell</span></div><div><b>${R.skip.length}</b><span>übersprungen</span></div><div><b>${R.unknown}</b><span>nicht in WAVR</span></div></div>
     ${R.err.length?`<div class="note err">${esc(R.err.slice(0,3).join('; '))}</div>`:''}${!R.jobs.length&&!R.same?'<div class="note warn">Nichts zu schreiben. Sind die Tracks analysiert und die Cues eingeschaltet (Schalter „Cues“)?</div>':''}
     ${R.jobs.length?`<div class="diff"><table><thead><tr><th>Track</th><th>neu</th><th>ersetzt</th><th>bleibt</th></tr></thead><tbody>${R.jobs.map(j=>`<tr><td>${esc(j.title)}</td><td>${j.add.filter(x=>!j.repl.includes(x)).join(' ')||'–'} + Loop</td><td>${j.repl.join(' ')||'–'}</td><td>${j.keep.join(' ')||'–'}</td></tr>`).join('')}</tbody></table></div>`:''}
     ${R.skip.length?`<details><summary>${R.skip.length} übersprungen</summary><ul class="pnote">${R.skip.slice(0,50).map(([n,w])=>`<li>${esc(n)}: ${esc(w)}</li>`).join('')}</ul></details>`:''}
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkGo" ${R.jobs.length?'':'disabled'}>${R.jobs.length} Tracks schreiben</button></div>`;
   }else if(kind==='stickrestore'){const{B}=ctx,b=B[0];
-    h=`<h2>Sicherung zurückspielen</h2><p class="sub">${B.length?`${B.length} Sicherung${B.length>1?'en':''} auf dem Stick. Zurückgespielt wird die neueste.`:'Auf diesem Stick liegt keine Sicherung von JAILR.'}</p><div class="body">
+    h=`<h2>Sicherung zurückspielen</h2><p class="sub">${B.length?`${B.length} Sicherung${B.length>1?'en':''} auf dem Stick. Zurückgespielt wird die neueste.`:'Auf diesem Stick liegt keine Sicherung von WAVR.'}</p><div class="body">
     ${b?`<div class="note">Stand <b>${esc(b[0])}</b>: ${b[1].length} Dateien. Damit stehen in diesen Tracks wieder die Cues von vorher. Andere Dateien bleiben, wie sie sind.</div>`:''}
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkRestoreGo" ${b?'':'disabled'}>Zurückspielen</button></div>`;
   }else if(kind==='active'){const{R,on,root}=ctx;
@@ -1710,12 +1710,12 @@ function openModal(kind,ctx){
     ${R.jobs.length?`<div class="diff"><table><tbody>${R.jobs.map(j=>`<tr><td>${esc(j.t.title)}</td><td>${esc(j.t.artist)}</td><td>Loop ab ${fmtT(j.at)}</td></tr>`).join('')}</tbody></table></div>`:''}
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="actGo" ${R.jobs.length&&root?'':'disabled'}>${R.jobs.length} ändern</button></div>`;
   }else if(kind==='libwarn'){const inf=state.libInfo||{};
-    h=`<h2>Das sieht nicht nach deiner Collection aus</h2><p class="sub">${inf.own?'Diese XML hat JAILR Prep selbst exportiert.':`${inf.stick} von ${inf.files} Tracks zeigen auf ein Laufwerk unter /Volumes.`}</p><div class="body">
+    h=`<h2>Das sieht nicht nach deiner Collection aus</h2><p class="sub">${inf.own?'Diese XML hat WAVR selbst exportiert.':`${inf.stick} von ${inf.files} Tracks zeigen auf ein Laufwerk unter /Volumes.`}</p><div class="body">
     <div class="note warn">Importierst du damit nach rekordbox, kann es deine Tracks <b>doppelt</b> anlegen. rekordbox erkennt Tracks nur am exakten Pfad.</div>
     <p style="color:var(--smoke);line-height:1.6">So bekommst du die richtige Datei: rekordbox → <b>Datei → Collection im xml-Format exportieren</b>. Liegt deine Library wirklich auf einer externen Platte, kannst du weitermachen.</p>
     </div><div class="foot"><button class="btn ghost" data-close>${ctx?.attach?'Abbrechen':'Trotzdem weiter'}</button><button class="btn primary" data-act="loadLib">Andere XML laden</button></div>`;
-  }else if(kind==='needsrc'){const W={plan:['Set-Planer','Aus deinen Tracks ein Set bauen: Reihenfolge nach Energie und Tonart, jeden Übergang vorab anhören.'],decks:['Decks','Deine Tracks auf zwei Decks auflegen, mit Touch oder Controller.']}[ctx.v]||['JAILR',''];
-    h=`<h2>${W[0]}: erst Tracks laden</h2><p class="sub">${W[1]} Dafür braucht JAILR deine Musik. Woher kommt sie?</p><div class="body">${choices(matchMedia('(pointer:coarse)').matches)}<p class="pnote" style="margin-top:12px">Danach geht es direkt hier weiter.</p></div><div class="foot"><button class="btn ghost" data-close>Später</button></div>`;
+  }else if(kind==='needsrc'){const W={plan:['Set-Planer','Aus deinen Tracks ein Set bauen: Reihenfolge nach Energie und Tonart, jeden Übergang vorab anhören.'],decks:['Decks','Deine Tracks auf zwei Decks auflegen, mit Touch oder Controller.']}[ctx.v]||['WAVR',''];
+    h=`<h2>${W[0]}: erst Tracks laden</h2><p class="sub">${W[1]} Dafür braucht WAVR deine Musik. Woher kommt sie?</p><div class="body">${choices(matchMedia('(pointer:coarse)').matches)}<p class="pnote" style="margin-top:12px">Danach geht es direkt hier weiter.</p></div><div class="foot"><button class="btn ghost" data-close>Später</button></div>`;
   }else if(kind==='needdir'){const c=ctx.what==='Contents';
     h=`<h2>${c?'Noch die Musik verbinden':'Noch die Playlists verbinden'}</h2><p class="sub">Der Browser darf nur in Ordner schauen, die du auswählst. Aus „${esc(ctx.h.name)}“ kommt er nicht heraus.</p><div class="body">
     <p style="color:var(--smoke);line-height:1.6">${c?'Playlists, Beatgrids und Cues sind geladen. Es fehlt der Ordner <b>Contents</b> mit der Musik.':'Die Musik ist verbunden. Es fehlt der Ordner <b>PIONEER</b> mit Playlists und Beatgrids (oder deine Collection-XML).'}</p>
@@ -1728,10 +1728,10 @@ function openModal(kind,ctx){
     <div class="foot"><label>Jederzeit oben über „Tutorial“ wieder aufrufbar</label>
     ${i?`<button class="btn ghost" data-tour="${i-1}">Zurück</button>`:'<button class="btn ghost" data-tdemo>Erst die Demo ansehen</button>'}${i<TOUR.length-1?`<button class="btn primary" data-tour="${i+1}">Weiter</button>`:`<button class="btn primary" data-close>Los geht's</button>`}</div></div>`;
   }else if(kind==='guide'){const f=ctx&&ctx.file,rep=f&&!f.fresh;
-    const once=`<ol class="guide"><li><b>Voreinstellungen → Betrachten → Layout</b>: „rekordbox xml“ anhaken.</li><li><b>Voreinstellungen → Erweitert → Datenbank → rekordbox xml</b>: bei „Importierte Bibliothek“ <b>${f?esc(f.name):'JAILR Prep.xml'}</b> wählen.</li></ol>`;
-    const each=`<ol class="guide"><li>Links im Baum auf <b>rekordbox xml</b>, dann <b>↻</b> klicken. Ohne ↻ liest rekordbox die alte Datei.</li><li>${ctx&&ctx.mode==='over'?'Deine Playlist':'Ordner <b>JAILR Prep</b> aufklappen, Playlist'} „${esc(ctx?ctx.name:'…')}“ öffnen, alle Tracks markieren (⌘A), Rechtsklick → <b>In Sammlung importieren</b>.</li><li>Rechtsklick auf die <b>Playlist selbst</b> → <b>Wiedergabeliste importieren</b>.</li></ol>`;
+    const once=`<ol class="guide"><li><b>Voreinstellungen → Betrachten → Layout</b>: „rekordbox xml“ anhaken.</li><li><b>Voreinstellungen → Erweitert → Datenbank → rekordbox xml</b>: bei „Importierte Bibliothek“ <b>${f?esc(f.name):'WAVR.xml'}</b> wählen.</li></ol>`;
+    const each=`<ol class="guide"><li>Links im Baum auf <b>rekordbox xml</b>, dann <b>↻</b> klicken. Ohne ↻ liest rekordbox die alte Datei.</li><li>${ctx&&ctx.mode==='over'?'Deine Playlist':'Ordner <b>WAVR</b> aufklappen, Playlist'} „${esc(ctx?ctx.name:'…')}“ öffnen, alle Tracks markieren (⌘A), Rechtsklick → <b>In Sammlung importieren</b>.</li><li>Rechtsklick auf die <b>Playlist selbst</b> → <b>Wiedergabeliste importieren</b>.</li></ol>`;
     h=`<h2>${ctx?'Gespeichert':'So kommt es nach rekordbox'}</h2><p class="sub">${ctx?`„${esc(ctx.name)}“, ${ctx.total} Tracks, ${ctx.n} mit Cues.${f?` Datei: ${esc(f.name)}, geprüft.`:''}`:''}</p><div class="body">
-    ${ctx&&!f?`<div class="note warn">Im Download-Ordner liegt „JAILR Prep.xml“ oder „JAILR Prep (1).xml“. Die alte löschen und die neue genau <b>JAILR Prep.xml</b> nennen.</div>`:''}
+    ${ctx&&!f?`<div class="note warn">Im Download-Ordner liegt „WAVR.xml“ oder „WAVR (1).xml“. Die alte löschen und die neue genau <b>WAVR.xml</b> nennen.</div>`:''}
     ${rep?`<h3>In rekordbox</h3>${each}<details class="mo"><summary>Noch nicht eingerichtet?</summary>${once}</details>`:`<h3>Einmal einrichten</h3>${once}<h3>Jedes Mal</h3>${each}`}
     <div class="note">Nicht über <b>Datei → Importieren</b> gehen, dort nimmt rekordbox keine XML an.${ctx&&ctx.m3u?' Brauchst du nur die Reihenfolge ohne Cues, nimm dafür die <button class="lnk" data-act="m3u">.m3u8-Datei</button>.':''} Vorher die Library sichern (Datei → Library → Sichern): Der Import ersetzt die Cues dieser Tracks durch die aus der Datei, deine eigenen sind darin enthalten.</div>
     ${ctx?`<details class="mo"><summary>Emergency Loop scharf schalten</summary><div style="color:var(--smoke);line-height:1.6">Playlist auf den Stick exportieren, dann hier <b>Export → Active Loops auf dem Stick</b>. In der Sammlung: Loop-Symbol in der Memory-Liste anklicken, bis es rot ist.</div></details>`:`
@@ -1752,7 +1752,7 @@ function openModal(kind,ctx){
     <div class="field"><label>Serato-Datenbank mitschreiben<small>Für einen frischen Stick sinnvoll. Ersetzt eine vorhandene „database V2“.</small></label>${sw('srtDb',true)}</div>
     <h3>Cues für Serato</h3><div class="opts">
       <label><input type="radio" name="scue" value="none" checked> Ohne Cues – nur Crates als ZIP</label>
-      <label><input type="radio" name="scue" value="copy" ${hasDirectoryPicker()?'':'disabled'}> Mit Cues, als Kopie<span class="c">Originale bleiben unverändert · Ordner „_JAILR Serato“</span></label>
+      <label><input type="radio" name="scue" value="copy" ${hasDirectoryPicker()?'':'disabled'}> Mit Cues, als Kopie<span class="c">Originale bleiben unverändert · Ordner „_WAVR Serato“</span></label>
       <label><input type="radio" name="scue" value="inplace" ${hasDirectoryPicker()?'':'disabled'}> Mit Cues, in die Originaldateien<span class="c">nur Serato-Daten werden ergänzt</span></label></div>
     <div class="note" id="scueNote">${hasDirectoryPicker()?'Mit Cues: Du wählst den Stick, die App schreibt Crates und Cues direkt darauf. Übertragen werden A/G/H, Emergency Loop und deine vorhandenen rekordbox-Hot-Cues (nur MP3). Vorhandene Serato-Cues bleiben, außer „überschreiben“ ist an.':'Cues schreiben geht nur in Chrome oder Edge am Desktop.'}</div>
     <div class="note warn" id="scueWarn" hidden>Originaldateien werden verändert (nur der Serato-Tag, der Ton bleibt identisch). Vorher ein Backup des Sticks machen. rekordbox und CDJs spielen die Dateien weiter normal.</div>
@@ -1918,7 +1918,7 @@ window.addEventListener('error',e=>{toast('Unerwarteter Fehler: '+(e.message||'u
 window.addEventListener('unhandledrejection',e=>{toast('Unerwarteter Fehler: '+((e.reason&&e.reason.message)||e.reason)+' – Deine Daten bleiben unverändert.',1)});
 window.addEventListener('beforeunload',e=>{if(state.busy||SM.step==='render'){e.preventDefault();e.returnValue=''}});
 renderAll();
-let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#btnInst').hidden=false});addEventListener('appinstalled',()=>{$('#btnInst').hidden=true;toast('Installiert. JAILR Prep startet jetzt auch offline.')});$('#btnInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#btnInst').hidden=true};
-if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:'&&/\/JAILR-Prep\//.test(location.pathname))navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#btnInst').hidden=false});addEventListener('appinstalled',()=>{$('#btnInst').hidden=true;toast('Installiert. WAVR startet jetzt auch offline.')});$('#btnInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#btnInst').hidden=true};
+if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:'&&/\/(WAVR|JAILR-Prep)\//i.test(location.pathname))navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 const isShare=location.hash.startsWith('#set=');SHARE.init();ACC.init();Promise.all([XMLF.init(),DIRS.init()]).then(()=>{if(!state.source&&DIRS.list.length)renderMain()});
 // Kein Tutorial von selbst: die Startseite erklärt die drei Wege, die Tour gibt es per Knopf.

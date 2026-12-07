@@ -1,4 +1,4 @@
-# JAILR Prep – Cue & Energy Lab
+# WAVR – Cue & Energy Lab
 
 Kostenloses Browser-Tool zur Track-Vorbereitung für rekordbox (und Serato).
 
@@ -64,4 +64,4 @@ Live: https://jamieriedel.com/JAILR-Prep/ (Ordner `JAILR-Prep/` im Repo jamierie
 Tests: `npm test` (Unit-Tests in Node und E2E-Tests mit Playwright, siehe `tests/README.md`). Auf GitHub laufen sie bei jedem Push und Pull Request (`.github/workflows/test.yml`).
 Schrift: Space Grotesk (SIL Open Font License).
 
-Made by JAILR.
+Made by WAVR.

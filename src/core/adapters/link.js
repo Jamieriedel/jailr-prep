@@ -46,7 +46,7 @@ export function linkFields(t) {
 }
 
 /**
- * Gleiche JAILR-ID für Stick und Collection (ADR-003): verknüpfte Stick-Tracks bekommen die ID des Collection-Tracks,
+ * Gleiche WAVR-ID für Stick und Collection (ADR-003): verknüpfte Stick-Tracks bekommen die ID des Collection-Tracks,
  * ihre refs werden zusammengeführt, Playlists und Reihenfolge entsprechend umgeschrieben. Das Original bleibt unverändert.
  * @returns {{lib:object, linked:number}}
  */

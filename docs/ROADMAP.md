@@ -1,11 +1,11 @@
-# JAILR – Roadmap
+# WAVR – Roadmap
 
 > **Jetzt dran: Stufe 1 – Rekordbox-Brücke** (seit 06.12.2026). Stufe 0 abgenommen am 06.12.2026.
 > Wenn eine Stufe abgenommen ist, diese Zeile ändern und das Datum dazuschreiben.
 
 ## Das Zielbild in einem Satz
 
-> **USB-Stick ans iPad, Songs vorbereiten, Set bauen, FLX4 anstecken und das Set in einer Oberfläche im CDJ-Stil direkt aus JAILR spielen. Auf jedem Gerät.**
+> **USB-Stick ans iPad, Songs vorbereiten, Set bauen, FLX4 anstecken und das Set in einer Oberfläche im CDJ-Stil direkt aus WAVR spielen. Auf jedem Gerät.**
 
 Jede Stufe unten ist ein Stück dieses Satzes: Stufe 1 = Stick ans iPad, Stufe 2 = vorbereiten und Set bauen, Stufe 3 = zurück auf den Stick, Stufe 4 = mit dem FLX4 spielen.
 
@@ -27,10 +27,10 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 
 ## Realitätscheck
 
-- JAILR Prep ist schon weit (v4: Cues, Set-Planer, Set Master, Klang-Karte, PWA). Das ist das Kapital. Nichts davon wegwerfen.
+- WAVR ist schon weit (v4: Cues, Set-Planer, Set Master, Klang-Karte, PWA). Das ist das Kapital. Nichts davon wegwerfen.
 - Die ganze App steckt in einer 400-KB-Datei. Für Wachstum, Tests und Arbeit mit Claude Code ist das inzwischen das größte Hindernis. Deshalb kommt **Stufe 0 vor jedem neuen Feature**.
 - Am iPad stößt der Browser an harte Grenzen: kein Ordnerzugriff auf den USB-Stick, kein MIDI. Der Kern-Anwendungsfall „Stick ins iPad“ braucht also eine native Hülle (siehe `ARCHITEKTUR.md`, ADR-001).
-- **JAILR Play** (Decks, Mixer, Controller) ist ein eigenes Großprojekt und tritt gegen rekordbox, Serato und djay an. Es kommt bewusst spät und startet mit einem Spike, nicht mit Code fürs Produkt.
+- **WAVR Play** (Decks, Mixer, Controller) ist ein eigenes Großprojekt und tritt gegen rekordbox, Serato und djay an. Es kommt bewusst spät und startet mit einem Spike, nicht mit Code fürs Produkt.
 - Das stärkste Alleinstellungsmerkmal, das schnell erreichbar ist: **den rekordbox-Stick am iPad vorbereiten, ohne Computer.** Darauf zielen die Stufen 1 bis 3.
 
 ---
@@ -71,9 +71,9 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 
 ## Stufe 1 – Rekordbox-Brücke (erste Ausbaustufe laut Vision)
 
-**Ziel:** Eine rekordbox-Library oder ein rekordbox-Stick kommt zuverlässig in JAILR rein und verlustfrei wieder raus. Auch am iPad.
+**Ziel:** Eine rekordbox-Library oder ein rekordbox-Stick kommt zuverlässig in WAVR rein und verlustfrei wieder raus. Auch am iPad.
 
-1. **JAILR-Datenmodell** (ADR-003): Track, Datei, Beatgrid, Cue/Loop, Playlist/Ordner, Set, Analyse, Herkunft. Mit Schema-Version und Migrationen.
+1. **WAVR-Datenmodell** (ADR-003): Track, Datei, Beatgrid, Cue/Loop, Playlist/Ordner, Set, Analyse, Herkunft. Mit Schema-Version und Migrationen.
 2. **Import-Adapter** auf dieses Modell:
    - rekordbox XML (gibt es schon, umziehen nach `src/core`; Prüfstein: Jamies echte Collection, die schon genau wie in v4.0 eingelesen wird)
    - `export.pdb` + ANLZ (gibt es schon, härten und alle Tabellen abdecken)
@@ -129,13 +129,13 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - Phase C fertig: Set-Planer und Set Master im Studio-Look.
 - Kaffee-/hinoko-Hinweis raus, sobald die App Geld kostet.
 - Vor dem Verkauf, nur mit Anwalt: Formate und Marken (rekordbox, Serato, Pioneer), Higgsfield-Rechte, AGB. Danach Bezahlweg (Anbieter, der die EU-Umsatzsteuer übernimmt) und Lizenzschlüssel, offline geprüft.
-- JAILR Play: Deck-Modus für iPad am Controller (FLX4, FLX6, GRV6), Ideen aus OpenDeck DJ, Open DJ, Mixxx, aber eigener Code. Belegung aus Pioneers veröffentlichten MIDI-Listen plus eigenem Mitschnitt. Die RX3-Dateien, die Jamie hochgeladen hat (Mac-Starter, `midi-host`, QEMU), enthalten keine Belegung: `midi-host` reicht MIDI nur durch, die Logik steckt in Pioneers Firmware. Sie kommen nicht ins Repo.
+- WAVR Play: Deck-Modus für iPad am Controller (FLX4, FLX6, GRV6), Ideen aus OpenDeck DJ, Open DJ, Mixxx, aber eigener Code. Belegung aus Pioneers veröffentlichten MIDI-Listen plus eigenem Mitschnitt. Die RX3-Dateien, die Jamie hochgeladen hat (Mac-Starter, `midi-host`, QEMU), enthalten keine Belegung: `midi-host` reicht MIDI nur durch, die Logik steckt in Pioneers Firmware. Sie kommen nicht ins Repo.
 
 ---
 
 ## Stufe 2 – Library und Prep ausbauen
 
-**Ziel:** JAILR wird der Ort, an dem die Sammlung gepflegt und Sets vorbereitet werden, nicht nur ein Werkzeug pro Sitzung.
+**Ziel:** WAVR wird der Ort, an dem die Sammlung gepflegt und Sets vorbereitet werden, nicht nur ein Werkzeug pro Sitzung.
 
 - Dauerhafte Library über Sitzungen hinweg, auch mit 10.000+ Tracks flüssig (Leistungsziel festlegen und messen).
 - Tags, Farben, Stimmung, Notizen, Smart Playlists, Duplikaterkennung, schnelle Suche und Filter.
@@ -143,7 +143,7 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - Empfehlungen für passende Tracks (Key, BPM, Energie, Klang-Karte).
 - Abgleich zwischen Geräten über das vorhandene Supabase-Konto (Opt-in, EU-Region). Konfliktregeln vorher festlegen. Musikdateien werden nie synchronisiert.
 
-**Abnahme:** Jamie bereitet ein echtes Set komplett in JAILR vor und spielt es mit seinem bisherigen Setup.
+**Abnahme:** Jamie bereitet ein echtes Set komplett in WAVR vor und spielt es mit seinem bisherigen Setup.
 
 ---
 
@@ -155,7 +155,7 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - Immer: Backup des `PIONEER`-Ordners, in eine Kopie schreiben, Rücklesen und vergleichen, erst dann ersetzen.
 - Test auf echter Hardware (Jamies Player) vor jeder Freigabe. Liste der getesteten Geräte und Firmware-Stände pflegen.
 
-**Stand 07.12.2026:** Erster Teil gebaut: **Cues direkt auf den Stick** (Beta). `src/core/formats/anlz-cues.js` schreibt nur die Cue-Listen (PCOB in der DAT, PCO2 in der EXT), alles andere bleibt bitgleich. Gleiche Regeln wie der XML-Export, gemessen an den Cues, die wirklich auf dem Stick stehen. Sicherung unter `JAILR Prep/Stick-Sicherung/<Zeit>/PIONEER/…`, Rücklesen mit Prüfung, bei Fehler kommt das Original zurück, „Sicherung zurückspielen“ im selben Dialog. Getestet mit dem Test-Stick (Unit und E2E), **nicht an echter Hardware**. Offen laut Doku: Bedeutung der Reihenfolge-Felder der Memory-Liste und des Farbcodes; ob Player mit Device Library Plus die ANLZ-Cues nehmen.
+**Stand 07.12.2026:** Erster Teil gebaut: **Cues direkt auf den Stick** (Beta). `src/core/formats/anlz-cues.js` schreibt nur die Cue-Listen (PCOB in der DAT, PCO2 in der EXT), alles andere bleibt bitgleich. Gleiche Regeln wie der XML-Export, gemessen an den Cues, die wirklich auf dem Stick stehen. Sicherung unter `WAVR/Stick-Sicherung/<Zeit>/PIONEER/…`, Rücklesen mit Prüfung, bei Fehler kommt das Original zurück, „Sicherung zurückspielen“ im selben Dialog. Getestet mit dem Test-Stick (Unit und E2E), **nicht an echter Hardware**. Offen laut Doku: Bedeutung der Reihenfolge-Felder der Memory-Liste und des Farbcodes; ob Player mit Device Library Plus die ANLZ-Cues nehmen.
 
 **Getestete Geräte** (bitte ergänzen, mit Firmware-Stand):
 
@@ -167,7 +167,7 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 
 ---
 
-## Stufe 4 – JAILR Play (Spike zuerst)
+## Stufe 4 – WAVR Play (Spike zuerst)
 
 **Ziel:** Entscheiden, *wie* die Performance-Umgebung gebaut wird, bevor Produktcode entsteht.
 

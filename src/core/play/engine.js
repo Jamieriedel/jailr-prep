@@ -93,5 +93,5 @@ export function wavFromChunks(chunks, sr) {
 export function cueSheet(file, list) {
   const t = (s) => { const f = Math.round(s * 75), m = Math.floor(f / 4500), se = Math.floor((f % 4500) / 75), fr = f % 75, p = (x) => String(x).padStart(2, '0'); return `${p(m)}:${p(se)}:${p(fr)}`; };
   const q = (s) => String(s || '').replace(/"/g, "'");
-  return `PERFORMER "JAILR"\nTITLE "${q(file.replace(/\.wav$/i, ''))}"\nFILE "${q(file)}" WAVE\n` + list.map((x, i) => `  TRACK ${String(i + 1).padStart(2, '0')} AUDIO\n    TITLE "${q(x.title)}"\n    PERFORMER "${q(x.artist)}"\n    INDEX 01 ${t(x.at)}\n`).join('');
+  return `PERFORMER "WAVR"\nTITLE "${q(file.replace(/\.wav$/i, ''))}"\nFILE "${q(file)}" WAVE\n` + list.map((x, i) => `  TRACK ${String(i + 1).padStart(2, '0')} AUDIO\n    TITLE "${q(x.title)}"\n    PERFORMER "${q(x.artist)}"\n    INDEX 01 ${t(x.at)}\n`).join('');
 }

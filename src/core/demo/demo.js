@@ -26,8 +26,8 @@ export const DEMO_TRACKS = [
   { id: 'd5', title: 'Lagerhalle', bpm: 128, key: 'Gm', drive: 0.9, form: 'i16 g16 b8 d32 o16', genre: 'Techno' },
   { id: 'd6', title: 'Morgengrau', bpm: 130, key: 'Cm', drive: 1, form: 'i8 g16 b16 d32 o8', genre: 'Peak Time' },
 ];
-export const DEMO_ARTIST = 'JAILR Demo';
-export const DEMO_DIR = '/JAILR Demo';
+export const DEMO_ARTIST = 'WAVR Demo';
+export const DEMO_DIR = '/WAVR Demo';
 export const DEMO_PLAYLISTS = [
   { name: 'Demo-Set', tracks: ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'] },
   { name: 'Warm-up', tracks: ['d1', 'd2', 'd3'] },
@@ -98,5 +98,5 @@ const loc = (t) => 'file://localhost' + (DEMO_DIR + '/' + demoFile(t)).split('/'
 export function demoXml(sizes, durs) {
   const tr = DEMO_TRACKS.map((t) => `    <TRACK TrackID="${t.id.slice(1)}" Name="${esc(t.title)}" Artist="${DEMO_ARTIST}" Composer="" Album="Demo" Grouping="" Genre="${esc(t.genre)}" Kind="WAV File" Size="${sizes[t.id] || 0}" TotalTime="${Math.floor(durs[t.id] || 0)}" DiscNumber="0" TrackNumber="0" Year="2026" AverageBpm="${t.bpm.toFixed(2)}" DateAdded="2026-12-07" BitRate="352" SampleRate="${DEMO_SR}" Comments="" PlayCount="0" Rating="0" Location="${esc(loc(t))}" Remixer="" Tonality="${t.key}" Label="" Mix="">\n      <TEMPO Inizio="${DEMO_FIRST.toFixed(3)}" Bpm="${t.bpm.toFixed(2)}" Metro="4/4" Battito="1"/>\n    </TRACK>\n`).join('');
   const pl = DEMO_PLAYLISTS.map((p) => `      <NODE Name="${esc(p.name)}" Type="1" KeyType="0" Entries="${p.tracks.length}">\n${p.tracks.map((id) => `        <TRACK Key="${id.slice(1)}"/>\n`).join('')}      </NODE>\n`).join('');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<DJ_PLAYLISTS Version="1.0.0">\n  <PRODUCT Name="JAILR Demo" Version="1" Company="JAILR"/>\n  <COLLECTION Entries="${DEMO_TRACKS.length}">\n${tr}  </COLLECTION>\n  <PLAYLISTS>\n    <NODE Type="0" Name="ROOT" Count="1">\n      <NODE Type="0" Name="JAILR Demo" Count="${DEMO_PLAYLISTS.length}">\n${pl}      </NODE>\n    </NODE>\n  </PLAYLISTS>\n</DJ_PLAYLISTS>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<DJ_PLAYLISTS Version="1.0.0">\n  <PRODUCT Name="WAVR Demo" Version="1" Company="WAVR"/>\n  <COLLECTION Entries="${DEMO_TRACKS.length}">\n${tr}  </COLLECTION>\n  <PLAYLISTS>\n    <NODE Type="0" Name="ROOT" Count="1">\n      <NODE Type="0" Name="JAILR Demo" Count="${DEMO_PLAYLISTS.length}">\n${pl}      </NODE>\n    </NODE>\n  </PLAYLISTS>\n</DJ_PLAYLISTS>\n`;
 }

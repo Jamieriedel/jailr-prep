@@ -1,4 +1,4 @@
-# JAILR – Lizenzen und Abhängigkeiten
+# WAVR – Lizenzen und Abhängigkeiten
 
 > Keine Rechtsberatung. Diese Datei ist eine Arbeitsliste. Vor einem kommerziellen Start (vor allem Closed Source) gehören Lizenzen, Marken und das Nachbauen der Formate auf den Tisch eines Anwalts für IT-Recht.
 
@@ -7,7 +7,7 @@
 1. **Inspiration:** Funktionen oder Bedienung anschauen. Unkritisch.
 2. **Technische Referenz:** Formatbeschreibungen und Dokumentation lesen und danach selbst implementieren. In Ordnung, solange kein Code übernommen wird. Am besten aus offener Doku arbeiten (z. B. die Analyse von Deep Symmetry unter djl-analysis.deepsymmetry.org), nicht aus fremdem Quellcode.
 3. **Eigene Implementierung nach Code-Lektüre:** Bei GPL-Code vermeiden. Wer GPL-Quellcode Zeile für Zeile „übersetzt“, übernimmt ihn rechtlich gesehen eventuell trotzdem.
-4. **Integration:** Code oder Bibliothek wird Teil von JAILR. Dann gelten die Lizenzpflichten vollständig.
+4. **Integration:** Code oder Bibliothek wird Teil von WAVR. Dann gelten die Lizenzpflichten vollständig.
 
 **Regel für Claude Code:** Jede neue Abhängigkeit, die in die App gelangt, bekommt hier vorher eine Zeile mit Lizenz, Art der Nutzung und Bewertung. Werkzeuge nur für Entwicklung und Tests (esbuild, Playwright, Vitest) kommen in die zweite Tabelle.
 
@@ -25,7 +25,7 @@
 | pyrekordbox | MIT | Python, rekordbox-Datenbank, XML, ANLZ | Übernahme oder Portierung erlaubt mit Lizenzhinweis. Gute Referenz. |
 | rekordcrate | MPL-2.0 (geprüft Dezember 2026) | Rust, liest Stick-Exporte (PDB, ANLZ, Settings, XML) | Kandidat, falls ein Rust-Kern kommt. MPL gilt pro Datei, also nutzbar in Closed Source, Änderungen an deren Dateien offenlegen. |
 | rbox | **GPL-3.0** in neueren Versionen, ältere waren MIT (geprüft Dezember 2026) | Rust, rekordbox master.db, OneLibrary, ANLZ | **Neue Versionen nicht einbinden.** Nur Referenz, besonders für OneLibrary / Device Library Plus. |
-| RX3 Prototype / rbpi4b (der „RX3-Emulator“) | MIT für die eigenen Skripte, Shims und Doku. Mitgeliefert: QEMU und Bibliotheken (GPL/LGPL) | Lädt beim ersten Start das offizielle XDJ-RX3-Update herunter, entpackt die Firmware, patcht das Pioneer-Programm `rbp` und lässt es in QEMU laufen. Dazu Shims für Bild, Touch, FLX4-MIDI und Audio | **Keine Grundlage für JAILR.** Das eigentliche Programm ist Pioneers proprietäres `rbp`. Das Projekt selbst weist auf mögliche EULA-Verstöße hin. Nichts davon kommt in die App, auch kein Nachbau seiner Oberfläche. **Nützlich als Referenz:** die FLX4-Belegung (`scripts/shims/map_flx4.c`, ein echter MIDI-Mitschnitt in `tests/midi_flx4.dump`) und die Audio-Erkenntnisse. Code daraus nur mit MIT-Hinweis übernehmen. Besser: eigenes Mapping aus Pioneers veröffentlichter MIDI-Liste plus eigenem Mitschnitt. |
+| RX3 Prototype / rbpi4b (der „RX3-Emulator“) | MIT für die eigenen Skripte, Shims und Doku. Mitgeliefert: QEMU und Bibliotheken (GPL/LGPL) | Lädt beim ersten Start das offizielle XDJ-RX3-Update herunter, entpackt die Firmware, patcht das Pioneer-Programm `rbp` und lässt es in QEMU laufen. Dazu Shims für Bild, Touch, FLX4-MIDI und Audio | **Keine Grundlage für WAVR.** Das eigentliche Programm ist Pioneers proprietäres `rbp`. Das Projekt selbst weist auf mögliche EULA-Verstöße hin. Nichts davon kommt in die App, auch kein Nachbau seiner Oberfläche. **Nützlich als Referenz:** die FLX4-Belegung (`scripts/shims/map_flx4.c`, ein echter MIDI-Mitschnitt in `tests/midi_flx4.dump`) und die Audio-Erkenntnisse. Code daraus nur mit MIT-Hinweis übernehmen. Besser: eigenes Mapping aus Pioneers veröffentlichter MIDI-Liste plus eigenem Mitschnitt. |
 
 ## Später relevant (Stufe 4)
 
@@ -35,7 +35,7 @@
 | Keylock / Time-Stretch | SoundTouch | LGPL-2.1 | LGPL am iPad schwierig, siehe oben. |
 | Keylock / Time-Stretch | Bungee | MPL-2.0 (laut FreeDJ-README, selbst prüfen) | **Kandidat.** MPL gilt pro Datei, also in Closed Source nutzbar. Änderungen an Bungee-Dateien offenlegen. Steckt auch in OpenDeck DJ. |
 
-## Was schon in JAILR Prep steckt
+## Was schon in WAVR steckt
 
 | Was | Lizenz | Hinweis |
 |---|---|---|
@@ -54,7 +54,7 @@
 
 ## Marken
 
-„rekordbox“, „CDJ“, „XDJ“, „Pro DJ Link“, „Pioneer DJ“ und „AlphaTheta“ sind Marken von AlphaTheta. JAILR darf beschreiben, womit es zusammenarbeitet („liest rekordbox-USB-Sticks“), aber keine Logos zeigen und nicht den Eindruck erwecken, offiziell zu sein. Gleiches gilt für Serato. Wo genau die Grenze verläuft, klärt der Anwalt vor dem Start.
+„rekordbox“, „CDJ“, „XDJ“, „Pro DJ Link“, „Pioneer DJ“ und „AlphaTheta“ sind Marken von AlphaTheta. WAVR darf beschreiben, womit es zusammenarbeitet („liest rekordbox-USB-Sticks“), aber keine Logos zeigen und nicht den Eindruck erwecken, offiziell zu sein. Gleiches gilt für Serato. Wo genau die Grenze verläuft, klärt der Anwalt vor dem Start.
 
 ## Nachbauen von Formaten
 

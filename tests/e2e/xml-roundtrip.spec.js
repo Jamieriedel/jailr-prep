@@ -39,7 +39,7 @@ test('XML laden, Musik verbinden, analysieren, Cues bestätigen, XML exportieren
   await page.locator('#exportMenu [data-act="xml"]').click();
   await expect(page.locator('#xDiff')).toContainText('Tracks mit Cues');
   const dl = await grabDownload(page, () => page.locator('#xGo').click());
-  expect(dl.name).toBe('JAILR Prep.xml');
+  expect(dl.name).toBe('WAVR.xml');
   const xml = dl.buf.toString('utf8');
 
   // Sicherheitsnetz: alle eigenen Cues von 103 sind noch da, Tracks ohne Analyse sind unverändert

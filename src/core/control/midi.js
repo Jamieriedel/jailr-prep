@@ -1,5 +1,5 @@
 // Controller über MIDI, als Daten (ADR-006). Kein DOM.
-// Ein Mapping sagt: diese MIDI-Nachricht = diese JAILR-Aktion. Die App kennt nur Aktionen wie 'd1.play', nie Bytes.
+// Ein Mapping sagt: diese MIDI-Nachricht = diese WAVR-Aktion. Die App kennt nur Aktionen wie 'd1.play', nie Bytes.
 // Gespeichert wird das Mapping als JSON: {v:1, name, ctl:[{a: Aktion, m: 'n:0:11' | 'c:6:31', k: Art, ok: am Gerät geprüft}]}.
 // Arten: btn = Taste (Note oder CC, >0 = gedrückt), abs = Regler 0–127, abs14 = Regler mit 14 Bit (CC n + CC n+32),
 //        rel = Drehgeber 1/127 (Zweierkomplement), rel64 = Drehgeber um 64 (Jogs).

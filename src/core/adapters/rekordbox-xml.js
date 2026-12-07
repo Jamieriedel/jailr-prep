@@ -1,4 +1,4 @@
-// Adapter rekordbox-XML ↔ JAILR-Datenmodell. Kein DOM.
+// Adapter rekordbox-XML ↔ WAVR-Datenmodell. Kein DOM.
 // Lesen: alles, was das Modell kennt, in die Felder, alles andere unverändert in extra.
 // Schreiben: daraus wieder eine rekordbox-XML. Prüfstein ist Jamies echte Collection: lesen → schreiben → lesen ergibt dasselbe (tests/unit/rekordbox-xml.test.mjs).
 import { parseXml, writeXml, attr, kids, el } from '../formats/xml.js';
@@ -39,7 +39,7 @@ const defaultId = (trackId) => 'rb:' + trackId;
 /**
  * Liest eine rekordbox-XML.
  * @param {string} text
- * @param {{name?:string, idOf?:(trackId:string)=>string}} [opt]  idOf: JAILR-ID zur TrackID (Standard 'rb:'+TrackID)
+ * @param {{name?:string, idOf?:(trackId:string)=>string}} [opt]  idOf: WAVR-ID zur TrackID (Standard 'rb:'+TrackID)
  * @returns {{lib: import('../model/index.js').Library, issues: string[]}} issues: was beim Lesen auffiel (z. B. Playlist-Einträge ohne Track)
  */
 export function readRekordboxXml(text, { name = '', idOf = defaultId } = {}) {

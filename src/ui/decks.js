@@ -264,7 +264,7 @@ async function recToggle() {
   G.rec.port.postMessage({ on: false });
   await new Promise((r) => setTimeout(r, 120));
   const r = DK.rec; DK.rec = null;
-  const name = `JAILR Mix ${A.today()}.wav`, wav = wavFromChunks(r.chunks, ctx().sampleRate);
+  const name = `WAVR Mix ${A.today()}.wav`, wav = wavFromChunks(r.chunks, ctx().sampleRate);
   DK.recDone = { wav: new File([wav], name, { type: 'audio/wav' }), cue: new File([cueSheet(name, r.list)], name.replace(/\.wav$/, '.cue'), { type: 'text/plain' }), n: r.list.length, sec: r.frames / ctx().sampleRate };
   render();
 }

@@ -1,4 +1,4 @@
-// Adapter rekordbox-Stick (export.pdb + ANLZ) → JAILR-Datenmodell. Nur Lesen, kein DOM.
+// Adapter rekordbox-Stick (export.pdb + ANLZ) → WAVR-Datenmodell. Nur Lesen, kein DOM.
 // Nach der offenen Formatbeschreibung von Deep Symmetry, eigene Implementierung (Parser in formats/rekordbox-pdb.js).
 // Nicht gelesen: exportLibrary.db (verschlüsselt, ADR-003) und exportExt.pdb (auf Jamies Stick nur die Standard-Tag-Liste, keine Zuordnungen).
 import { RB } from '../formats/rekordbox-pdb.js';

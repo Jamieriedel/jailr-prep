@@ -1,22 +1,22 @@
-# JAILR – Vision, Produktkonzept und technische Perspektive
+# WAVR – Vision, Produktkonzept und technische Perspektive
 
 ## 1. Die Vision
 
-JAILR soll langfristig eine umfassende, eigenständige DJ-Plattform werden, die den gesamten Workflow eines DJs in einem zusammenhängenden Ökosystem abbildet.
+WAVR soll langfristig eine umfassende, eigenständige DJ-Plattform werden, die den gesamten Workflow eines DJs in einem zusammenhängenden Ökosystem abbildet.
 
-Die Idee geht deutlich über eine klassische DJ-Vorbereitungs-App hinaus. JAILR soll Musikverwaltung, Track-Analyse, Set-Vorbereitung, Performance, Hardware-Anbindung und Synchronisierung miteinander verbinden.
+Die Idee geht deutlich über eine klassische DJ-Vorbereitungs-App hinaus. WAVR soll Musikverwaltung, Track-Analyse, Set-Vorbereitung, Performance, Hardware-Anbindung und Synchronisierung miteinander verbinden.
 
 Das langfristige Ziel ist eine Plattform, die so leistungsfähig, intuitiv und durchdacht ist, dass DJs möglicherweise gar nicht mehr auf klassische DJ-Ökosysteme wie Pioneer DJ / AlphaTheta, Rekordbox oder separate CDJ- und XDJ-Systeme angewiesen sein möchten.
 
-JAILR soll nicht einfach bestehende Produkte kopieren. Es soll die besten Funktionen aus der professionellen DJ-Welt aufgreifen, sinnvoll miteinander verbinden und durch eigene Ideen verbessern.
+WAVR soll nicht einfach bestehende Produkte kopieren. Es soll die besten Funktionen aus der professionellen DJ-Welt aufgreifen, sinnvoll miteinander verbinden und durch eigene Ideen verbessern.
 
 Die Plattform soll sowohl für Einsteiger als auch für erfahrene Club-DJs attraktiv sein. Sie soll einfach genug sein, um schnell loszulegen, aber gleichzeitig tief genug gehen, um auch anspruchsvolle professionelle Workflows abzudecken.
 
 Das Produkt soll langfristig auf iPad, iPhone, Android-Geräten und Desktop-Systemen funktionieren. Besonders wichtig ist eine leistungsfähige iPad-Version, die auch ohne Internetverbindung zuverlässig genutzt werden kann.
 
-## 2. Bestehende Grundlage: JAILR Prep
+## 2. Bestehende Grundlage: WAVR
 
-Es existiert bereits eine erste Version von JAILR Prep:
+Es existiert bereits eine erste Version von WAVR:
 
 https://jamieriedel.com/jailr-prep
 
@@ -28,11 +28,11 @@ Wichtig ist, vorhandene Arbeit nicht unnötig zu verwerfen. Die Weiterentwicklun
 
 Die bestehende Anwendung ist dabei nicht das Endprodukt, sondern der erste Baustein einer deutlich größeren Plattform.
 
-## 3. Das geplante JAILR-Ökosystem
+## 3. Das geplante WAVR-Ökosystem
 
 Die langfristige Produktvision besteht aus mehreren eng miteinander verbundenen Bereichen.
 
-### JAILR Library – Die zentrale Musikbibliothek
+### WAVR Library – Die zentrale Musikbibliothek
 
 Eine zentrale Musikverwaltung für die gesamte DJ-Sammlung.
 
@@ -53,9 +53,9 @@ Mögliche Funktionen:
 - Intelligente Empfehlungen für passende Tracks
 - Verwaltung von Musik auf mehreren Geräten
 
-Die Bibliothek soll langfristig die zentrale Datenquelle für sämtliche anderen JAILR-Funktionen darstellen.
+Die Bibliothek soll langfristig die zentrale Datenquelle für sämtliche anderen WAVR-Funktionen darstellen.
 
-### JAILR Prep – Die intelligente Set-Vorbereitung
+### WAVR – Die intelligente Set-Vorbereitung
 
 Die bereits bestehende Anwendung soll zu einem leistungsfähigen Preparation-System ausgebaut werden.
 
@@ -77,7 +77,7 @@ Mögliche Funktionen:
 
 Ein DJ soll nicht nur Tracks sammeln, sondern sein gesamtes Set strukturiert vorbereiten können.
 
-### JAILR Play – Die eigentliche DJ-Performance
+### WAVR Play – Die eigentliche DJ-Performance
 
 Ein zentraler Bestandteil der langfristigen Vision ist eine eigenständige DJ-Performance-Umgebung.
 
@@ -108,9 +108,9 @@ Die Bedienung soll sich an professionellen CDJ- und XDJ-Systemen orientieren, da
 
 Das Interface soll professionell, minimalistisch, schnell und intuitiv sein. Es soll nicht wie eine gewöhnliche Tablet-App wirken, sondern wie ein ernstzunehmendes DJ-System.
 
-### JAILR Connect – Hardware, USB und Synchronisierung
+### WAVR Connect – Hardware, USB und Synchronisierung
 
-JAILR soll langfristig eine möglichst nahtlose Verbindung zwischen Musikbibliothek, mobilen Geräten, Computern und DJ-Hardware ermöglichen.
+WAVR soll langfristig eine möglichst nahtlose Verbindung zwischen Musikbibliothek, mobilen Geräten, Computern und DJ-Hardware ermöglichen.
 
 Denkbare Funktionen:
 
@@ -129,9 +129,9 @@ Denkbare Funktionen:
 
 Ein besonders wichtiger Anwendungsfall ist folgender:
 
-Ein DJ steckt seinen bestehenden Rekordbox-USB-Stick in sein iPad. JAILR erkennt die Bibliothek, liest die verfügbaren Informationen aus und stellt die Musik direkt in JAILR zur Verfügung. Der DJ kann seine Tracks analysieren, vorbereiten, sortieren und neue Sets erstellen, ohne dafür zwingend einen Computer zu benötigen.
+Ein DJ steckt seinen bestehenden Rekordbox-USB-Stick in sein iPad. WAVR erkennt die Bibliothek, liest die verfügbaren Informationen aus und stellt die Musik direkt in WAVR zur Verfügung. Der DJ kann seine Tracks analysieren, vorbereiten, sortieren und neue Sets erstellen, ohne dafür zwingend einen Computer zu benötigen.
 
-Perspektivisch soll JAILR auch Änderungen und neue Vorbereitungsdaten auf kompatible USB-Sticks zurückschreiben können. Dabei müssen Datensicherheit, Kompatibilität und Backups höchste Priorität haben.
+Perspektivisch soll WAVR auch Änderungen und neue Vorbereitungsdaten auf kompatible USB-Sticks zurückschreiben können. Dabei müssen Datensicherheit, Kompatibilität und Backups höchste Priorität haben.
 
 ## 4. Professionelle DJ-Systeme als technischer und funktionaler Bezugspunkt
 
@@ -150,7 +150,7 @@ Interessant sind dabei nicht nur die sichtbaren Benutzeroberflächen, sondern au
 
 Ein zusätzliches Beispiel für die technische Tiefe dieser Richtung sind experimentelle Projekte wie der XDJ-RX3-Firmware-Emulator, der die originale RX3-Software in einer emulierten Umgebung auf macOS zum Laufen bringt.
 
-Solche Projekte zeigen, wie weit sich professionelle DJ-Systeme softwareseitig untersuchen und simulieren lassen. Sie sind ein interessanter technischer Bezugspunkt für die langfristige Vision von JAILR.
+Solche Projekte zeigen, wie weit sich professionelle DJ-Systeme softwareseitig untersuchen und simulieren lassen. Sie sind ein interessanter technischer Bezugspunkt für die langfristige Vision von WAVR.
 
 Auch Projekte wie FreeDJ-3000, Open DJ, libdjinterop, crate-digger und beat-link sind relevante Beispiele aus dem Open-Source-Umfeld.
 
@@ -165,7 +165,7 @@ Sie zeigen unterschiedliche Ansätze für:
 - Format-Kompatibilität
 - Emulation und Interoperabilität
 
-JAILR soll dabei eine eigene technische Grundlage und ein eigenes Produktkonzept entwickeln. Bestehende Projekte können als Inspiration oder – sofern Lizenz und Architektur es zulassen – als technische Komponenten dienen.
+WAVR soll dabei eine eigene technische Grundlage und ein eigenes Produktkonzept entwickeln. Bestehende Projekte können als Inspiration oder – sofern Lizenz und Architektur es zulassen – als technische Komponenten dienen.
 
 Es geht nicht darum, proprietäre Pioneer-Firmware oder geschützte Software zu kopieren. Die langfristige Vision ist eine eigenständige, kompatible und leistungsfähige Alternative.
 
@@ -190,11 +190,11 @@ Dazu gehören:
 - Audioausgabe
 - Kopfhörer-Cueing
 
-Langfristig soll die Hardware-Unterstützung nicht auf einen einzelnen Controller beschränkt sein. JAILR soll eine flexible Abstraktionsschicht für verschiedene DJ-Controller und Audiointerfaces besitzen.
+Langfristig soll die Hardware-Unterstützung nicht auf einen einzelnen Controller beschränkt sein. WAVR soll eine flexible Abstraktionsschicht für verschiedene DJ-Controller und Audiointerfaces besitzen.
 
 ## 6. Plattformstrategie
 
-JAILR soll nicht auf eine reine Webanwendung beschränkt bleiben.
+WAVR soll nicht auf eine reine Webanwendung beschränkt bleiben.
 
 Die Plattform soll perspektivisch folgende Geräte unterstützen:
 
@@ -241,7 +241,7 @@ Wichtige Anforderungen:
 
 Mögliche Technologien, die geprüft werden sollen:
 
-- Bestehender Tech-Stack von JAILR Prep
+- Bestehender Tech-Stack von WAVR
 - Flutter
 - React Native
 - Capacitor
@@ -272,7 +272,7 @@ Jede Abhängigkeit muss hinsichtlich ihrer Lizenz, ihrer mobilen Verwendbarkeit 
 
 ## 9. Produktprinzipien
 
-JAILR soll sich durch folgende Eigenschaften auszeichnen:
+WAVR soll sich durch folgende Eigenschaften auszeichnen:
 
 **1. Ein zusammenhängendes Ökosystem**
 
@@ -300,17 +300,17 @@ Bestehende Musikbibliotheken, Rekordbox-USB-Sticks und unterstützte DJ-Hardware
 
 **7. Eigene Identität**
 
-JAILR soll keine bloße Kopie von Rekordbox oder eines Pioneer-Players werden. Die Plattform soll eine eigenständige Designsprache, eigene Workflows und echte funktionale Vorteile entwickeln.
+WAVR soll keine bloße Kopie von Rekordbox oder eines Pioneer-Players werden. Die Plattform soll eine eigenständige Designsprache, eigene Workflows und echte funktionale Vorteile entwickeln.
 
 ## 10. Langfristiges Zielbild
 
-Das langfristige Ziel ist eine Situation, in der ein DJ seine gesamte Arbeit mit JAILR erledigen kann:
+Das langfristige Ziel ist eine Situation, in der ein DJ seine gesamte Arbeit mit WAVR erledigen kann:
 
-Er importiert seine Musik, organisiert seine Bibliothek, analysiert Tracks, erstellt Sets, plant Übergänge, setzt Cues, synchronisiert seine Geräte und spielt seine Musik direkt über JAILR ab.
+Er importiert seine Musik, organisiert seine Bibliothek, analysiert Tracks, erstellt Sets, plant Übergänge, setzt Cues, synchronisiert seine Geräte und spielt seine Musik direkt über WAVR ab.
 
 Er kann mit einem iPad arbeiten, seinen Controller anschließen, externe Audiohardware verwenden und seine Musik auf kompatible USB-Medien übertragen.
 
-Für den DJ soll JAILR im Idealfall die zentrale Schaltstelle seines gesamten musikalischen Workflows sein – vom ersten Track-Import bis zur letzten Minute eines Live-Sets.
+Für den DJ soll WAVR im Idealfall die zentrale Schaltstelle seines gesamten musikalischen Workflows sein – vom ersten Track-Import bis zur letzten Minute eines Live-Sets.
 
 Die Plattform soll dabei nicht nur eine Alternative zu bestehenden Lösungen darstellen, sondern durch die Verbindung aus Vorbereitung, intelligenter Analyse, mobiler Nutzung und Performance einen eigenen Mehrwert schaffen.
 
@@ -320,12 +320,12 @@ Die Plattform soll dabei nicht nur eine Alternative zu bestehenden Lösungen dar
 
 Die Vision ist bewusst groß. Die Umsetzung muss jedoch realistisch, modular und wirtschaftlich sinnvoll erfolgen.
 
-Die bestehende JAILR-Prep-Anwendung bildet den Ausgangspunkt. Die langfristige Produktvision ist eine vollständige DJ-Plattform.
+Die bestehende WAVR-Prep-Anwendung bildet den Ausgangspunkt. Die langfristige Produktvision ist eine vollständige DJ-Plattform.
 
 Wichtig ist, diese beiden Ebenen auseinanderzuhalten: Das Zielbild darf ambitioniert sein, während die technische Umsetzung in klar abgegrenzten, funktionierenden Ausbaustufen erfolgt.
 
-Die erste Ausbaustufe soll eine zuverlässige Verbindung zwischen einer bestehenden Rekordbox-Musikbibliothek beziehungsweise einem Rekordbox-USB-Stick und JAILR herstellen. Darauf aufbauend soll die bestehende Preparation-Funktionalität zu einer vollwertigen Musik- und Set-Verwaltung erweitert werden.
+Die erste Ausbaustufe soll eine zuverlässige Verbindung zwischen einer bestehenden Rekordbox-Musikbibliothek beziehungsweise einem Rekordbox-USB-Stick und WAVR herstellen. Darauf aufbauend soll die bestehende Preparation-Funktionalität zu einer vollwertigen Musik- und Set-Verwaltung erweitert werden.
 
 Die Performance-Umgebung, native Audio-Engine und umfassende Hardware-Unterstützung sind Bestandteile des langfristigen Zielbildes.
 
-**JAILR soll nicht nur dabei helfen, ein DJ-Set vorzubereiten. JAILR soll langfristig der Ort sein, an dem ein DJ seine gesamte musikalische Arbeit organisiert, vorbereitet und ausführt.**
+**WAVR soll nicht nur dabei helfen, ein DJ-Set vorzubereiten. WAVR soll langfristig der Ort sein, an dem ein DJ seine gesamte musikalische Arbeit organisiert, vorbereitet und ausführt.**

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <DJ_PLAYLISTS Version="1.0.0">
-  <PRODUCT Name="JAILR Prep" Version="4.0" Company="JAILR"/>
+  <PRODUCT Name="WAVR" Version="4.0" Company="WAVR"/>
   <COLLECTION Entries="4">
     <TRACK TrackID="106" Name="Klick 126 – Bässe &amp; Höhen" Artist="Jürgen Fixture" Composer="" Album="Fixtures Vol. 1" Grouping="" Genre="Techno" Kind="WAV File" Size="10806728" TotalTime="122" DiscNumber="0" TrackNumber="0" Year="2026" AverageBpm="126.00" DateAdded="2026-12-01" BitRate="706" SampleRate="44100" Comments="Energie 2/5 · Lautheit ok" PlayCount="0" Rating="102" Location="file://localhost/Users/dj/Music/JAILR%20Fixtures/Klick%20126%20%E2%80%93%20B%C3%A4sse%20%26%20H%C3%B6hen.wav" Remixer="" Tonality="7A" Label="" Mix="">
       <TEMPO Inizio="0.120" Bpm="126.00" Metro="4/4" Battito="1"/>
@@ -21,7 +21,7 @@
   </COLLECTION>
   <PLAYLISTS>
     <NODE Type="0" Name="ROOT" Count="1">
-      <NODE Name="JAILR Prep" Type="0" Count="1">
+      <NODE Name="WAVR" Type="0" Count="1">
         <NODE Name="Set 2026-12-06" Type="1" KeyType="0" Entries="4">
           <TRACK Key="106"/>
           <TRACK Key="102"/>

@@ -31,19 +31,19 @@ test('Feste XML-Datei: einmal wählen, danach ohne Dialog überschreiben, Rückl
     await page.locator('#xGo').click();
     await expect(page.locator('#modal')).toContainText('geprüft');
   };
-  fake.pick('save', 'rekordbox/JAILR Prep.xml');
+  fake.pick('save', 'rekordbox/WAVR.xml');
   await exportXml();
-  expect(fake.picks.map((p) => [p.kind, p.opt?.suggestedName])).toEqual([['save', 'JAILR Prep.xml']]);
-  const xml = fake.read('rekordbox/JAILR Prep.xml').toString('utf8');
+  expect(fake.picks.map((p) => [p.kind, p.opt?.suggestedName])).toEqual([['save', 'WAVR.xml']]);
+  const xml = fake.read('rekordbox/WAVR.xml').toString('utf8');
   golden('export-alle.xml', xml); // derselbe Inhalt wie beim Download
   await expect(page.locator('#modal')).toContainText('Einmal einrichten');
   await page.keyboard.press('Escape');
 
   // Zweites Mal: gemerkte Datei, kein Dialog. Was vorher drin stand, wird ersetzt.
-  fs.writeFileSync(fake.file('rekordbox/JAILR Prep.xml'), 'alt');
+  fs.writeFileSync(fake.file('rekordbox/WAVR.xml'), 'alt');
   await exportXml();
   expect(fake.picks.length, 'kein zweiter Dialog').toBe(1);
-  expect(fake.read('rekordbox/JAILR Prep.xml').toString('utf8')).toBe(xml);
+  expect(fake.read('rekordbox/WAVR.xml').toString('utf8')).toBe(xml);
   await expect(page.locator('#modal')).toContainText('In rekordbox');
   await expectNoErrors(page, errors);
 });
@@ -117,15 +117,15 @@ test('Serato-Cues in MP3: als Kopie und in die Originaldatei, Ton bitgenau', asy
 
   // 1) Kopie: Original bleibt unverändert
   await serato('copy');
-  const rel = 'JAILRUSB/Music/' + mp3Name, copyRel = 'JAILRUSB/_JAILR Serato/Music/' + mp3Name;
+  const rel = 'JAILRUSB/Music/' + mp3Name, copyRel = 'JAILRUSB/_WAVR Serato/Music/' + mp3Name;
   expect(fake.read(rel).equals(orig), 'Original unverändert').toBe(true);
   const copy = fake.read(copyRel);
   expect(copy.subarray(id3(copy).audio).equals(orig.subarray(id3(orig).audio)), 'Ton bitgenau').toBe(true);
   const m2 = markers2(copy);
   expect(m2.map((e) => e.name)).toEqual(['COLOR', 'CUE', 'CUE', 'CUE', 'CUE', 'CUE', 'CUE', 'LOOP']); // sechs Hot Cues und Emergency Loop
   const crate = fake.read('JAILRUSB/_Serato_/Subcrates/MP3.crate');
-  expect(crate.includes(Buffer.from('_JAILR Serato/Music/' + mp3Name, 'utf16le').swap16())).toBe(true);
-  expect(fake.read('JAILRUSB/_Serato_/JAILR-Prep-Log 2026-12-06.txt').toString()).toContain('1 Dateien mit Cues');
+  expect(crate.includes(Buffer.from('_WAVR Serato/Music/' + mp3Name, 'utf16le').swap16())).toBe(true);
+  expect(fake.read('JAILRUSB/_Serato_/WAVR-Log 2026-12-06.txt').toString()).toContain('1 Dateien mit Cues');
   golden('serato-cues-mp3.json', JSON.stringify({ markers2: m2, crate: crate.toString('base64') }, null, 1) + '\n');
 
   // 2) In die Originaldatei: dieselben Cues, Ton weiter bitgenau
@@ -184,9 +184,9 @@ test('Active Loops: setzen mit Sicherung und Rücklesen, Abbruch bei geänderter
   expect(loops(after)).toEqual([{ start: 108800, status: 4 }]);
   expect([...after].filter((v, i) => v !== before[1][i]).length, 'nur der Status ändert sich').toBe(1);
   expect(fake.read(dat(2)).equals(before[2]) && fake.read(dat(3)).equals(before[3]), 'andere Tracks unverändert').toBe(true);
-  const backups = fs.readdirSync(fake.file('JAILRSTICK/JAILR Prep/Active-Loop-Sicherung'));
+  const backups = fs.readdirSync(fake.file('JAILRSTICK/WAVR/Active-Loop-Sicherung'));
   expect(backups.length).toBe(1);
-  expect(fake.read(`JAILRSTICK/JAILR Prep/Active-Loop-Sicherung/${backups[0]}/USBANLZ/P01/00000001/ANLZ0000.DAT`).equals(before[1])).toBe(true);
+  expect(fake.read(`JAILRSTICK/WAVR/Active-Loop-Sicherung/${backups[0]}/USBANLZ/P01/00000001/ANLZ0000.DAT`).equals(before[1])).toBe(true);
 
   // Ausschalten: beide Emergency Loops (1 und 3) werden wieder normale Loops
   expect(await open(false)).toEqual([2, 0, 0, 1]);
@@ -236,15 +236,18 @@ test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bl
   }
   // Track 3 hatte einen aktiven Emergency Loop: bleibt aktiv
   expect(readCueLists(fake.read(f(3)))[1].entries.find((e) => e.loop).status).toBe(4);
-  const stamps = fs.readdirSync(fake.file('JAILRSTICK/JAILR Prep/Stick-Sicherung'));
+  const stamps = fs.readdirSync(fake.file('JAILRSTICK/WAVR/Stick-Sicherung'));
   expect(stamps.length).toBe(1);
-  expect(fake.read(`JAILRSTICK/JAILR Prep/Stick-Sicherung/${stamps[0]}/PIONEER/USBANLZ/P01/00000001/ANLZ0000.EXT`).equals(before[f(1, 'EXT')])).toBe(true);
+  expect(fake.read(`JAILRSTICK/WAVR/Stick-Sicherung/${stamps[0]}/PIONEER/USBANLZ/P01/00000001/ANLZ0000.EXT`).equals(before[f(1, 'EXT')])).toBe(true);
 
   // Zweiter Durchlauf: alles schon aktuell, nichts wird geschrieben
   expect(await open()).toEqual([0, 3, 0, 0]);
   await page.locator('#modal [data-close]').first().click();
 
-  // Sicherung zurückspielen: alle sechs Dateien wieder wie vorher
+  // Sicherung zurückspielen: alle sechs Dateien wieder wie vorher.
+  // Die Sicherung liegt dafür im alten Ordner von vor der Umbenennung (JAILR Prep) – den muss die App weiter finden.
+  fs.mkdirSync(fake.file('JAILRSTICK/JAILR Prep'), { recursive: true });
+  fs.renameSync(fake.file('JAILRSTICK/WAVR/Stick-Sicherung'), fake.file('JAILRSTICK/JAILR Prep/Stick-Sicherung'));
   await page.locator('#btnExport').click();
   await page.locator('#exportMenu [data-act="stick"]').click();
   fake.pick('dir', 'JAILRSTICK');

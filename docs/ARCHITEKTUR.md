@@ -1,4 +1,4 @@
-# JAILR – Architektur und Entscheidungen
+# WAVR – Architektur und Entscheidungen
 
 Jede größere technische Entscheidung steht hier als ADR (Architecture Decision Record): Kontext, Entscheidung, Folgen. Status: **offen**, **vorläufig** oder **entschieden**. Wer etwas ändert, ergänzt das ADR mit Datum, statt es zu löschen.
 
@@ -9,7 +9,7 @@ Jede größere technische Entscheidung steht hier als ADR (Architecture Decision
 **Status:** vorläufig (Dezember 2026). Endgültig nach dem iPad-Spike in Stufe 1.
 
 **Kontext**
-- JAILR Prep ist eine ausgereifte Web-App: Analyse in Workern, rekordbox-XML/PDB/ANLZ, Serato, Set Master, PWA. Neu schreiben würde Monate kosten und wenig bringen.
+- WAVR ist eine ausgereifte Web-App: Analyse in Workern, rekordbox-XML/PDB/ANLZ, Serato, Set Master, PWA. Neu schreiben würde Monate kosten und wenig bringen.
 - Die Vision verlangt iPad und USB-Stick, MIDI-Controller, niedrige Latenz und Offline-Betrieb.
 - Harte Grenzen im Browser (geprüft Dezember 2026, laut caniuse und WebKit-Bugtracker):
   - Safari unter iOS/iPadOS: kein `showDirectoryPicker`, `<input webkitdirectory>` funktioniert nicht. Einen ganzen Stick oder Musikordner kann man also nicht öffnen.
@@ -18,9 +18,9 @@ Jede größere technische Entscheidung steht hier als ADR (Architecture Decision
 
 **Entscheidung**
 1. Die gesamte Fachlogik bleibt TypeScript- bzw. JavaScript-Code und wird in Stufe 0 zu einem DOM-freien Kern (`src/core`).
-2. Am Desktop und unter Android läuft JAILR weiter als Web-App/PWA.
+2. Am Desktop und unter Android läuft WAVR weiter als Web-App/PWA.
 3. Für das iPad wird die Web-App in eine **Capacitor-Hülle** gepackt. Native Plugins liefern nur, was der Browser nicht kann: Ordner/Stick wählen (mit dauerhafter Berechtigung), Dateien lesen und schreiben, später MIDI und Audio.
-4. Für JAILR Play kann die Audio-Engine nativ werden (ADR-005). Die App spricht sie über die Plattform-Schicht an.
+4. Für WAVR Play kann die Audio-Engine nativ werden (ADR-005). Die App spricht sie über die Plattform-Schicht an.
 
 **Folgen**
 - Ein Codebestand für Prep und Library auf allen Geräten.
@@ -119,31 +119,31 @@ tests/
 
 ---
 
-## ADR-003 – JAILR-Datenmodell
+## ADR-003 – WAVR-Datenmodell
 
 **Status:** entschieden am 06.12.2026, Version 1 in `src/core/model/index.js`
 
 **Grundsätze**
 - Ein eigenes, versioniertes Modell. rekordbox, Serato und später andere Formate sind Adapter dafür.
-- **Herkunft merken:** Zu jedem Wert ist bekannt, woher er kommt (rekordbox, Analyse von JAILR, Eingabe von Jamie). So ist klar, was beim Export überschrieben werden darf.
+- **Herkunft merken:** Zu jedem Wert ist bekannt, woher er kommt (rekordbox, Analyse von WAVR, Eingabe von Jamie). So ist klar, was beim Export überschrieben werden darf.
 - Zeiten immer in Sekunden **rekordbox-Zeit** (inklusive MP3-Encoder-Delay). Die Umrechnung passiert nur an den Rändern (Wiedergabe, Analyse).
 - Stabile IDs pro Track, unabhängig vom Dateipfad. Pfade wechseln zwischen Computer, Stick und iPad.
 - Schema-Version mit Migrationen und Tests für jede Migration.
 
 **Entscheidung v1 (06.12.2026):**
 - **Reines JSON**, keine Klassen, keine Maps. So geht es ohne Umwandlung nach IndexedDB, in die Sicherungsdatei und später nach SQLite. Typen stehen als JSDoc im Modul, kein TypeScript (kein neuer Build-Schritt).
-- **Library** = `schema`, `source`, `tracks` (nach JAILR-ID), `order`, `playlists` (Baum aus Ordnern und Playlists), `sets`, `extra`.
+- **Library** = `schema`, `source`, `tracks` (nach WAVR-ID), `order`, `playlists` (Baum aus Ordnern und Playlists), `sets`, `extra`.
 - **Track:** Titel, Artist, Album, Genre, Kommentar, Tonart (wie in der Quelle), BPM, Länge, Rating (Sterne 0–5), `files` (eine Datei pro Ort: Collection, Stick, Gerät), `grid` (Tempo-Abschnitte mit Taktart), `cues`, `analysis`, `refs` (TrackID der Collection, ID in der `export.pdb`).
 - **Cue:** Hot Cue (Slot 0–7 = A–H) oder Memory Cue, Loop wenn `end` gesetzt, Farbe als RGB, `active` nur für Active Loops vom Stick.
-- **Herkunft** (`rekordbox` / `jailr` / `user`) steht an jedem Cue, am Rating und am Grid. Feiner (pro Titel, pro Genre) nicht: diese Felder schreibt JAILR nie.
+- **Herkunft** (`rekordbox` / `jailr` / `user`) steht an jedem Cue, am Rating und am Grid. Feiner (pro Titel, pro Genre) nicht: diese Felder schreibt WAVR nie.
 - **`extra`** an Library, Track, Cue und Playlist-Knoten nimmt alles auf, was das Modell nicht kennt (in Jamies Collection z. B. Composer, Grouping, Label, Remixer, Mix, PlayCount, DateAdded). Adapter schreiben es unverändert zurück. Das ist die Grundlage für den verlustfreien Round-Trip.
-- **IDs:** Die JAILR-ID vergibt der Adapter beim ersten Import. Wie sie über mehrere Importe stabil bleibt (Abgleich über `refs` und Datei), wird mit den Adaptern entschieden.
+- **IDs:** Die WAVR-ID vergibt der Adapter beim ersten Import. Wie sie über mehrere Importe stabil bleibt (Abgleich über `refs` und Datei), wird mit den Adaptern entschieden.
 - **Migration:** `migrate()` geht Schema für Schema vor, lehnt neuere Versionen ab, ändert das Original nicht. Heute gibt es nur v1.
 - **`check()`** findet, was beim Export Schaden anrichten würde: doppelter Slot, Loop-Ende vor dem Start, Cue hinter dem Ende, Grid nicht aufsteigend, Playlist mit unbekanntem Track, ungültige Herkunft. Adapter rufen es vor jedem Schreiben auf.
 - **rekordbox-XML-Adapter (06.12.2026):** eigener Parser statt `DOMParser`, damit er in Worker, Node und der iPad-Hülle gleich läuft. Er lehnt DOCTYPE und eigene Entities ab, wie bisher die App.
   - Zahlen schreibt rekordbox mit festen Nachkommastellen: BPM mit 2, Zeiten mit 3. Der Adapter schreibt sie genauso. Weicht eine Datei davon ab, bleibt der Originaltext in `extra` und wird unverändert zurückgeschrieben, solange sich der Wert nicht ändert.
   - Cue-Typen 1–3 (Fade-In, Fade-Out, Load) und unbekannte Kindelemente bleiben ebenfalls in `extra`.
-  - JAILR-ID vorerst `rb:` + TrackID.
+  - WAVR-ID vorerst `rb:` + TrackID.
   - Playlist-Einträge ohne Track in der Collection fallen beim Lesen weg. Sie werden als Hinweis gemeldet, wie bisher in der App.
   - **Die App liest damit (06.12.2026).** Jeder Track behält seinen Modell-Track in `t.src`. Der XML-Export baut daraus das TRACK-Element, das er bisher aus dem DOM kopiert hat. Die Export-Logik mit allen Sicherheitsnetzen ist unverändert.
   - Einziger sichtbarer Unterschied: Leerraum im TRACK-Element kommt nicht mehr aus der geladenen Datei. Ein Track ohne Grid und Cues steht jetzt als `<TRACK …/>` da, genau wie rekordbox selbst ihn schreibt. Der Inhalt ist geprüft gleich.
@@ -156,9 +156,9 @@ tests/
 **Befund am echten Stick (06.12.2026, rekordbox 7.2.20):**
 - `export.pdb` (444 KB, Seitengröße 4096, 20 Tabellen): 479 Tracks (476 MP3, 2 WAV, 1 AIFF), 6 Playlists, 640 Einträge. Der Parser der App liest alles. Alle 479 Tracks werden eindeutig und mit gleicher Länge der Collection zugeordnet (Test `real-stick`, läuft nur lokal).
 - **Rating und Farbe stehen in der `export.pdb` bei allen Tracks auf 0**, obwohl 201 dieser Tracks in der Collection ein Rating haben. Die Nachbarfelder (Jahr, Bittiefe, die feste 41 bei 0x56) liegen genau wie dokumentiert, es ist also kein Lesefehler. rekordbox 7 legt das Rating auf dem Stick offenbar nur noch in `exportLibrary.db` ab. Folge für die Abnahme von Stufe 1: „Ratings stimmen“ geht über die `export.pdb` nicht. Ratings kommen aus der Collection-XML, wenn sie geladen ist.
-- **`exportLibrary.db` (Device Library Plus / OneLibrary) ist verschlüsselt** (kein SQLite-Kopf). Zum Entschlüsseln bräuchte es einen Schlüssel aus der rekordbox-Software. **Vorschlag:** nicht entschlüsseln (Regel 5, keine Teile von AlphaTheta-Software). Solange rekordbox `export.pdb` mitschreibt, reicht die. Risiko: Schreibt eine spätere rekordbox-Version nur noch OneLibrary, fehlt JAILR der Stick-Zugang ohne Computer. Das beobachten wir bei jedem rekordbox-Update.
+- **`exportLibrary.db` (Device Library Plus / OneLibrary) ist verschlüsselt** (kein SQLite-Kopf). Zum Entschlüsseln bräuchte es einen Schlüssel aus der rekordbox-Software. **Vorschlag:** nicht entschlüsseln (Regel 5, keine Teile von AlphaTheta-Software). Solange rekordbox `export.pdb` mitschreibt, reicht die. Risiko: Schreibt eine spätere rekordbox-Version nur noch OneLibrary, fehlt WAVR der Stick-Zugang ohne Computer. Das beobachten wir bei jedem rekordbox-Update.
 - `exportExt.pdb` (72 KB) enthält auf Jamies Stick nur die Standard-Liste der „My Tags“ von rekordbox (Genre, Components, Situation …). Die Tabelle, die Tags den Tracks zuordnet, ist leer. **Entscheidung:** vorerst nicht lesen. Ein Parser ohne echte Zuordnungen wäre geraten. Sobald Jamie Tracks taggt und einen Stick exportiert, wird er nach echten Daten gebaut.
-- **Stick-Adapter (06.12.2026):** `readRekordboxStick` liest Tracks, Playlists, Grid (aus PQTZ, wie die App) und Cues (PCO2 aus der `.EXT`, sonst PCOB). Active Loops erkennt er am PCPT-Status 4. Die JAILR-ID ist vorerst `stick:` + ID aus der `export.pdb`.
+- **Stick-Adapter (06.12.2026):** `readRekordboxStick` liest Tracks, Playlists, Grid (aus PQTZ, wie die App) und Cues (PCO2 aus der `.EXT`, sonst PCOB). Active Loops erkennt er am PCPT-Status 4. Die WAVR-ID ist vorerst `stick:` + ID aus der `export.pdb`.
 - **Stick in der App (06.12.2026):** `loadUsb` liest über den Stick-Adapter. Die Wellenform-Vorschau (PWAV) gibt der Adapter getrennt zurück, sie gehört nicht ins Modell. Zwei Sonderfälle merkt sich der Adapter in `extra`, damit die App sie sieht wie vorher: ein Loop ohne gültiges Ende und eine Cue-Nummer über H.
 - **Stick ↔ Collection (06.12.2026):** Die Zuordnungsregeln aus `attachLib` stehen unverändert in `src/core/adapters/link.js`, die App ruft sie von dort. Die Reihenfolge ist:
   1. gleicher Dateiname
@@ -166,7 +166,7 @@ tests/
   3. gleicher Titel und Artist
 
   Die Länge muss auf ±2 s passen, bei mehreren Kandidaten entscheidet die Größe. Wollen zwei Stick-Tracks denselben Collection-Track, bekommt ihn keiner.
-- **Gleiche JAILR-ID:** `adoptCollectionIds` gibt verknüpften Stick-Tracks im Modell die ID des Collection-Tracks und führt die `refs` zusammen. Mit Jamies echtem Stick: 479 von 479.
+- **Gleiche WAVR-ID:** `adoptCollectionIds` gibt verknüpften Stick-Tracks im Modell die ID des Collection-Tracks und führt die `refs` zusammen. Mit Jamies echtem Stick: 479 von 479.
   - Die App selbst arbeitet intern weiter mit den Stick-IDs und `outId`, weil Sets und Ansichten daran hängen. Das ändert sich erst, wenn die App direkt mit dem Modell arbeitet.
 ---
 
@@ -191,7 +191,7 @@ Abgleich zwischen Geräten: das bestehende Supabase-Schema (`server/schema.sql`,
 
 ---
 
-## ADR-005 – Audio-Engine für JAILR Play
+## ADR-005 – Audio-Engine für WAVR Play
 
 **Status:** offen, Spike in Stufe 4
 
@@ -211,7 +211,7 @@ Abgleich zwischen Geräten: das bestehende Supabase-Schema (`server/schema.sql`,
 
 **Umgesetzt:** `src/core/control/midi.js` (ohne DOM): Nachrichten lesen, Aktionen (`d1.play`, `d2.hc3`, `xf`, `browse` …), Arten `btn`, `abs`, `abs14` (CC n + CC n+32), `rel` (1/127), `rel64` (um 64), Übersetzer, Anlernen mit Erraten der Art, Prüfung beim Laden (`okMapping`). Web MIDI nur über `src/platform/web/midi.js`, ohne SysEx. Die Belegung liegt in `localStorage` (`jailr-ctrl`), nicht in der Sicherung. Ein Mapping gehört zum Gerät, nicht zur Library.
 
-Controller werden über **Mappings als Daten** angebunden (JSON: MIDI-Nachricht → JAILR-Aktion, plus LED-Rückmeldung). Der DDJ-FLX4 ist das erste Mapping. Die App kennt nur Aktionen wie `deck1.play` oder `deck2.hotcue.3`, nie MIDI-Bytes.
+Controller werden über **Mappings als Daten** angebunden (JSON: MIDI-Nachricht → WAVR-Aktion, plus LED-Rückmeldung). Der DDJ-FLX4 ist das erste Mapping. Die App kennt nur Aktionen wie `deck1.play` oder `deck2.hotcue.3`, nie MIDI-Bytes.
 
 **Bekannt zum DDJ-FLX4 (Dezember 2026):**
 - Laut Pioneer klassenkompatibel (kein Treiber). Am iPad und iPhone offiziell per USB-C nutzbar, der Ton kommt dann aus dem Controller. Ein Gerät, das Controller und Audio am iPad schafft, ist also kein Hexenwerk.
@@ -225,14 +225,14 @@ Controller werden über **Mappings als Daten** angebunden (JSON: MIDI-Nachricht 
 
 ## ADR-007 – Von Grund auf: was wir für eine All-in-one-Lösung anders machen (Vorschlag, 07.12.2026)
 
-**Frage von Jamie:** Was würden wir anders bauen, wenn wir heute von null anfangen und JAILR als All-in-one-Lösung (Prep, Set, Play, Aufnahme, Mastering) denken?
+**Frage von Jamie:** Was würden wir anders bauen, wenn wir heute von null anfangen und WAVR als All-in-one-Lösung (Prep, Set, Play, Aufnahme, Mastering) denken?
 
 **Antwort, kurz:** Den Kern würden wir genauso bauen (reine Module ohne DOM, eigenes Datenmodell, Plattform-Schicht). Anders wären vor allem vier Dinge. Zwei setzen wir sofort um, zwei sind Vorschläge.
 
 1. **Audio gehört in den Audio-Thread (umgesetzt).** v1 hat jede Aktion als neue `AudioBufferSource` mit `playbackRate` gebaut. Das klingt bei Tempo-Änderung wie eine Kassette, Loops und Sprünge hängen am Main-Thread und können knacken. Jetzt läuft die Engine sample-genau in einem AudioWorklet (`src/workers/deck.worklet.js`). Die Rechnung (`src/core/play/engine.js`: Keylock mit eigenem WSOLA, Loops, Slip, Sprünge mit 2 ms Überblendung, Phase-erhaltender Quantize-Sprung, Scratch) ist reiner Kern ohne DOM und in Node getestet. Dieselbe Schnittstelle (Nachrichten `load`, `on`, `jump`, `rate`, `loop`, …) kann später eine native Engine (iOS: AVAudioEngine/Audio Unit) liefern, die Oberfläche bleibt gleich.
 2. **Performance ist ein eigener Modus, kein Anhang an Prep (umgesetzt).** Mixer mit Auto-Gain aus der Analyse (Ziel −9 LUFS, ±12 dB), Trim, 3-Band-EQ mit Kill, Filter, Crossfader, Limiter auf der Summe. Kopfhörer-Vorhören: 4 Kanäle, wenn das Audiogerät sie meldet (FLX4: Master 1/2, Kopfhörer 3/4), sonst Split (links Master, rechts Kopfhörer) oder aus. Beat-FX (Echo im Takt, Hall). Mix-Aufnahme mit Trackliste als WAV + CUE, die direkt in Set Master geht. Browser mit „Was passt“ (Key, Tempo, Energie). Bildschirm bleibt an, solange ein Deck läuft. Alles mit Prep verbunden: ein Pad, das leer ist, setzt den Hot Cue direkt in die Vorbereitung.
 3. **Native Hülle zuerst (Vorschlag, wartet auf Jamie).** Für „auf jedem Gerät“ ist das iPad der Engpass: Ordner/Stick, MIDI und mehrkanaliges Audio gehen dort nur nativ. Von null würden wir die Hülle (Capacitor, MIT) vom ersten Tag an mitbauen, statt sie ans Ende zu stellen. Braucht ein Apple-Developer-Konto und einen macOS-Build in der CI.
-4. **Daten zuerst im eigenen Modell, rekordbox nur als Adapter (läuft seit ADR-003).** Cues, Regeln, Verlauf und Aufnahmen gehören JAILR. rekordbox und Serato sind Export-Ziele. Neu dazu kommen sollte ein Verlauf („gespielt am“) pro Track, damit Set-Planer und „Was passt“ wissen, was schon lief. Heute nur pro Sitzung.
+4. **Daten zuerst im eigenen Modell, rekordbox nur als Adapter (läuft seit ADR-003).** Cues, Regeln, Verlauf und Aufnahmen gehören WAVR. rekordbox und Serato sind Export-Ziele. Neu dazu kommen sollte ein Verlauf („gespielt am“) pro Track, damit Set-Planer und „Was passt“ wissen, was schon lief. Heute nur pro Sitzung.
 
 **Was wir nicht ändern:** kein Rewrite der Prep-Teile, kein Framework, keine Netzwerkzugriffe. Die Library bleibt heilig: Hot Cues aus dem Deck-Modus landen wie jede Handkorrektur in `t.manual` (mit Rückgängig) und gehen nur über Vorschau und Export auf Stick oder XML.
 
@@ -256,17 +256,18 @@ Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten 
 - **06.12.2026 – Test-Attrappe für den Ordnerzugriff auf der Ebene der Browser-API.** `fake-fs.js` ersetzt `showDirectoryPicker`/`showSaveFilePicker` und legt die Dateien in einen Temp-Ordner. So läuft im Test genau der Code, der auch in Chrome läuft, inklusive Plattform-Schicht.
 - **06.12.2026 – Cue-Status in der Stick-Fixture.** Der Fixture-Writer hat bisher bei jedem Cue Status 4 (Active Loop) geschrieben, jetzt 1. Die App liest den Status nur für Active Loops, die Golden Files bleiben gleich. Welche Werte rekordbox wirklich schreibt (und ob „aus“ 0 oder 1 sein sollte; die App schreibt 0), wird am echten Stick geprüft.
 - **06.12.2026 – CI auf Ubuntu 24.04, fest.** Die Golden Files hängen an der Chromium-Version (von Playwright gepinnt) und an ffmpeg (MP3-Fixture). Der Runner ist deshalb fest `ubuntu-24.04`, nicht `ubuntu-latest`. Wechselt das Image, kann eine Golden File abweichen: Ursache prüfen, nur bei gewollter Änderung neu schreiben. In CI legt der Test keine fehlenden Golden Files an.
-- **06.12.2026 – Jamies echte Collection.** rekordbox 7.2.20, 661 Tracks: 627 MP3, 19 WAV, 1 AIFF, 14 SoundCloud (Typ „Unbekanntes Format“, Pfad `file://localhostsoundcloud:…`). 183 Tracks haben ein Beatgrid mit Tempowechseln, 12 keins. 2.077 Cues, davon 1.623 schon von JAILR Prep. Alle Pfade liegen unter `/Users`, nichts auf externen Platten. Die anonymisierte Fassung liegt in `tests/fixtures/real/`, das Original nur lokal in `tests/fixtures/private/`. Die Golden File `real-collection.json` kommt vom Stand v4.0 (main) und hält fest, wie jedes Grid und jeder Cue eingelesen wird.
+- **06.12.2026 – Jamies echte Collection.** rekordbox 7.2.20, 661 Tracks: 627 MP3, 19 WAV, 1 AIFF, 14 SoundCloud (Typ „Unbekanntes Format“, Pfad `file://localhostsoundcloud:…`). 183 Tracks haben ein Beatgrid mit Tempowechseln, 12 keins. 2.077 Cues, davon 1.623 schon von WAVR. Alle Pfade liegen unter `/Users`, nichts auf externen Platten. Die anonymisierte Fassung liegt in `tests/fixtures/real/`, das Original nur lokal in `tests/fixtures/private/`. Die Golden File `real-collection.json` kommt vom Stand v4.0 (main) und hält fest, wie jedes Grid und jeder Cue eingelesen wird.
 - **06.12.2026 – Golden Files vom Stand v4.0.** `tests/e2e/golden/` enthält die Exporte des unveränderten Codes. Nach dem Umbau müssen sie Byte für Byte gleich sein. `@playwright/test` ist fest gepinnt, weil die Analyse vom Resampling der Chromium-Version abhängt.
 - **07.12.2026 – Cue-Regeln liegen bei den eigenen Eingaben.** Regeln und Anker-Korrekturen stehen in `t.manual` neben den Handkorrekturen: `rule = {Slot: {a: Anker oder Slot, o: Beats}}`, `anc = {Anker: Takt}`. Damit wandern sie ohne neue Datenbank-Version mit in Sicherung, Konto-Abgleich und Undo. Reihenfolge beim Auflösen: Handkorrektur (fest) vor Regel vor Automatik. Passt eine Regel nicht (Anker fehlt, außerhalb des Tracks, Kreis), gilt für diesen Slot die Automatik und die App sagt es; gekürzt wird nie still. Die Prüfung vor dem Export (`validate`) bleibt unverändert und sperrt falsche Reihenfolgen. Abstände immer in Beats, weil DJs in beiden Einheiten denken und Beats die feinere sind.
 - **07.12.2026 – Highlights heißen intern H1 und H2.** In `t.manual` ist `E` schon die eigene Energie-Bewertung, deshalb tragen die Slots C und E intern die Namen `H1`/`H2` (Anzeige über `LBL`), die Loop-Länge steht in `H1B`/`H2B` (Beats, Standard 16). Ohne Highlight bleibt der Export Byte für Byte wie vorher.
 - **07.12.2026 – Standard-Rezept global, nicht pro Playlist.** `S.recipe` (Einstellungen) gilt für jeden Track ohne eigenes `rule`. Am Track heißt `rule = {}` „ausdrücklich Automatik“. Eigene Rezepte stehen in `S.recipes` (geprüft mit `okRecipes`) und reisen mit Sicherung und Konto-Abgleich. Ein Track übernimmt Regeln als Kopie: Wird ein Rezept später gelöscht oder geändert, bleiben die Cues der Tracks, die es schon haben, wie sie sind.
-- **07.12.2026 – Geschlossene App, GPL nur als Inspiration.** Ziel ist eine App, die sich verkaufen lässt. Deshalb kommt kein Code aus GPL-Projekten (OpenDeck DJ / FreeDJ-3000, Open DJ, OpenDJDecks, Mixxx) in JAILR, auch keine Controller-Mappings daraus. Erlaubt mit Lizenzhinweis: MIT, Apache, MPL pro Datei (z. B. Bungee für Keylock, rekordcrate). Vorläufig von Claude festgelegt, weil Jamie „verkaufbar“ als Ziel nannte; Jamie kann es kippen (Alternative: Play als GPL-Open-Source, siehe Antwort vom 07.12.2026).
+- **07.12.2026 – Geschlossene App, GPL nur als Inspiration.** Ziel ist eine App, die sich verkaufen lässt. Deshalb kommt kein Code aus GPL-Projekten (OpenDeck DJ / FreeDJ-3000, Open DJ, OpenDJDecks, Mixxx) in WAVR, auch keine Controller-Mappings daraus. Erlaubt mit Lizenzhinweis: MIT, Apache, MPL pro Datei (z. B. Bungee für Keylock, rekordcrate). Vorläufig von Claude festgelegt, weil Jamie „verkaufbar“ als Ziel nannte; Jamie kann es kippen (Alternative: Play als GPL-Open-Source, siehe Antwort vom 07.12.2026).
 - **07.12.2026 – Demo-Library im Kern.** `src/core/demo/demo.js` erzeugt Tracks deterministisch (eigener Zufallsgenerator, 22,05 kHz mono, rund 6 MB pro Track) und eine Collection-XML im rekordbox-Format. Die App lädt das über denselben Weg wie eine echte XML (`loadXml`, `addFiles`). Keine fremden Samples, also keine Lizenzfrage.
 - **07.12.2026 – Regel 5 gelockert, auf Jamies Ansage („scheiß auf Regel 5“).** Erlaubt ist jetzt: Pioneers Software und Geräte als Messgerät benutzen (zum Beispiel den RX3-Prototyp laufen lassen und mitschneiden, welche MIDI- und LED-Nachrichten fließen), Produktnamen beschreibend nennen („Vorlage für DDJ-FLX4“), den Arbeitsablauf von CDJs als Vorbild nehmen. Weiter verboten, weil das Urheber- und Markenrecht ist und keine Projektregel: Firmware, Code oder Grafiken von Pioneer/AlphaTheta in der App oder im Repo, ihre Logos, eine 1:1 kopierte Oberfläche. Grund: Die App soll verkauft werden, und genau das wäre der Hebel für eine Abmahnung oder einen Rauswurf aus dem App Store.
 - **07.12.2026 – Controller-Belegung pro Gerät.** Gespeichert in `localStorage`, nicht in IndexedDB und nicht in der Sicherungsdatei. Eine FLX4-Vorlage ist Entwurf (`ok:false`), bis der Knopf am echten Gerät angekommen ist. Solange der Controller-Dialog offen ist, löst der Controller in der App nichts aus.
 - **07.12.2026 – Deck-Modus v1 in Web Audio, eigenes Modul.** `src/ui/decks.js` ist das erste Stück Oberfläche außerhalb von `app.js`. Es bekommt die Helfer der App über `initDecks()` und greift nicht selbst auf `state` zu. Die Rechnung (Beat-Position, Sync, Phase, Beat Jump, Loop, Uhr, Waveform in drei Bändern) liegt in `src/core/play/deck.js` mit Unit-Tests. Audio: je Deck eine `AudioBufferSource` mit `playbackRate`, also **ohne Keylock**. Kette: Trim → EQ (Low-Shelf 90 Hz, Peak 1 kHz, High-Shelf 9 kHz, links bis −30 dB) → Filter (Tief- oder Hochpass um die Mitte) → Kanal-Fader → Crossfader. Das ist ein Prototyp für Bedienung und Look. Die Engine-Entscheidung (ADR-005) bleibt offen, Keylock braucht eine Time-Stretch-Bibliothek (Kandidat Bungee, MPL-2.0).
-- **07.12.2026 – Look der Decks.** Angelehnt an den Arbeitsablauf moderner Club-Player (Waveforms beider Decks übereinander oben, große Restzeit und BPM, Pads in Cue-Farben, runde CUE- und Play-Tasten), aber in JAILRs eigenen Farben, Schrift und Formen. Keine Pioneer-Grafiken, kein 1:1-Layout (Regel 5). Waveform-Farben: Bass blau, Mitten orange, Höhen weiß.
+- **07.12.2026 – Look der Decks.** Angelehnt an den Arbeitsablauf moderner Club-Player (Waveforms beider Decks übereinander oben, große Restzeit und BPM, Pads in Cue-Farben, runde CUE- und Play-Tasten), aber in WAVRs eigenen Farben, Schrift und Formen. Keine Pioneer-Grafiken, kein 1:1-Layout (Regel 5). Waveform-Farben: Bass blau, Mitten orange, Höhen weiß.
 - **07.12.2026 – Performance-Modus auf AudioWorklet (ADR-007).** Engine im Audio-Thread, `script-src` mit `'strict-dynamic'`. Einstellungen des Deck-Modus (Zoom, Sprungweite, Quantize, Auto-Gain, Kopfhörer, FX) in `localStorage` `jailr-decks`, pro Gerät. Aufnahmen bleiben im Speicher, bis man sie speichert oder in Set Master öffnet.
 - **07.12.2026 – Selbsterklärend statt Erklärwände (Jamie: „aus Sicht eines dummen Menschen“).** Kein Tutorial und keine Set-Master-Einführung öffnen sich mehr von selbst. Die Startseite zeigt drei Wege (USB-Stick, rekordbox-Library, Demo) mit je einem Satz, was passiert. Ein Tab ohne Tracks weist nicht mehr mit einem Hinweis ab, sondern bietet dieselben drei Wege an und öffnet danach den gewünschten Tab. Knöpfe ohne Funktion (Analysieren, Export ohne Library) sind ausgeblendet statt grau.
-- **07.12.2026 – Cues auf den Stick: nur ANLZ, nicht `export.pdb`.** Die Player lesen Cues aus den Analyse-Dateien, nicht aus der Datenbank. Deshalb ändert JAILR für Stufe 3 zuerst nur die Abschnitte PCOB (DAT) und PCO2 (EXT) und lässt `export.pdb` und `exportLibrary.db` unberührt. Unveränderte Einträge werden als Bytes kopiert, neue übernehmen die unbekannten Bytes von einem vorhandenen Eintrag derselben Datei. In der DAT kommen Hot Cues D–H nur dazu, wenn die DAT schon solche hat (ältere Player lesen dort nur A–C). Ein Stick ohne den Stick-Ordner selbst (nur `PIONEER` gewählt) wird abgelehnt, weil sonst keine Sicherung möglich ist. Beta, bis ein echter Player die Cues zeigt.
+- **07.12.2026 – Cues auf den Stick: nur ANLZ, nicht `export.pdb`.** Die Player lesen Cues aus den Analyse-Dateien, nicht aus der Datenbank. Deshalb ändert WAVR für Stufe 3 zuerst nur die Abschnitte PCOB (DAT) und PCO2 (EXT) und lässt `export.pdb` und `exportLibrary.db` unberührt. Unveränderte Einträge werden als Bytes kopiert, neue übernehmen die unbekannten Bytes von einem vorhandenen Eintrag derselben Datei. In der DAT kommen Hot Cues D–H nur dazu, wenn die DAT schon solche hat (ältere Player lesen dort nur A–C). Ein Stick ohne den Stick-Ordner selbst (nur `PIONEER` gewählt) wird abgelehnt, weil sonst keine Sicherung möglich ist. Beta, bis ein echter Player die Cues zeigt.
+- **07.12.2026 – Die App heißt jetzt WAVR (Jamie: „Benenne die App komplett in WAVR um“).** Alles Sichtbare heißt WAVR: Titel, Logo, Texte, PWA-Name, Dateinamen der Exporte (`WAVR.xml`, `WAVR_Serato_…zip`, `WAVR Sicherung … .json`, `WAVR Mix … .wav`), Ordner `WAVR` in rekordbox und auf dem Stick, `_WAVR Serato` für Serato-Kopien, `PRODUCT Name="WAVR"` im XML. **Bewusst nicht umbenannt**, damit nichts verloren geht: IndexedDB `jailr-prep`, alle `localStorage`-Schlüssel `jailr-*`, die Herkunft `'jailr'` im Datenmodell, die Tabelle `jailr_items` im Konto-Server, Umgebungsvariablen `JAILR_*`, Test-Fixtures. Diese Namen sieht niemand, und ein Umbenennen würde Handkorrekturen und Einstellungen wegwerfen. **Alte Namen werden weiter gelesen:** Sicherungen mit `app:"JAILR Prep"`, geteilte Sets `"JAILR Set"`, Stick-Sicherungen in `JAILR Prep/Stick-Sicherung`, ein Ordner `_JAILR Serato` wird beim Musik-Scan weiter übersprungen, eine XML mit Ordner `JAILR Prep` gilt weiter als eigene. Offen und nur durch Jamie änderbar: Repo-Name `jailr-prep` und der Pfad `jamieriedel.com/JAILR-Prep/` (der Service Worker registriert sich schon auf `/WAVR/` und `/JAILR-Prep/`). Vor dem Verkauf: Markenrecherche für „WAVR“ (DPMA/EUIPO), der Name ist kurz und es könnte ihn in der Audio-Welt schon geben.

@@ -8,7 +8,7 @@ test('Serato: Crates als ZIP ohne Cues', async ({ page }) => {
   await page.locator('#exportMenu [data-act="serato"]').click();
   await expect(page.locator('#modal')).toContainText('Nach Serato exportieren');
   const dl = await grabDownload(page, () => page.locator('#sGo').click());
-  expect(dl.name).toBe('JAILR_Serato_2026-12-06.zip');
+  expect(dl.name).toBe('WAVR_Serato_2026-12-06.zip');
   const files = [...unzip(dl.buf).keys()].sort();
   expect(files).toEqual(['LIESMICH.txt', '_Serato_/Subcrates/Fixtures%%Warm-up.crate', '_Serato_/database V2']);
   const crate = unzip(dl.buf).get('_Serato_/Subcrates/Fixtures%%Warm-up.crate');

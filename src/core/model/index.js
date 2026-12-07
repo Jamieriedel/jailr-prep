@@ -1,4 +1,4 @@
-// JAILR-Datenmodell v1 (ADR-003). Kein DOM, läuft in Browser, Worker und Node.
+// WAVR-Datenmodell v1 (ADR-003). Kein DOM, läuft in Browser, Worker und Node.
 // Alles ist reines JSON (keine Maps, keine Klassen), damit es so in IndexedDB, in eine Sicherungsdatei oder später in SQLite passt.
 // rekordbox, Stick und Serato sind Adapter auf dieses Modell, sie kommen in eigene Module.
 
@@ -8,8 +8,8 @@ export const SCHEMA = 1;
 /**
  * Woher ein Wert kommt. Entscheidet, was ein Export überschreiben darf:
  * - 'rekordbox': aus der Collection-XML oder vom Stick gelesen, gehört dem DJ
- * - 'jailr': von JAILR berechnet (Analyse, automatische Cues)
- * - 'user': in JAILR von Hand gesetzt
+ * - 'jailr': von WAVR berechnet (Analyse, automatische Cues)
+ * - 'user': in WAVR von Hand gesetzt
  * @typedef {'rekordbox'|'jailr'|'user'} Origin
  */
 export const ORIGINS = ['rekordbox', 'jailr', 'user'];
@@ -52,7 +52,7 @@ export const ORIGINS = ['rekordbox', 'jailr', 'user'];
 
 /**
  * @typedef {Object} Track
- * @property {string} id   stabile JAILR-ID, unabhängig von Pfad und Quelle
+ * @property {string} id   stabile WAVR-ID, unabhängig von Pfad und Quelle
  * @property {{rekordbox?:string, stick?:number}} refs  IDs in den Quellen (TrackID der Collection, ID in der export.pdb)
  * @property {string} title
  * @property {string} artist
@@ -68,12 +68,12 @@ export const ORIGINS = ['rekordbox', 'jailr', 'user'];
  * @property {GridPoint[]} grid
  * @property {Origin} gridOrigin
  * @property {Cue[]} cues
- * @property {Object|null} analysis  Ergebnis der JAILR-Analyse ({version, …}), null = nicht analysiert
+ * @property {Object|null} analysis  Ergebnis der WAVR-Analyse ({version, …}), null = nicht analysiert
  * @property {Object<string,string>} extra  unbekannte Attribute der Quelle, unverändert
  */
 
 /**
- * Knoten im Playlist-Baum. Ordner haben children, Playlists haben trackIds (JAILR-IDs, Reihenfolge zählt, Doppelte erlaubt).
+ * Knoten im Playlist-Baum. Ordner haben children, Playlists haben trackIds (WAVR-IDs, Reihenfolge zählt, Doppelte erlaubt).
  * @typedef {Object} PlaylistNode
  * @property {string} id
  * @property {'folder'|'playlist'} type
@@ -95,7 +95,7 @@ export const ORIGINS = ['rekordbox', 'jailr', 'user'];
  * @typedef {Object} Library
  * @property {number} schema
  * @property {{kind:'rekordbox-xml'|'rekordbox-stick'|'jailr', name:string, product:string}} source
- * @property {Object<string,Track>} tracks  nach JAILR-ID
+ * @property {Object<string,Track>} tracks  nach WAVR-ID
  * @property {string[]} order   Reihenfolge der Collection
  * @property {PlaylistNode} playlists  Wurzel (Ordner)
  * @property {DJSet[]} sets
@@ -237,8 +237,8 @@ export const MIGRATIONS = {};
  *  to und migrations nur für Tests. */
 export function migrate(lib, to = SCHEMA, migrations = MIGRATIONS) {
   const v = lib && lib.schema;
-  if (!Number.isInteger(v) || v < 1) throw new Error('Keine JAILR-Library (Schema-Version fehlt)');
-  if (v > to) throw new Error(`Library ist von einer neueren JAILR-Version (Schema ${v}, diese App kennt ${to}). Bitte JAILR aktualisieren.`);
+  if (!Number.isInteger(v) || v < 1) throw new Error('Keine WAVR-Library (Schema-Version fehlt)');
+  if (v > to) throw new Error(`Library ist von einer neueren WAVR-Version (Schema ${v}, diese App kennt ${to}). Bitte WAVR aktualisieren.`);
   let cur = lib;
   for (let n = v; n < to; n++) {
     if (!migrations[n]) throw new Error(`Migration von Schema ${n} fehlt`);

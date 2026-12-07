@@ -1,4 +1,4 @@
-# JAILR – Prompts für Claude Code
+# WAVR – Prompts für Claude Code
 
 Zum Reinkopieren, der Reihe nach. Ein Prompt pro Session oder pro Schritt. Wenn eine Antwort nicht passt: nachfragen, nicht den nächsten Prompt schieben.
 

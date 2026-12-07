@@ -1,6 +1,6 @@
 {
- "name": "JAILR Prep",
- "short_name": "JAILR Prep",
+ "name": "WAVR",
+ "short_name": "WAVR",
  "description": "Cues, Energie, Set-Planung und Set Master für DJs. Läuft lokal im Browser.",
  "lang": "de",
  "start_url": "./",

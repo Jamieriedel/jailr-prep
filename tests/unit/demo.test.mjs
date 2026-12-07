@@ -27,7 +27,7 @@ test('Demo: Collection-XML liest sich wie eine rekordbox-XML', () => {
   assert.equal(ts.length, DEMO_TRACKS.length);
   const t = ts.find((x) => x.title === 'Lagerhalle');
   assert.equal(t.grid[0].bpm, 128);
-  assert.equal(t.files[0].path, '/JAILR Demo/Lagerhalle.wav');
+  assert.equal(t.files[0].path, '/WAVR Demo/Lagerhalle.wav');
   assert.deepEqual(issues, []);
 });
 

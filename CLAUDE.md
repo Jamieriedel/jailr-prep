@@ -1,11 +1,11 @@
-# JAILR – Leitfaden für Claude Code
+# WAVR – Leitfaden für Claude Code
 
 Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal mit welchem Account.
 
 ## Worum es geht
 
-- **Heute:** JAILR Prep, eine Browser-App zur Track-Vorbereitung für rekordbox und Serato (Cues, Energie, Set-Planer, Set Master). Live unter https://jamieriedel.com/JAILR-Prep/ (laut README: Ordner `JAILR-Prep/` im Repo `jamieriedel-website`). Die alte GitHub-Pages-Adresse zeigt nur noch eine Umzugsseite.
-- **Ziel:** die JAILR-Plattform mit Library, Prep, Play und Connect. Langfassung: `docs/VISION.md`.
+- **Heute:** WAVR, eine Browser-App zur Track-Vorbereitung für rekordbox und Serato (Cues, Energie, Set-Planer, Set Master). Live unter https://jamieriedel.com/JAILR-Prep/ (laut README: Ordner `JAILR-Prep/` im Repo `jamieriedel-website`). Die alte GitHub-Pages-Adresse zeigt nur noch eine Umzugsseite.
+- **Ziel:** die WAVR-Plattform mit Library, Prep, Play und Connect. Langfassung: `docs/VISION.md`.
 - **Plan:** `docs/ROADMAP.md`. Oben steht **„Jetzt dran“**. Arbeite nur an dieser Stufe, außer Jamie sagt ausdrücklich etwas anderes.
 - **Technische Entscheidungen:** `docs/ARCHITEKTUR.md`. Lizenzen: `docs/LIZENZEN.md`. Fertige Prompts: `docs/PROMPTS.md`.
 
@@ -31,7 +31,7 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 | Pfad | Inhalt |
 |---|---|
 | `src/app.html` | HTML und CSS der App, Platzhalter `__APP_JS__` für das gebündelte Skript |
-| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `settings` (Einstellungen der Cue-Logik), `bytes`, `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3, Serato, ZIP), `analysis/` (DSP, Grid, Kick, `analyzePcm`), `cues/` (Struktur und Cues, Quantize-Prüfung, Slots und Prüfung vor dem Export), `master/` (Set Master: WAV lesen, Lautheit, True Peak, Lücken, Echo-Fill, Pegel, Limiter, WAV schreiben), `model/` (JAILR-Datenmodell v1 nach ADR-003: Aufbau, Prüfung, Migration), `adapters/` (rekordbox-XML ↔ Modell, Stick → Modell, Zuordnung Stick ↔ Collection), `formats/xml.js` (eigener XML-Parser, ohne DOCTYPE), `formats/anlz-cues.js` (Cue-Listen in ANLZ-Dateien lesen und neu schreiben, Stufe 3), `library/store.js` (Repository-Schnittstelle für den Speicher, ADR-004). Läuft in Browser, Worker und Node, Unit-Tests in `tests/unit/`. |
+| `src/core/` | Reiner Kern ohne DOM: `util`, `constants`, `keys`, `settings` (Einstellungen der Cue-Logik), `bytes`, `formats/` (rekordbox-PDB/ANLZ, AIFF, ID3, Serato, ZIP), `analysis/` (DSP, Grid, Kick, `analyzePcm`), `cues/` (Struktur und Cues, Quantize-Prüfung, Slots und Prüfung vor dem Export), `master/` (Set Master: WAV lesen, Lautheit, True Peak, Lücken, Echo-Fill, Pegel, Limiter, WAV schreiben), `model/` (WAVR-Datenmodell v1 nach ADR-003: Aufbau, Prüfung, Migration), `adapters/` (rekordbox-XML ↔ Modell, Stick → Modell, Zuordnung Stick ↔ Collection), `formats/xml.js` (eigener XML-Parser, ohne DOCTYPE), `formats/anlz-cues.js` (Cue-Listen in ANLZ-Dateien lesen und neu schreiben, Stufe 3), `library/store.js` (Repository-Schnittstelle für den Speicher, ADR-004). Läuft in Browser, Worker und Node, Unit-Tests in `tests/unit/`. |
 | `src/ui/app.js` | Der Rest der App als **ein** großes Modul (ca. 2.400 Zeilen, sehr lange Zeilen): State, Speicher, Import, Ansichten, Cues, Set-Planer, Set Master, Exporte, Events. Wird Abschnitt für Abschnitt nach `src/core` und `src/ui` aufgeteilt. |
 | `src/ui/decks.js` | Deck-Modus (Ansicht „Decks“): eigenes Modul, bekommt die Helfer der App über `initDecks()`. Rechnung in `src/core/play/deck.js`, Audio-Engine in `src/core/play/engine.js` (läuft im AudioWorklet `src/workers/deck.worklet.js`, ADR-007), „Was passt“ in `src/core/play/match.js`, Controller-Mapping in `src/core/control/midi.js`. |
 | `src/platform/` | Plattform-Schicht: Dateien (Ordner-/Speichern-Dialog, Rechte, Lesen/Schreiben, Download), Audio-Kontext, Teilen, Speicher (IndexedDB). Heute nur `web/`. Die App ruft diese Browser-APIs nie direkt auf. |

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <DJ_PLAYLISTS Version="1.0.0">
-  <PRODUCT Name="JAILR Prep" Version="4.0" Company="JAILR"/>
+  <PRODUCT Name="WAVR" Version="4.0" Company="WAVR"/>
   <COLLECTION Entries="6">
     <TRACK TrackID="101" Name="Klick 128" Artist="JAILR Fixture" Composer="" Album="Fixtures Vol. 1" Grouping="" Genre="Techno" Kind="WAV File" Size="10632554" TotalTime="120" DiscNumber="0" TrackNumber="0" Year="2026" AverageBpm="128.00" DateAdded="2026-12-01" BitRate="706" SampleRate="44100" Comments="Energie 2/5 · Lautheit ok" PlayCount="0" Rating="102" Location="file://localhost/Users/dj/Music/JAILR%20Fixtures/Klick%20128.wav" Remixer="" Tonality="8A" Label="" Mix="">
       <TEMPO Inizio="0.050" Bpm="128.00" Metro="4/4" Battito="1"/>
@@ -25,7 +25,7 @@
   </COLLECTION>
   <PLAYLISTS>
     <NODE Type="0" Name="ROOT" Count="1">
-      <NODE Name="JAILR Prep" Type="0" Count="1">
+      <NODE Name="WAVR" Type="0" Count="1">
         <NODE Name="Alle Edited" Type="1" KeyType="0" Entries="6">
           <TRACK Key="101"/>
           <TRACK Key="102"/>

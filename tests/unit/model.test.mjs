@@ -88,7 +88,7 @@ test('Rating: Sterne ↔ rekordbox-Wert', () => {
 test('Migration: aktuelle Version bleibt, neuere und fremde werden abgelehnt', () => {
   const lib = sample();
   assert.equal(M.migrate(lib), lib);
-  assert.throws(() => M.migrate({ ...lib, schema: M.SCHEMA + 1 }), /neueren JAILR-Version/);
+  assert.throws(() => M.migrate({ ...lib, schema: M.SCHEMA + 1 }), /neueren WAVR-Version/);
   assert.throws(() => M.migrate({ tracks: {} }), /Schema-Version fehlt/);
   assert.throws(() => M.migrate(null), /Schema-Version fehlt/);
 });

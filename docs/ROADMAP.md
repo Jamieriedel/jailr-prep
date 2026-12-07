@@ -94,6 +94,15 @@ Auf Jamies Wunsch läuft parallel zu Stufe 1 ein Umbau des Aussehens (06.12.2026
   - ✅ Track-Detail: Titel groß, BPM, Key, Energie und Gain als große Zahlen mit kleiner Beschriftung, Cue-Pads größer und voll in der Cue-Farbe (aus = nur Rand), gewählter Pad mit hellem Ring, Wellenform 140 px hoch.
 - App-Icon: Entwürfe mit Higgsfield erzeugt, Jamie wählt. Vorher kommerzielle Rechte des Abos klären (`LIZENZEN.md`).
 
+### Vorgezogen aus Stufe 2: Cues über Anker und Abstände
+
+Auf Jamies Wunsch vorgezogen (07.12.2026): Statt fertige Cue-Zeiten zu raten, findet die App **Anker** (Groove-Start, erster Drop, Breakdown, zweiter Drop, Outro-Start, letzter Downbeat, eigener Anker), und jeder Cue hängt per **Regel** an einem Anker oder an einem anderen Cue, mit Abstand in Beats („G = H − 32 Beats“). Wird ein Anker verschoben, ziehen die Cues mit. Ein von Hand verschobener Cue ist „fest“ und folgt keiner Regel mehr.
+
+- ✅ Schritt 1: Kern in `src/core/cues/anchors.js` mit Unit-Tests. Ohne Regeln kommt exakt die Automatik heraus, Golden Files unverändert.
+- ✅ Schritt 2: Bedienung im Anpassen-Bereich (Anker, Abstand −64 … +64 Beats, An Regel hängen, Anker schieben oder auf die Abspielposition setzen), Anker als kleine Marken unter der Wellenform. Rezepte Automatik, Lang (32 Takte), Standard (16), Kurz (8), Open Format (8 Beats), auch für alle markierten Tracks auf einmal.
+- Schritt 3: Highlight-Loops auf den freien Slots **C und E** (Entscheidung Jamie 07.12.2026), als Hot-Cue-Loop im XML.
+- Schritt 4: Standard-Rezept pro Playlist, eigene Rezepte speichern.
+
 ---
 
 ## Stufe 2 – Library und Prep ausbauen

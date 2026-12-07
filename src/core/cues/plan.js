@@ -23,4 +23,4 @@ export function validate(t){
   if(!(ct.A<=ct.F))e.push('G liegt vor A');if(!(ct.F<ct.G))e.push('H liegt nicht nach G');
   return e;
 }
-export const cuesOn=t=>{const m=t.manual||{};return m.cue!=null?!!m.cue:(!!m.ok||MK.some(k=>m[k]!=null))}; // cues are opt-in per track; edited or confirmed tracks count as on
+export const cuesOn=t=>{const m=t.manual||{};return m.cue!=null?!!m.cue:(!!m.ok||!!m.rule||MK.some(k=>m[k]!=null))}; // cues are opt-in per track; edited or confirmed tracks count as on

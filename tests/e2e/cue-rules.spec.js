@@ -1,0 +1,59 @@
+// Cues über Anker und Abstände: Rezept wählen, Abstand ändern, Handkorrektur macht den Cue fest, Undo, Neuladen.
+import { test, expect } from '@playwright/test';
+import { prepared, loadCollection, expectNoErrors } from './helpers.js';
+
+test('Rezept und Regeln im Anpassen-Bereich', async ({ page }) => {
+  const errors = await prepared(page, 'Warm-up');
+  const id = await page.evaluate(() => [...window.APP.tracks.values()].find((t) => t.analysis).id);
+  const manual = () => page.evaluate((i) => JSON.parse(JSON.stringify(window.APP.tracks.get(i).manual || {})), id);
+  await page.locator(`#main tr.r[data-id="${id}"]`).click();
+  await page.locator('#dActs [data-act="adj"], [data-act="adj"]').first().click();
+  const adj = page.locator('#dAdj');
+  await expect(adj.locator('[data-rcp="auto"]')).toHaveClass(/on/);
+
+  // H wählen, Rezept „Standard“: H am Outro-Start, G 64 Beats davor
+  await page.locator('[data-jump="G"]').click();
+  await adj.locator('[data-rcp="standard"]').click();
+  await expect(adj.locator('[data-rcp="standard"]')).toHaveClass(/on/);
+  await expect(adj.locator('.rst.rule')).toContainText('Outro-Start');
+  expect((await manual()).rule.F).toEqual({ a: 'G', o: -64 });
+
+  // G wählen und auf 32 Beats vor H stellen
+  await page.locator('[data-jump="F"]').click();
+  await adj.locator('[data-ro="-32"]').click();
+  expect((await manual()).rule.F).toEqual({ a: 'G', o: -32 });
+  await expect(adj.locator('.rst.rule')).toContainText('−32 Beats (8 Takte)');
+  await expect(adj.locator('[data-rcp="standard"]')).not.toHaveClass(/on/);
+
+  // von Hand verschieben: G wird fest, „An Regel hängen“ holt es zurück
+  await adj.locator('[data-mv="1"]').click();
+  await expect(adj.locator('.rst.fix')).toBeVisible();
+  expect((await manual()).F).toBeGreaterThan(0);
+  await adj.locator('[data-rx="attach"]').click();
+  await expect(adj.locator('.rst.rule')).toBeVisible();
+  expect((await manual()).F).toBeUndefined();
+
+  // Anker verschieben: H folgt dem Outro-Start
+  await page.locator('[data-jump="G"]').click();
+  const h0 = await adj.locator('.adjrow .nm .kn').first().textContent();
+  await adj.locator('[data-am="-8"]').click();
+  await expect(adj.locator('.adjrow .nm .kn').first()).not.toHaveText(h0);
+  expect((await manual()).anc.outro).toBeGreaterThan(0);
+
+  // Undo nimmt den letzten Schritt zurück
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await manual()).anc).toBeUndefined();
+
+  // bleibt nach dem Neuladen erhalten
+  const before = await manual();
+  await expect.poll(() => page.evaluate((k) => new Promise((res) => {
+    const r = indexedDB.open('jailr-prep');
+    r.onsuccess = () => { const all = r.result.transaction('manual').objectStore('manual').getAll(); all.onsuccess = () => { res(all.result.some((m) => m && m.rule && m.rule.F && m.rule.F.o === -32 && !m.anc)); r.result.close(); }; };
+  }))).toBe(true);
+  await page.reload();
+  await expect(page.locator('#btnSrc')).toBeVisible();
+  await loadCollection(page);
+  await expect.poll(() => manual()).toEqual(before);
+
+  await expectNoErrors(page, errors);
+});

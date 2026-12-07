@@ -1,0 +1,124 @@
+// Cues über Ankerpunkte und Abstände: ohne Regeln wie bisher, mit Regeln genau dort, wo die Regel sagt.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { analysedTrack } from './helpers.mjs';
+import { computeCues } from '../../src/core/cues/cues.js';
+import { cueTimes, validate, cuesOn } from '../../src/core/cues/plan.js';
+import { RECIPES, recipeOf, resolveCues, okRules, okAnchors, findAnchors } from '../../src/core/cues/anchors.js';
+import { setSettings } from '../../src/core/settings.js';
+import { DEFAULTS } from '../../src/core/constants.js';
+
+const pos = (c) => ({ A: c.A, B: c.B, D: c.D, X: c.X, F: c.F, G: c.G, L: c.L });
+const base = { A: 0, B: 16, D: 16, X: 32, F: 48, G: 56, L: 58 };
+const anchors = [{ id: 'kick', b: 0 }, { id: 'drop1', b: 16 }, { id: 'break', b: 32 }, { id: 'outro', b: 56 }, { id: 'end', b: 64 }];
+const res = (m) => resolveCues({ base, m, anchors, nb: 64, mixBars: 8 });
+
+test('Anker: aus den Abschnitten des Testtracks', async () => {
+  setSettings({ ...DEFAULTS });
+  const c = computeCues(await analysedTrack({ bpm: 128 }));
+  assert.deepEqual(Object.fromEntries(c.anchors.map((x) => [x.id, x.b])), { first: 0, kick: 0, drop1: 16, break: 32, drop2: 40, outro: 56, end: 64 });
+  assert.ok(c.anchors.every((x) => !x.own));
+});
+
+test('Anker: eigene Verschiebungen gehen vor, ein fehlender Abschnitt fehlt auch als Anker', () => {
+  const seg = [{ s: 0, t: 'intro' }, { s: 8, t: 'main' }, { s: 40, t: 'outro' }];
+  const a = findAnchors({ nb: 48, seg, auto: { A: 0, G: 40 }, tail: 48, anc: { outro: 36, own: 20 } });
+  const m = Object.fromEntries(a.map((x) => [x.id, x.b]));
+  assert.equal(m.drop1, 8);
+  assert.equal(m.break, undefined);
+  assert.equal(m.drop2, undefined);
+  assert.equal(m.outro, 36);
+  assert.equal(m.own, 20);
+  assert.equal(a.find((x) => x.id === 'outro').own, true);
+});
+
+test('Regeln: ohne Regeln exakt die Automatik', () => {
+  const r = res({});
+  assert.deepEqual(r.val, base);
+  assert.ok(Object.values(r.src).every((s) => s === 'auto'));
+  assert.deepEqual(r.errs, []);
+});
+
+test('Regeln: Anker plus Abstand in Beats, Ketten über andere Slots', () => {
+  const r = res({ rule: { G: { a: 'outro', o: 0 }, F: { a: 'G', o: -64 }, B: { a: 'drop1', o: 32 } } });
+  assert.equal(r.val.G, 56);
+  assert.equal(r.val.F, 40);      // 64 Beats = 16 Takte vor H
+  assert.equal(r.val.B, 24);      // 32 Beats = 8 Takte nach dem Drop
+  assert.equal(r.src.F, 'rule');
+  // H hängt an G (G + 32 Beats), G selbst bleibt automatisch: kein Kreis
+  const r2 = res({ rule: { G: { a: 'F', o: 32 } } });
+  assert.equal(r2.val.F, 48);
+  assert.equal(r2.val.G, 56);
+  assert.deepEqual(r2.errs, []);
+});
+
+test('Regeln: Partner folgt wie bei Handkorrekturen (G = H − Mix-Länge, D = F − 16 Takte)', () => {
+  const r = res({ rule: { G: { a: 'outro', o: -16 }, X: { a: 'break', o: 16 } } });
+  assert.equal(r.val.G, 52);
+  assert.equal(r.val.F, 44);      // mixBars 8
+  assert.equal(r.val.X, 36);
+  assert.equal(r.val.D, 20);      // T1 = 16 Takte
+});
+
+test('Regeln: von Hand verschoben ist fest und schlägt die Regel', () => {
+  const r = res({ G: 50, rule: { G: { a: 'outro', o: 0 }, F: { a: 'G', o: -32 } } });
+  assert.equal(r.src.G, 'fix');
+  assert.equal(r.val.G, 50);
+  assert.equal(r.val.F, 42);      // folgt dem festen H
+});
+
+test('Regeln: passt sie nicht, gilt die Automatik und es gibt einen Hinweis', () => {
+  const r = res({ rule: { B: { a: 'drop2', o: 0 }, G: { a: 'outro', o: 64 }, D: { a: 'X', o: 0 }, X: { a: 'D', o: 0 } } });
+  assert.equal(r.val.B, 16);
+  assert.equal(r.val.G, 56);      // 56 + 16 Takte läge hinter dem Track
+  assert.deepEqual(r.errs.map((e) => [e.k, e.why]).sort(), [['B', 'anchor'], ['D', 'loop'], ['G', 'range']].sort());
+  assert.ok(Number.isFinite(r.val.D) && Number.isFinite(r.val.X));
+});
+
+test('Rezepte: Standard am Testtrack, Export-Zeiten in rekordbox-Zeit', async () => {
+  setSettings({ ...DEFAULTS });
+  const t = await analysedTrack({ bpm: 128 });
+  const auto = pos(computeCues(t));
+  t.manual = { rule: RECIPES.standard.rule };
+  const c = computeCues(t);
+  assert.deepEqual(pos(c), { A: 0, B: 16, D: 16, X: 32, F: 40, G: 56, L: auto.L });
+  assert.equal(c.src.F, 'rule');
+  assert.equal(c.manual, true);
+  assert.equal(cuesOn(t), true);
+  assert.deepEqual(validate(t), []);
+  const bar = 4 * 60 / 128;
+  assert.ok(Math.abs(cueTimes(t).F - (0.05 + 40 * bar)) < 0.002);
+  t.manual = { rule: RECIPES.lang.rule };
+  const l = computeCues(t);
+  assert.equal(l.F, 24);          // 32 Takte vor H
+  assert.equal(l.D, 0);           // 32 Takte vor F = Trackanfang
+  assert.equal(recipeOf(t.manual.rule), 'lang');
+  t.manual = { rule: RECIPES.open.rule };
+  assert.equal(computeCues(t).F, 54);
+  assert.equal(recipeOf(null), 'auto');
+});
+
+test('Rezepte: zu lang für den Track wird gemeldet, Export bleibt gesperrt statt gekürzt', async () => {
+  setSettings({ ...DEFAULTS });
+  const t = await analysedTrack({ bpm: 128 });
+  t.manual = { rule: { ...RECIPES.lang.rule, D: { a: 'X', o: -256 } } };
+  const c = computeCues(t);
+  assert.ok(c.info.some((x) => /Regel für D .*außerhalb/.test(x)), c.info.join(' | '));
+  assert.equal(c.src.D, 'auto');
+});
+
+test('Anker verschieben zieht die Cues mit', async () => {
+  setSettings({ ...DEFAULTS });
+  const t = await analysedTrack({ bpm: 128 });
+  t.manual = { rule: RECIPES.kurz.rule, anc: { outro: 52 } };
+  const c = computeCues(t);
+  assert.equal(c.G, 52);
+  assert.equal(c.F, 44);
+});
+
+test('Gespeicherte Regeln und Anker werden geprüft', () => {
+  assert.deepEqual(okRules({ G: { a: 'outro', o: -32 }, F: { a: 'F', o: 0 }, B: { a: 'nix', o: 0 }, D: { a: 'X', o: 1.5 }, Q: { a: 'outro', o: 0 } }), { G: { a: 'outro', o: -32 } });
+  assert.equal(okRules([]), null);
+  assert.equal(okRules({}), null);
+  assert.deepEqual(okAnchors({ outro: 40, own: -1, foo: 3 }), { outro: 40 });
+});

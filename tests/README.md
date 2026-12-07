@@ -37,7 +37,7 @@ npm run test:e2e
 | `exports` | Serato-ZIP, Problemliste (CSV), Set-Planer als rekordbox-Playlist und m3u8 |
 | `mp3` | MP3-Encoder-Delay wird als Versatz erkannt, Grid gilt als richtig |
 | `setmaster` | Aufnahme + CUE → Lücke gefunden → rendern → WAV, CUE, Report |
-| `write-access` | mit Ordnerzugriff (Test-Attrappe): feste XML-Datei überschreiben, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus) |
+| `write-access` | mit Ordnerzugriff (Test-Attrappe): feste XML-Datei überschreiben, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus), Cues direkt auf den Stick (eigene Cues bleiben, nur Cue-Listen ändern sich, aktiver Loop bleibt aktiv, zweiter Lauf schreibt nichts, Sicherung zurückspielen, Abbruch bei geänderter Datei) |
 | `app` | ein Skript, CSP, keine Requests nach draußen |
 | `status` | Meldungen in der Statuszeile: liegt unter dem Inhalt, nur die neueste sichtbar, „Verlauf“ zeigt ältere, Klick daneben schließt |
 | `demo` | „Demo ausprobieren“: sechs Tracks im Gerät erzeugt, geladen, analysiert, keine Anfrage nach draußen |

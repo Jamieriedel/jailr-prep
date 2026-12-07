@@ -314,7 +314,7 @@ function topHtml() {
   <label class="dkout">Kopfhörer <select data-out><option value="auto" ${DK.out === 'auto' ? 'selected' : ''}>Automatisch (${outputChannels() >= 4 ? '4 Kanäle erkannt' : 'Stereo'})</option><option value="split" ${DK.out === 'split' ? 'selected' : ''}>Split: links Master, rechts Kopfhörer</option><option value="off" ${DK.out === 'off' ? 'selected' : ''}>Aus (nur Master)</option></select></label>
   <label class="dkout">Cue-Mix <input type="range" min="0" max="1" step="0.05" value="${DK.cm}" data-cm aria-label="Kopfhörer: Vorhören bis Master" ${om === 'off' ? 'disabled' : ''}></label>
   <span class="sp"></span>
-  ${rd ? `<span class="pnote">Aufnahme: ${Math.round(rd.sec / 60)} min, ${rd.n} Tracks</span><button class="btn sm" data-rec-sm>In Set Master öffnen</button><button class="btn sm ghost" data-rec-dl>Speichern</button>` : ''}
+  ${rd ? `<span class="pnote">Aufnahme: ${rd.sec < 60 ? Math.round(rd.sec) + ' s' : Math.round(rd.sec / 60) + ' min'}, ${rd.n} Tracks${rd.sec < 5 ? ', zu kurz für Set Master' : ''}</span>${rd.sec < 5 ? '' : '<button class="btn sm" data-rec-sm>In Set Master öffnen</button>'}<button class="btn sm ghost" data-rec-dl>Speichern</button>` : ''}
   <button class="tb sm rec ${r ? 'on' : ''}" data-rec title="Mix aufnehmen (WAV mit Trackliste)">● ${r ? '<span class="dkrt">0:00</span>' : 'REC'}</button></div>`;
 }
 function renderBrowser() {

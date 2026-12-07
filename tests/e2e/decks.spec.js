@@ -37,7 +37,10 @@ test('Decks: laden, Play, Sync, Pads, Loop, Beat Jump und Controller', async ({ 
   // Pad D springt auf Hot Cue D
   const ctD = await D(() => window.DECKS[0].ct.D);
   await page.locator('.dk[data-d="1"] [data-pad="D"]').click();
-  expect(Math.abs(await D(() => window.DECKS[0].at) - ctD)).toBeLessThan(0.3); // Quantize hält die Phase, also nah am Cue
+  // Quantize hält die Phase im Beat: Position liegt ab dem Cue höchstens einen Beat (plus Laufzeit) dahinter
+  const dD = (await D(() => window.DECKS[0].at)) - ctD;
+  expect(dD).toBeGreaterThan(-0.05);
+  expect(dD).toBeLessThan(60 / 126 + 0.5);
 
   // Loop 8 Beats, wieder aus
   await page.locator('.dk[data-d="1"] [data-loop="8"]').click();
@@ -89,7 +92,7 @@ test('Performance: Keylock, Hot Cue setzen, Was passt, Aufnahme in Set Master', 
   // Aufnahme starten, Deck 1 spielt, Aufnahme stoppen → WAV mit Trackliste
   await page.locator('[data-rec]').click();
   await page.locator('.dk[data-d="1"] [data-play]').click();
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => window.DECKS.dk.rec && window.DECKS.dk.rec.frames / 44100 > 1, null, { timeout: 30_000 });
   expect(await D(() => window.DECKS[0].at)).toBeGreaterThan((await D(() => window.DECKS[0].cue)) + 0.8);
 
   // Shift + Pad A am Controller setzt Hot Cue A an der aktuellen Stelle (auf den Beat gerastet)
@@ -104,6 +107,7 @@ test('Performance: Keylock, Hot Cue setzen, Was passt, Aufnahme in Set Master', 
   const sc = await page.locator('.dkr .sc').allTextContents();
   expect(sc.map(Number)).toEqual([...sc.map(Number)].sort((a, b) => b - a));
 
+  await page.waitForFunction(() => window.DECKS.dk.rec.frames / 48000 > 6, null, { timeout: 60_000 }); // Set Master braucht mindestens 5 Sekunden Audio
   await page.locator('[data-rec]').click();
   await expect(page.locator('[data-rec-sm]')).toBeVisible();
   const rec = await D(() => ({ n: window.DECKS.dk.recDone.n, size: window.DECKS.dk.recDone.wav.size, sec: window.DECKS.dk.recDone.sec }));
@@ -113,6 +117,6 @@ test('Performance: Keylock, Hot Cue setzen, Was passt, Aufnahme in Set Master', 
   await page.locator('.dk[data-d="1"] [data-play]').click();
   await page.locator('[data-rec-sm]').click();
   await expect(page.locator('#master')).toBeVisible();
-  await expect(page.locator('#master')).toContainText('JAILR Mix');
+  await expect(page.locator('#master')).toContainText('JAILR Mix', { timeout: 60_000 }); // Set Master liest und analysiert die Aufnahme erst
   await expectNoErrors(page, errors);
 });

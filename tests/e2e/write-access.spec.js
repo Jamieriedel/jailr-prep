@@ -196,3 +196,81 @@ test('Active Loops: setzen mit Sicherung und Rücklesen, Abbruch bei geänderter
   expect(loops(fake.read(dat(3)))[0].status).toBe(0);
   await expectNoErrors(page, errors);
 });
+
+test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bleiben, Sicherung zurückspielen', async ({ page }) => {
+  const m = manifest();
+  const { readCueLists, checkCueEdit } = await import('../../src/core/formats/anlz-cues.js');
+  const fake = await installFakeFs(page, sandbox({ JAILRSTICK: path.join(FX, m.stickActive.dir) }));
+  const errors = await openApp(page, { pickers: true });
+  const f = (id, x = 'DAT') => `JAILRSTICK/PIONEER/USBANLZ/P0${id}/0000000${id}/ANLZ0000.${x}`;
+  const before = {}; for (const id of [1, 2, 3]) for (const x of ['DAT', 'EXT']) before[f(id, x)] = fake.read(f(id, x));
+  await loadCollection(page);
+  await connectMusic(page);
+  await selectPlaylist(page, 'Alle');
+  await analyze(page);
+  await enableAndConfirmCues(page);
+
+  const open = async () => {
+    await page.locator('#btnExport').click();
+    await page.locator('#exportMenu [data-act="stick"]').click();
+    await expect(page.locator('#modal')).toContainText('Beta');
+    fake.pick('dir', 'JAILRSTICK');
+    await page.locator('#modal [data-act="stkPick"]').click();
+    await expect(page.locator('#modal h2')).toHaveText('Cues auf den Stick schreiben');
+    return (await page.locator('#modal .sum b').allTextContents()).map(Number); // bekommen, aktuell, übersprungen, unbekannt
+  };
+  const [n] = await open();
+  expect(n).toBe(3);
+  await page.locator('#modal [data-act="stkGo"]').click();
+  await toast(page, /3 Tracks haben jetzt ihre Cues auf dem Stick\. Sicherung/);
+
+  for (const id of [1, 2, 3]) {
+    const ext = fake.read(f(id, 'EXT')), dat = fake.read(f(id, 'DAT')), old = readCueLists(before[f(id, 'EXT')]), now = readCueLists(ext);
+    expect(checkCueEdit(before[f(id, 'EXT')], ext), 'EXT: nur die Cue-Listen ändern sich').toEqual([]);
+    expect(checkCueEdit(before[f(id, 'DAT')], dat), 'DAT: Beatgrid und Waveform bleiben').toEqual([]);
+    // jeder eigene Hot Cue steht noch da, an derselben Stelle
+    for (const e of old[0].entries) expect(now[0].entries.some((x) => x.hot === e.hot && x.start === e.start), `Track ${id}: eigener Hot Cue ${e.hot}`).toBe(true);
+    // genau ein Emergency Loop in der Memory-Liste
+    expect(now[1].entries.filter((e) => e.loop && e.name.startsWith('Emergency Loop')).length).toBe(1);
+    expect(now[0].entries.length).toBeGreaterThan(old[0].entries.length);
+  }
+  // Track 3 hatte einen aktiven Emergency Loop: bleibt aktiv
+  expect(readCueLists(fake.read(f(3)))[1].entries.find((e) => e.loop).status).toBe(4);
+  const stamps = fs.readdirSync(fake.file('JAILRSTICK/JAILR Prep/Stick-Sicherung'));
+  expect(stamps.length).toBe(1);
+  expect(fake.read(`JAILRSTICK/JAILR Prep/Stick-Sicherung/${stamps[0]}/PIONEER/USBANLZ/P01/00000001/ANLZ0000.EXT`).equals(before[f(1, 'EXT')])).toBe(true);
+
+  // Zweiter Durchlauf: alles schon aktuell, nichts wird geschrieben
+  expect(await open()).toEqual([0, 3, 0, 0]);
+  await page.locator('#modal [data-close]').first().click();
+
+  // Sicherung zurückspielen: alle sechs Dateien wieder wie vorher
+  await page.locator('#btnExport').click();
+  await page.locator('#exportMenu [data-act="stick"]').click();
+  fake.pick('dir', 'JAILRSTICK');
+  await page.locator('#modal [data-act="stkRestore"]').click();
+  await expect(page.locator('#modal')).toContainText('6 Dateien');
+  await page.locator('#modal [data-act="stkRestoreGo"]').click();
+  await toast(page, /6 Dateien zurückgespielt/);
+  for (const k of Object.keys(before)) expect(fake.read(k).equals(before[k]), k).toBe(true);
+  await expectNoErrors(page, errors);
+});
+
+test('Cues auf den Stick: Datei ändert sich nach der Vorschau → dieser Track wird nicht angefasst', async ({ page }) => {
+  const m = manifest();
+  const fake = await installFakeFs(page, sandbox({ JAILRSTICK: path.join(FX, m.stickActive.dir) }));
+  const errors = await openApp(page, { pickers: true });
+  const dat = 'JAILRSTICK/PIONEER/USBANLZ/P01/00000001/ANLZ0000.DAT', ext = dat.replace('.DAT', '.EXT');
+  await loadCollection(page); await connectMusic(page); await selectPlaylist(page, 'Alle'); await analyze(page); await enableAndConfirmCues(page);
+  await page.locator('#btnExport').click();
+  await page.locator('#exportMenu [data-act="stick"]').click();
+  fake.pick('dir', 'JAILRSTICK');
+  await page.locator('#modal [data-act="stkPick"]').click();
+  await expect(page.locator('#modal h2')).toHaveText('Cues auf den Stick schreiben');
+  const touched = Buffer.from(fake.read(dat)); touched[touched.length - 1] ^= 1; fs.writeFileSync(fake.file(dat), touched);
+  const extBefore = fake.read(ext);
+  await page.locator('#modal [data-act="stkGo"]').click();
+  await toast(page, /2 Tracks haben jetzt ihre Cues auf dem Stick, 1 Fehler: .*geändert/);
+  expect(fake.read(dat).equals(touched) && fake.read(ext).equals(extBefore), 'Track 1 unverändert').toBe(true);
+  await expectNoErrors(page, errors);
+});

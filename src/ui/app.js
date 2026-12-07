@@ -6,6 +6,7 @@ import { ALG_V, APP_V, RATING_VAL, ENERGY_T, DEFAULTS, CUE, LBL, KEY2CUE, HOT, H
 import { KEY2CAM, CAM2KEY, parseKey } from '../core/keys.js';
 import { T as TH, a as rgba } from './theme.js';
 import { RB } from '../core/formats/rekordbox-pdb.js';
+import { readCueLists, editCues, checkCueEdit } from '../core/formats/anlz-cues.js';
 import { ssz, readApic } from '../core/formats/id3.js';
 import { parseAiff } from '../core/formats/aiff.js';
 import { biq, filt, lufs, FFTN, NBD, KICKB, SUB, FD, DIM, CHB, BANDS, HANN, FFTT, fftMag, beatSpec } from '../core/analysis/dsp.js';
@@ -1051,6 +1052,67 @@ const ACT={
       catch(e){err.push(`${j.t.title}: ${e.message||e.name}`)}}
     return{ok,err,stamp}}
 };
+/* ================= Cues on the stick (Stufe 3, Beta) =================
+   Writes the prepared cues straight into the ANLZ files of a rekordbox stick (DAT: PCOB, EXT: PCO2). Same rules as the XML export
+   (planTrack: own cues stay, slots are only replaced where the export would replace them), but measured against the cues that are
+   really on the stick. Every file is backed up first (JAILR Prep/Stick-Sicherung/<time>/PIONEER/…), written, read back and checked:
+   everything except the cue lists must be byte-equal and the lists must be exactly as planned. If anything fails, the original goes back. */
+const STK={
+  key:t=>nfc(t.title).toLowerCase()+'|'+nfc(t.artist||'').toLowerCase(),
+  same:(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]),
+  sig:buf=>readCueLists(buf).map(l=>l.entries.map(e=>`${e.hot}|${e.loop?1:0}|${e.start}|${e.loop?e.end:''}|${e.name}|${e.status??''}`).sort().join(';')).join('#'),
+  async plan(pio){
+    const pdb=await ACT.file(pio,'rekordbox/export.pdb');if(!pdb)throw new Error('Kein rekordbox-Stick: export.pdb fehlt');
+    const lib=RB.parse(await(await pdb.getFile()).arrayBuffer()),by=new Map();for(const t of state.tracks.values()){const k=this.key(t);by.set(k,by.has(k)&&by.get(k)!==t?'dup':t)}
+    const R={jobs:[],skip:[],unknown:0,same:0,err:[],total:lib.tracks.length},ms=x=>Math.round(x*1000);
+    for(const s of lib.tracks){const t=by.get(this.key(s));
+      if(!t){R.unknown++;continue}if(t==='dup'){R.skip.push([s.title,'Titel und Artist kommen in JAILR doppelt vor']);continue}
+      if(!s.anlz){R.skip.push([s.title,'keine Analyse-Datei auf dem Stick']);continue}
+      try{
+        const rel=s.anlz.replace(/^\/?PIONEER\//i,''),fd=await ACT.file(pio,rel);if(!fd){R.skip.push([s.title,'Analyse-Datei fehlt']);continue}
+        const fe=await ACT.file(pio,rel.replace(/\.DAT$/i,'.EXT')),dat=new Uint8Array(await(await fd.getFile()).arrayBuffer()),ext=fe?new Uint8Array(await(await fe.getFile()).arrayBuffer()):null;
+        const lists=[...readCueLists(dat),...(ext?readCueLists(ext):[])],src=readCueLists(ext||dat);
+        const marks=src.flatMap(l=>l.entries.map(e=>({num:e.hot?e.hot-1:-1,type:e.loop?4:0,start:e.start/1000,end:e.end!=null?e.end/1000:null,name:e.name||''})));
+        const f0=state.forceStick;state.forceStick=true;let p;try{p=planTrack({...t,marks})}finally{state.forceStick=f0}if(!p.cues){R.skip.push([t.title,p.reason||p.cueReason||'Cues aus']);continue}
+        const ct=p.ct,repl=replNums(p),add=[];
+        for(const r of p.rows)if(r.k!=='L'&&(r.act==='neu'||r.act==='ersetzt')){const C=CUE[r.k],lp=HLC.includes(r.k);add.push({k:r.k,hot:C.num+1,loop:lp,start:ms(ct[r.k]),end:lp?ms(ct[r.k+'e']):null,beats:lp?ct.c.HB[r.k]:0,name:lp?`${C.name} ${ct.c.HB[r.k]} Beats`:C.name,rgb:C.rgb})}
+        const named=lists.flatMap(l=>l.entries).filter(e=>!e.hot&&e.loop&&isOurLoop(e.name));
+        const ours=e=>!e.hot&&e.loop&&(e.name?isOurLoop(e.name):named.some(o=>Math.abs(o.start-e.start)<=3&&Math.abs(o.end-e.end)<=3));
+        const act=lists.flatMap(l=>l.entries).some(e=>ours(e)&&e.status===4);
+        add.push({k:'L',hot:0,loop:true,start:ms(ct.L0),end:ms(ct.L1),beats:ct.c.LB,name:`${CUE.L.name} ${ct.c.LB} Beats`,status:act?4:1});
+        const remove=e=>(e.hot>0&&repl.has(e.hot-1))||ours(e);
+        const dh=readCueLists(dat).some(l=>l.hot&&l.entries.some(e=>e.hot>3)),addDat=add.filter(c=>!c.hot||c.hot<=3||dh); // ältere Player lesen in der DAT nur A–C
+        for(const[b,a]of[[dat,addDat],[ext,add]])if(b){const kept=readCueLists(b).flatMap(l=>l.entries).filter(e=>e.hot&&!remove(e));const hit=a.find(c=>c.hot&&kept.some(e=>e.hot===c.hot));if(hit)throw new Error(`Hot Cue ${LBL[hit.k]} ist auf dem Stick schon belegt`)}
+        const nd=editCues(dat,{remove,add:addDat}),ne=ext?editCues(ext,{remove,add}):null;
+        if(this.sig(nd.buf)===this.sig(dat)&&(!ext||this.sig(ne.buf)===this.sig(ext))){R.same++;continue}
+        R.jobs.push({t,title:s.title,rel,fd,fe,dat,ext,nd,ne,add:add.filter(c=>c.k!=='L').map(c=>LBL[c.k]),repl:p.rows.filter(r=>r.act==='ersetzt'&&r.k!=='L').map(r=>LBL[r.k]),keep:p.rows.filter(r=>r.act==='bleibt'||r.act==='übersprungen').map(r=>LBL[r.k])})
+      }catch(e){R.err.push(`${s.title}: ${e.message||e}`)}}
+    return R},
+  async write(root,R){
+    let ok=0;const err=[],stamp=today()+' '+new Date().toTimeString().slice(0,8).replace(/:/g,'-');
+    for(const j of R.jobs){const files=[[j.fd,j.dat,j.nd,j.rel],[j.fe,j.ext,j.ne,j.rel.replace(/\.DAT$/i,'.EXT')]].filter(f=>f[0]),done=[];
+      try{
+        for(const[fh,old]of files){const now=new Uint8Array(await(await fh.getFile()).arrayBuffer());if(!this.same(now,old))throw new Error('Datei hat sich inzwischen geändert')}
+        for(const[,old,,rel]of files){const at=`JAILR Prep/Stick-Sicherung/${stamp}/PIONEER/${rel}`;await writeFileAt(root,at,old);if(!this.same(new Uint8Array(await(await readFileAt(root,at)).arrayBuffer()),old))throw new Error('Sicherung ließ sich nicht prüfen')}
+        for(const[fh,old,nw]of files){done.push([fh,old]);await writeFile(fh,nw.buf);const back=new Uint8Array(await(await fh.getFile()).arrayBuffer());
+          if(!this.same(back,nw.buf))throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');const ck=checkCueEdit(old,back,nw.expect);if(ck.length)throw new Error('Prüfung: '+ck[0])}
+        ok++}
+      catch(e){let back='';for(const[fh,old]of done){try{await writeFile(fh,old)}catch(x){back=' Original nicht zurückgeschrieben, bitte „Sicherung zurückspielen“.'}}err.push(`${j.title}: ${e.message||e.name}${back}`)}}
+    return{ok,err,stamp}},
+  async backups(root){const a=await childDir(root,'JAILR Prep'),b=a&&await childDir(a,'Stick-Sicherung');if(!b)return[];const fs=await walkDir(b,'',()=>true),m=new Map();for(const f of fs){const i=f._rel.indexOf('/');const st=f._rel.slice(0,i);if(!m.has(st))m.set(st,[]);m.get(st).push([f._rel.slice(i+1),f])}return[...m].sort((x,y)=>x[0]<y[0]?1:-1)},
+  async restore(root,files){let ok=0;const err=[];for(const[rel,f]of files){try{const d=new Uint8Array(await f.arrayBuffer());await writeFileAt(root,rel,d);if(!this.same(new Uint8Array(await(await readFileAt(root,rel)).arrayBuffer()),d))throw new Error('Prüfung fehlgeschlagen');ok++}catch(e){err.push(`${rel}: ${e.message||e.name}`)}}return{ok,err}}
+};
+async function stickCues(mode='plan'){
+  if(!dirApi()){toast('Geht nur in Chrome oder Edge am Rechner. Am iPad kommt das mit der App.',1);return}
+  let h;try{h=await pickDirectory({id:'jailr-music',mode:'readwrite',...(state.stickHandle?{startIn:state.stickHandle}:{})})}catch(e){if(e.name!=='AbortError')toast('Auswahl fehlgeschlagen: '+e.message,1);return}
+  try{scanMsg(true,'Stick wird gelesen…');const sp=await stickParts(h);
+    if(!sp.pio)throw new Error('Kein PIONEER-Ordner gefunden. Bitte den Stick selbst wählen.');
+    if(!sp.root)throw new Error('Bitte den Stick selbst wählen, nicht nur den PIONEER-Ordner. Sonst kann die App keine Sicherung anlegen.');
+    if(mode==='restore'){const B=await STK.backups(sp.root);scanMsg(false);openModal('stickrestore',{B,root:sp.root});return}
+    const R=await STK.plan(sp.pio);scanMsg(false);openModal('stickcues',{R,root:sp.root})}
+  catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
+async function stickWrite(ctx){closeModal();scanMsg(true,'Cues werden auf den Stick geschrieben…');const r=await STK.write(ctx.root,ctx.R);scanMsg(false);
+  toast(`${r.ok} Tracks haben jetzt ihre Cues auf dem Stick${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}. Sicherung: JAILR Prep/Stick-Sicherung/${r.stamp}. Stick vor dem Abziehen auswerfen.`,r.err.length>0)}
 async function activeLoops(on=true){
   if(!dirApi()){toast('Geht nur in Chrome oder Edge am Rechner.',1);return}
   let h;try{h=await pickDirectory({id:'jailr-music',mode:'readwrite',...(state.stickHandle?{startIn:state.stickHandle}:{})})}catch(e){if(e.name!=='AbortError')toast('Auswahl fehlgeschlagen: '+e.message,1);return}
@@ -1624,6 +1686,23 @@ function openModal(kind,ctx){
     <div class="note">Geändert wird nur diese eine Markierung in den Analyse-Dateien. Jede Datei wird vorher gesichert (Ordner „JAILR Prep/Active-Loop-Sicherung“), geschrieben und zurückgelesen. Eigene Active Loops bleiben.</div>
     <h3>In der rekordbox-Sammlung (Laptop mit FLX4)</h3><div class="note warn">Das XML-Format von rekordbox kann „Active“ nicht übertragen. In der Sammlung schaltest du ihn pro Track einmal selbst: Track laden, in der <b>Memory-Liste</b> den Emergency Loop suchen und auf sein <b>orangefarbenes Loop-Symbol</b> klicken, bis es rot ist. Importierst du den Track später neu aus der XML, ist die Markierung wieder weg. Am FLX4 schaltet <b>Shift + 4 Beat</b> Active Loops an und aus.</div>
     </div><div class="foot"><button class="btn ghost" data-act="actOff" style="margin-right:auto" ${dirApi()?'':'disabled'}>Wieder ausschalten</button><button class="btn ghost" data-close>Schließen</button><button class="btn primary" data-act="actOn" ${dirApi()?'':'disabled'}>Stick wählen</button></div>`;
+  }else if(kind==='stickintro'){
+    h=`<h2>Cues direkt auf den Stick <span class="tag" style="font-size:12px;vertical-align:middle">Beta</span></h2><p class="sub">Für CDJs und XDJs ohne Laptop: Deine vorbereiteten Cues kommen ohne Umweg über rekordbox auf den Stick.</p><div class="body">
+    <ol class="guide"><li>Den Stick wie gewohnt einmal mit rekordbox exportiert haben.</li><li>Hier „Stick wählen“ und den <b>Stick selbst</b> auswählen. Du siehst vorher genau, was sich bei welchem Track ändert.</li><li>Erst nach deinem Okay wird geschrieben.</li></ol>
+    <div class="note">Geändert werden nur die Cue-Listen in den Analyse-Dateien. Deine eigenen Cues bleiben, wie beim XML-Export. Jede Datei wird vorher gesichert (Ordner „JAILR Prep/Stick-Sicherung“ auf dem Stick), geschrieben und zurückgelesen. Geht etwas schief, kommt das Original zurück.</div>
+    <div class="note warn"><b>Beta:</b> Das Format ist nicht offiziell dokumentiert. Bitte vor dem ersten Gig an deinem Player prüfen, ob die Cues richtig ankommen. Öffnest du den Stick danach in rekordbox, können dort die alten Cues stehen, bis du neu exportierst. Ob Player, die die neuere „Device Library Plus“ lesen (z. B. CDJ-3000X), die Cues von hier übernehmen, ist noch nicht geprüft.</div>
+    </div><div class="foot"><button class="btn ghost" data-act="stkRestore" style="margin-right:auto" ${dirApi()?'':'disabled'}>Sicherung zurückspielen</button><button class="btn ghost" data-close>Schließen</button><button class="btn primary" data-act="stkPick" ${dirApi()?'':'disabled'}>Stick wählen</button></div>`;
+  }else if(kind==='stickcues'){const{R}=ctx;
+    h=`<h2>Cues auf den Stick schreiben</h2><p class="sub">${R.total} Tracks auf dem Stick gelesen.</p><div class="body">
+    <div class="sum"><div><b>${R.jobs.length}</b><span>bekommen Cues</span></div><div><b>${R.same}</b><span>schon aktuell</span></div><div><b>${R.skip.length}</b><span>übersprungen</span></div><div><b>${R.unknown}</b><span>nicht in JAILR</span></div></div>
+    ${R.err.length?`<div class="note err">${esc(R.err.slice(0,3).join('; '))}</div>`:''}${!R.jobs.length&&!R.same?'<div class="note warn">Nichts zu schreiben. Sind die Tracks analysiert und die Cues eingeschaltet (Schalter „Cues“)?</div>':''}
+    ${R.jobs.length?`<div class="diff"><table><thead><tr><th>Track</th><th>neu</th><th>ersetzt</th><th>bleibt</th></tr></thead><tbody>${R.jobs.map(j=>`<tr><td>${esc(j.title)}</td><td>${j.add.filter(x=>!j.repl.includes(x)).join(' ')||'–'} + Loop</td><td>${j.repl.join(' ')||'–'}</td><td>${j.keep.join(' ')||'–'}</td></tr>`).join('')}</tbody></table></div>`:''}
+    ${R.skip.length?`<details><summary>${R.skip.length} übersprungen</summary><ul class="pnote">${R.skip.slice(0,50).map(([n,w])=>`<li>${esc(n)}: ${esc(w)}</li>`).join('')}</ul></details>`:''}
+    </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkGo" ${R.jobs.length?'':'disabled'}>${R.jobs.length} Tracks schreiben</button></div>`;
+  }else if(kind==='stickrestore'){const{B}=ctx,b=B[0];
+    h=`<h2>Sicherung zurückspielen</h2><p class="sub">${B.length?`${B.length} Sicherung${B.length>1?'en':''} auf dem Stick. Zurückgespielt wird die neueste.`:'Auf diesem Stick liegt keine Sicherung von JAILR.'}</p><div class="body">
+    ${b?`<div class="note">Stand <b>${esc(b[0])}</b>: ${b[1].length} Dateien. Damit stehen in diesen Tracks wieder die Cues von vorher. Andere Dateien bleiben, wie sie sind.</div>`:''}
+    </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkRestoreGo" ${b?'':'disabled'}>Zurückspielen</button></div>`;
   }else if(kind==='active'){const{R,on,root}=ctx;
     h=`<h2>${on?'Active Loops setzen':'Active Loops ausschalten'}</h2><p class="sub">${R.total} Tracks auf dem Stick gelesen.</p><div class="body">
     <div class="sum"><div><b>${R.jobs.length}</b><span>werden geändert</span></div><div><b>${R.already}</b><span>schon ${on?'aktiv':'aus'}</span></div><div><b>${R.other.length}</b><span>eigener Active Loop bleibt</span></div><div><b>${R.none}</b><span>ohne Emergency Loop</span></div></div>
@@ -1723,8 +1802,8 @@ $('#btnAnalyze').onclick=()=>analyzeIds(PLAN.on?poolIds():state.sel.size>1?[...s
 $('#btnExport').dataset.menu='exportMenu';
 document.addEventListener('click',e=>{if(e.target.closest('[data-legal],#btnLegal')){openModal('legal');document.body.classList.remove('showside')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]'),id=b&&b.dataset.menu;if(b&&!b.disabled){const m=$('#'+id),on=!m.classList.contains('open');$$('.menu.open').forEach(x=>x.classList.remove('open'));m.classList.toggle('open',on);return}if(!e.target.closest('.menu.keep'))$$('.menu.open').forEach(x=>x.classList.remove('open'))});
-$('#exportMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#exportMenu').classList.remove('open');if(b.dataset.act==='csv')exportCsv();else if(b.dataset.act==='share')openModal('share');else if(b.dataset.act==='active')openModal('activeintro');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='xml')openModal('planxml');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='serato')planSerato();else openModal(b.dataset.act)};
-$('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
+$('#exportMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#exportMenu').classList.remove('open');if(b.dataset.act==='csv')exportCsv();else if(b.dataset.act==='share')openModal('share');else if(b.dataset.act==='active')openModal('activeintro');else if(b.dataset.act==='stick')openModal('stickintro');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='xml')openModal('planxml');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='serato')planSerato();else openModal(b.dataset.act)};
+$('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='stkPick'){closeModal();stickCues()}if(a.dataset.act==='stkRestore'){closeModal();stickCues('restore')}if(a.dataset.act==='stkGo')stickWrite(modalCtx);if(a.dataset.act==='stkRestoreGo'){const c=modalCtx;closeModal();scanMsg(true,'Sicherung wird zurückgespielt…');STK.restore(c.root,c.B[0][1]).then(r=>{scanMsg(false);toast(`${r.ok} Dateien zurückgespielt${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}.`,r.err.length>0)})}if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
 function saveMeta(reset){const t=state.tracks.get(state.focus);if(!t)return;applyMeta(t);let meta=null;
   if(!reset){meta={};for(const[k]of META){const v=$('#me_'+k).value.trim();if(v!==String(t.orig[k]??''))meta[k]=v}if(!Object.keys(meta).length)meta=null}
   if(meta&&meta.keyRaw&&!parseKey(meta.keyRaw)){toast('Key nicht erkannt – z.B. 8A, Am oder F#m',1);return}

@@ -16,7 +16,7 @@ Jede Stufe unten ist ein Stück dieses Satzes: Stufe 1 = Stick ans iPad, Stufe 2
 | Stick ans iPad | 🟡 Stick lesen geht in Chrome am Rechner (PDB-Adapter). | Am iPad kann Safari keine Ordner öffnen. Ohne native Hülle (ADR-001) geht es dort nicht. Spike vorbereitet, aber nie gelaufen. |
 | Songs vorbereiten | ✅ Stark: Cues mit Regeln und Rezepten, Energie, Highlight-Loops, Demo. | Feinschliff, Abnahme mit Jamies echter Library. |
 | Set bauen | ✅ Set-Planer. | Studio-Look (Phase C). |
-| Zurück auf den Stick | ❌ Stufe 3 noch nicht angefangen. | PDB und ANLZ schreiben: das schwerste Formatstück. |
+| Zurück auf den Stick | 🟡 Cues direkt in die ANLZ-Dateien (Beta, 07.12.2026), mit Vorschau, Sicherung, Rücklesen und Zurückspielen. | Prüfung am echten Player. Playlists und neue Tracks (`export.pdb` schreiben) fehlen noch. |
 | FLX4 anstecken | 🟡 Anlernen und Vorlage in Chrome (Rechner, Android), noch nicht am echten Gerät geprüft. | iPad: kein Web MIDI, nur nativ (CoreMIDI). LED-Rückmeldung. |
 | Spielen im CDJ-Stil | 🟡 Performance-Modus: Engine im Audio-Thread, Keylock, Slip, Quantize, Mixer mit Auto-Gain, Kopfhörer (4 Kanäle oder Split), Beat-FX, Aufnahme → Set Master, „Was passt“. | Am echten FLX4 prüfen (Jog, Kanal 3/4), Stabilität über zwei Stunden (ADR-005). |
 | Auf jedem Gerät | ❌ Das iPad ist der Engpass. | Native Hülle. |
@@ -154,6 +154,14 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - Cues, Loops, Grids und Playlists schreiben. Für ANLZ gibt es schon einen Teil (Active Loop). `export.pdb` und OneLibrary zu **schreiben** ist das riskanteste Stück des ganzen Projekts und startet als Forschungs-Spike.
 - Immer: Backup des `PIONEER`-Ordners, in eine Kopie schreiben, Rücklesen und vergleichen, erst dann ersetzen.
 - Test auf echter Hardware (Jamies Player) vor jeder Freigabe. Liste der getesteten Geräte und Firmware-Stände pflegen.
+
+**Stand 07.12.2026:** Erster Teil gebaut: **Cues direkt auf den Stick** (Beta). `src/core/formats/anlz-cues.js` schreibt nur die Cue-Listen (PCOB in der DAT, PCO2 in der EXT), alles andere bleibt bitgleich. Gleiche Regeln wie der XML-Export, gemessen an den Cues, die wirklich auf dem Stick stehen. Sicherung unter `JAILR Prep/Stick-Sicherung/<Zeit>/PIONEER/…`, Rücklesen mit Prüfung, bei Fehler kommt das Original zurück, „Sicherung zurückspielen“ im selben Dialog. Getestet mit dem Test-Stick (Unit und E2E), **nicht an echter Hardware**. Offen laut Doku: Bedeutung der Reihenfolge-Felder der Memory-Liste und des Farbcodes; ob Player mit Device Library Plus die ANLZ-Cues nehmen.
+
+**Getestete Geräte** (bitte ergänzen, mit Firmware-Stand):
+
+| Gerät | Firmware | Ergebnis |
+|---|---|---|
+| – | – | noch kein Gerät geprüft |
 
 **Abnahme:** Ein Stick, nur am iPad vorbereitet, läuft auf echter Hardware. Backup und Wiederherstellung sind getestet.
 

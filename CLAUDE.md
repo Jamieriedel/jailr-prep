@@ -78,6 +78,10 @@ Fixtures und Golden Files: siehe `tests/README.md`. Ändert sich eine Golden Fil
 - **Module:** Alles in `src/core` kommt ohne DOM, `window`, `localStorage` und globale Einstellungen aus. Was die Logik an Einstellungen braucht, bekommt sie als Parameter (Beispiel: `analyzePcm(t, buf, {maxMin})`).
 - **Plattform-Schicht:** Dateidialoge, `createWritable`, Zugriffsrechte, `AudioContext`, Teilen und `indexedDB` nur über `src/platform` (ein Unit-Test prüft das). Von Ordner- und Datei-Handles nur den Teil nutzen, der in `src/platform/index.js` steht – den kann später auch die iPad-Hülle liefern.
 - **Downloads:** Blob-URLs nicht früh freigeben (siehe Fix vom 20.11.2026), sonst meldet Chrome „Fehlgeschlagen“.
+- **Namen in `app.js`:** Das Modul hat viele kurze globale Namen (`HL` = Hinweis-Texte, `S`, `T1` …). Vor einem neuen Import oder einer neuen Konstante nach dem Namen greppen. esbuild meldet doppelte Namen, aber erst beim Bauen.
+- **`t.manual`:** `E` ist die eigene Energie-Bewertung, `ph` die Grid-Phase, zu der die Positionen gehören. Cue-Slots C und E heißen intern deshalb `H1`/`H2`. Neue Felder in `t.manual` brauchen eine Prüfung in `okManual` (Sicherung, Abgleich), sonst gehen sie beim Laden einer Sicherung verloren.
+- **Dialoge (`openModal`):** Pro Art gibt es genau einen `m.onclick`. Eine zweite Zuweisung weiter unten überschreibt die erste still. Bestehenden Handler erweitern.
+- **Cue-Regeln:** Reihenfolge Handkorrektur (fest) → Regel des Tracks → Standard-Rezept → Automatik (`src/core/cues/anchors.js`). Ohne Regeln muss exakt die Automatik herauskommen; das halten die Golden Files fest.
 - **Plattform-Grenzen (geprüft Dezember 2026):** Safari auf iPad und iPhone hat weder `showDirectoryPicker` noch funktionierendes `webkitdirectory` und auch kein Web MIDI. Chrome auf Android hat beides.
 
 ## Fertig heißt

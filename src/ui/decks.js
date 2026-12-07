@@ -289,7 +289,7 @@ const tg = (on, attr, label, title) => `<button class="tb sm ${on ? 'on' : ''}" 
 function deckHtml(d) {
   const t = d.t, e = A.esc;
   return `<div class="dk" data-d="${d.n}">
-  <div class="dkh"><span class="dkn">${d.n}</span><div class="dkt"><b>${t ? e(t.title) : 'Kein Track'}</b><span>${t ? e(t.artist || '') : 'Unten im Browser einen Track wählen und auf ' + d.n + ' tippen.'}</span></div><span class="dkkey">${kc(t)}</span></div>
+  <div class="dkh"><span class="dkn">${d.n}</span><div class="dkt"><b>${t ? e(t.title) : 'Kein Track'}</b><span>${t ? e(t.artist || '') : `<button class="btn sm dkload" data-goto-br>Track laden ↓</button>`}</span></div><span class="dkkey">${kc(t)}</span></div>
   <div class="dknum"><div><small>Restzeit</small><b class="dkrem">–</b><span class="dkel"></span></div><div class="dkbeat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="dkbpm"><small>BPM</small><b class="dkb">–</b><span class="dkp"></span></div></div>
   <canvas class="dkov" aria-label="Übersicht von Deck ${d.n}, tippen zum Springen"></canvas>
   <div class="dkpads">${A.MK.slice(0, 8).map((k) => `<button class="pad" data-pad="${k}" style="--c:${A.CUE[k].col}" ${d.ct && d.ct[k] != null ? '' : 'data-empty'} title="Leeres Pad: Hot Cue hier setzen">${A.LBL[k]}</button>`).join('')}</div>
@@ -358,7 +358,7 @@ const rgb = (v, a) => `rgba(${v[0]},${v[1]},${v[2]},${a})`;
 function lane(c, d, y, w, h) {
   c.fillStyle = A.TH.surface; c.fillRect(0, y, w, h);
   const mid = y + h / 2, W = DK.zoom, p = pos(d), t0 = p - W / 2, px = w / W;
-  if (!d.wave) { c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : `Deck ${d.n}: leer`, 14, mid + 4); return; }
+  if (!d.wave) { c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : `Deck ${d.n}: leer. Unten im Browser bei einem Track auf „${d.n}“ tippen.`, 14, mid + 4); return; }
   if (d.loop) { c.fillStyle = 'rgba(61,155,255,.16)'; c.fillRect((d.loop[0] - t0) * px, y, (d.loop[1] - d.loop[0]) * px, h); }
   const wv = d.wave, pps = wv.pps, hh = h / 2 - 3;
   for (let x = 0; x < w; x++) {
@@ -432,6 +432,7 @@ function bindUi() {
     if (T.closest('[data-rec]')) { recToggle(); return; }
     if (T.closest('[data-rec-sm]') && DK.recDone) { A.openSetMaster([DK.recDone.wav, DK.recDone.cue]); return; }
     if (T.closest('[data-rec-dl]') && DK.recDone) { download(DK.recDone.wav.name, DK.recDone.wav); setTimeout(() => download(DK.recDone.cue.name, DK.recDone.cue), 400); return; }
+    if (T.closest('[data-goto-br]')) { $('.dkbr').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (T.closest('[data-match]')) { DK.match = !DK.match; renderBrowser(); return; }
     if (T.closest('[data-fxon]')) { DK.fx.on = !DK.fx.on; T.closest('[data-fxon]').classList.toggle('on', DK.fx.on); fxApply(); return; }
     const pf = T.closest('[data-pfl]'); if (pf) { const d = D[+pf.dataset.pfl - 1]; toggle(d, 'pfl'); pf.classList.toggle('on', d.pfl); return; }

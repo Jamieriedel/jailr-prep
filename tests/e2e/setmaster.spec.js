@@ -7,8 +7,7 @@ test('Set Master: Aufnahme analysieren, Lücke finden, rendern, CUE schreiben', 
   const m = manifest().recording;
   const errors = await openApp(page);
   await page.locator('#viewSw [data-view="master"]').click();
-  await expect(page.locator('#modalBg')).toHaveClass(/on/); // Einführung beim ersten Öffnen
-  await page.keyboard.press('Escape');
+  await expect(page.locator('#modalBg')).not.toHaveClass(/on/); // keine Erklärwand von selbst, die Schritte stehen auf der Seite
   await page.setInputFiles('#inSm', [path.join(FX, m.wav), path.join(FX, m.cue)]);
   await page.waitForFunction(() => document.querySelector('#master #smCv'), null, { timeout: 120_000 });
   const gaps = await page.locator('#master [data-gap]').evaluateAll((els) => els.map((e) => +e.dataset.gap));

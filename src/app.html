@@ -267,7 +267,10 @@ ol.guide b{color:var(--bone)}
 table.ctl .ok{color:var(--ok)}table.ctl .drf{color:var(--dim)}table.ctl tr.lrn td{background:rgba(255,178,36,.12)}table.ctl tr.hit td:first-child{color:var(--ok);font-weight:600}
 /* Deck-Modus: eigenes Design im Geist moderner Club-Player */
 body.decking #bar,body.decking #main,body.decking #detail,body.decking #player,body.decking #btnAnalyze,body.decking header .menu-wrap:has(#btnExport){display:none}
+.pick3{display:flex;flex-direction:column;gap:10px;margin-top:22px;max-width:460px}.pick{display:flex;flex-direction:column;gap:3px;text-align:left;padding:14px 16px;border-radius:var(--r2);border:1px solid var(--line2);background:var(--surface);color:var(--bone);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}.pick:hover,.pick:focus-visible{border-color:var(--bone);background:var(--raised)}.pick b{font-size:16px}.pick span{color:var(--smoke,#a9a8a3);font-size:13px;line-height:1.45}.pick.demo{border-color:rgba(76,208,125,.55)}.pick.demo b::after{content:' →';color:#4CD07D}
+.sub2{margin-top:12px}.modal .pick3{max-width:none;margin-top:4px}
 .decks[hidden]{display:none}
+.dkload{margin-top:4px;align-self:flex-start}.dk .dkt .dkload{font-size:12px}
 .decks{grid-area:main;display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;overflow:auto;min-height:0;background:#060708}
 .dkwaves{position:relative;height:190px;flex:none;border-radius:var(--r2);overflow:hidden;border:1px solid var(--line)}
 .dkwaves canvas{width:100%;height:100%;display:block}

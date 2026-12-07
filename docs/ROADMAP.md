@@ -103,6 +103,17 @@ Auf Jamies Wunsch vorgezogen (07.12.2026): Statt fertige Cue-Zeiten zu raten, fi
 - ✅ Schritt 3: Highlight-Loops auf den freien Slots **C und E** (Entscheidung Jamie 07.12.2026): als Hot-Cue-Loop im XML (Type 4 mit End, Num 2 und 4), in Serato als gespeicherte Loops. Leer, bis du sie setzt (Pad beim Abspielen antippen, Regel oder Rezept). Die Rezepte legen C auf den ersten und E auf den zweiten Drop, Länge 16 Beats, einstellbar 4 bis 32.
 - ✅ Schritt 4: **Standard-Rezept** in den Einstellungen (gilt für alle Tracks ohne eigene Regeln, Cues bleiben pro Track freiwillig) und **eigene Rezepte** („Als Rezept speichern“, bis 20, löschen in den Einstellungen). Statt pro Playlist: Ein Track steckt oft in mehreren Playlists, ein Standard pro Playlist wäre dann mehrdeutig. Für eine ganze Playlist: alle markieren, Rezept wählen, Häkchen „für alle markierten“.
 
+### Nebenlinie: Verkaufsreife (seit 07.12.2026)
+
+Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git). Entscheidung dazu in `ARCHITEKTUR.md` (geschlossene App, GPL-Projekte nur als Inspiration).
+
+- ✅ **Demo-Library:** „Demo ausprobieren“ auf dem Startbildschirm erzeugt sechs Tracks im Gerät und analysiert sie. Für den ersten Eindruck und als Testweg für Jamie am iPad.
+- Test-Version als Link (privates Artifact), damit Jamie jeden Stand ohne Befehle prüfen kann. Downloads und Service Worker gehen dort nicht, Exporte also nur in der echten App.
+- Phase C fertig: Set-Planer und Set Master im Studio-Look.
+- Kaffee-/hinoko-Hinweis raus, sobald die App Geld kostet.
+- Vor dem Verkauf, nur mit Anwalt: Formate und Marken (rekordbox, Serato, Pioneer), Higgsfield-Rechte, AGB. Danach Bezahlweg (Anbieter, der die EU-Umsatzsteuer übernimmt) und Lizenzschlüssel, offline geprüft.
+- JAILR Play: Deck-Modus für iPad am Controller (FLX4, FLX6, GRV6), Ideen aus OpenDeck DJ, Open DJ, Mixxx, aber eigener Code. Belegung aus Pioneers veröffentlichten MIDI-Listen plus eigenem Mitschnitt. Die RX3-Dateien, die Jamie hochgeladen hat (Mac-Starter, `midi-host`, QEMU), enthalten keine Belegung: `midi-host` reicht MIDI nur durch, die Logik steckt in Pioneers Firmware. Sie kommen nicht ins Repo.
+
 ---
 
 ## Stufe 2 – Library und Prep ausbauen

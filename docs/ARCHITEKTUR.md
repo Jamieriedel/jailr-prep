@@ -207,7 +207,9 @@ Abgleich zwischen Geräten: das bestehende Supabase-Schema (`server/schema.sql`,
 
 ## ADR-006 – Hardware-Abstraktion
 
-**Status:** offen (Stufe 4)
+**Status:** Grundlage gebaut (07.12.2026), Rest offen (Stufe 4)
+
+**Umgesetzt:** `src/core/control/midi.js` (ohne DOM): Nachrichten lesen, Aktionen (`d1.play`, `d2.hc3`, `xf`, `browse` …), Arten `btn`, `abs`, `abs14` (CC n + CC n+32), `rel` (1/127), `rel64` (um 64), Übersetzer, Anlernen mit Erraten der Art, Prüfung beim Laden (`okMapping`). Web MIDI nur über `src/platform/web/midi.js`, ohne SysEx. Die Belegung liegt in `localStorage` (`jailr-ctrl`), nicht in der Sicherung. Ein Mapping gehört zum Gerät, nicht zur Library.
 
 Controller werden über **Mappings als Daten** angebunden (JSON: MIDI-Nachricht → JAILR-Aktion, plus LED-Rückmeldung). Der DDJ-FLX4 ist das erste Mapping. Die App kennt nur Aktionen wie `deck1.play` oder `deck2.hotcue.3`, nie MIDI-Bytes.
 
@@ -242,3 +244,5 @@ Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten 
 - **07.12.2026 – Standard-Rezept global, nicht pro Playlist.** `S.recipe` (Einstellungen) gilt für jeden Track ohne eigenes `rule`. Am Track heißt `rule = {}` „ausdrücklich Automatik“. Eigene Rezepte stehen in `S.recipes` (geprüft mit `okRecipes`) und reisen mit Sicherung und Konto-Abgleich. Ein Track übernimmt Regeln als Kopie: Wird ein Rezept später gelöscht oder geändert, bleiben die Cues der Tracks, die es schon haben, wie sie sind.
 - **07.12.2026 – Geschlossene App, GPL nur als Inspiration.** Ziel ist eine App, die sich verkaufen lässt. Deshalb kommt kein Code aus GPL-Projekten (OpenDeck DJ / FreeDJ-3000, Open DJ, OpenDJDecks, Mixxx) in JAILR, auch keine Controller-Mappings daraus. Erlaubt mit Lizenzhinweis: MIT, Apache, MPL pro Datei (z. B. Bungee für Keylock, rekordcrate). Vorläufig von Claude festgelegt, weil Jamie „verkaufbar“ als Ziel nannte; Jamie kann es kippen (Alternative: Play als GPL-Open-Source, siehe Antwort vom 07.12.2026).
 - **07.12.2026 – Demo-Library im Kern.** `src/core/demo/demo.js` erzeugt Tracks deterministisch (eigener Zufallsgenerator, 22,05 kHz mono, rund 6 MB pro Track) und eine Collection-XML im rekordbox-Format. Die App lädt das über denselben Weg wie eine echte XML (`loadXml`, `addFiles`). Keine fremden Samples, also keine Lizenzfrage.
+- **07.12.2026 – Regel 5 gelockert, auf Jamies Ansage („scheiß auf Regel 5“).** Erlaubt ist jetzt: Pioneers Software und Geräte als Messgerät benutzen (zum Beispiel den RX3-Prototyp laufen lassen und mitschneiden, welche MIDI- und LED-Nachrichten fließen), Produktnamen beschreibend nennen („Vorlage für DDJ-FLX4“), den Arbeitsablauf von CDJs als Vorbild nehmen. Weiter verboten, weil das Urheber- und Markenrecht ist und keine Projektregel: Firmware, Code oder Grafiken von Pioneer/AlphaTheta in der App oder im Repo, ihre Logos, eine 1:1 kopierte Oberfläche. Grund: Die App soll verkauft werden, und genau das wäre der Hebel für eine Abmahnung oder einen Rauswurf aus dem App Store.
+- **07.12.2026 – Controller-Belegung pro Gerät.** Gespeichert in `localStorage`, nicht in IndexedDB und nicht in der Sicherungsdatei. Eine FLX4-Vorlage ist Entwurf (`ok:false`), bis der Knopf am echten Gerät angekommen ist. Solange der Controller-Dialog offen ist, löst der Controller in der App nichts aus.

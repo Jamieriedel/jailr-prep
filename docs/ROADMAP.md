@@ -108,6 +108,7 @@ Auf Jamies Wunsch vorgezogen (07.12.2026): Statt fertige Cue-Zeiten zu raten, fi
 Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git). Entscheidung dazu in `ARCHITEKTUR.md` (geschlossene App, GPL-Projekte nur als Inspiration).
 
 - ✅ **Demo-Library:** „Demo ausprobieren“ auf dem Startbildschirm erzeugt sechs Tracks im Gerät und analysiert sie. Für den ersten Eindruck und als Testweg für Jamie am iPad.
+- ✅ **Controller anlernen (vorgezogen aus Stufe 4, Schritt 2):** Einstellungen → Controller. Web MIDI in Chrome (Rechner, Android). FLX4-Vorlage als Entwurf nach Pioneers MIDI-Liste, jeder Knopf wird beim Drücken als „geprüft“ markiert; alles andere lernt man an (auch FLX6, GRV6 und jeder andere Controller). Heute schon: Browser wählt Tracks, Laden hört vor, Play, Cue, Pads = Hot Cues A–H. Mixer, Jog und Tempo warten auf den Deck-Modus. **Offen:** Jamie prüft die Vorlage am echten FLX4, LED-Rückmeldung, iPad (nur nativ).
 - Test-Version als Link (privates Artifact), damit Jamie jeden Stand ohne Befehle prüfen kann. Downloads und Service Worker gehen dort nicht, Exporte also nur in der echten App.
 - Phase C fertig: Set-Planer und Set Master im Studio-Look.
 - Kaffee-/hinoko-Hinweis raus, sobald die App Geld kostet.
@@ -152,7 +153,7 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
    - Rust-Kern (plattformübergreifend, deutlich mehr Aufwand)
 
    Messen: Latenz, zwei Stunden Stabilität, Kopfhörer-Cue über Audiointerface, Keylock-Qualität. Für Keylock wird eine Time-Stretch-Bibliothek nötig, und die Lizenz entscheidet mit (siehe `LIZENZEN.md`).
-2. **MIDI-Spike** mit dem DDJ-FLX4: am iPad nur nativ (CoreMIDI), im Chrome am Desktop über Web MIDI.
+2. **MIDI-Spike** mit dem DDJ-FLX4: am iPad nur nativ (CoreMIDI), im Chrome am Desktop über Web MIDI. ✅ Desktop-Teil vorgezogen (07.12.2026): Mapping als Daten, Anlernen, `src/core/control/midi.js`.
 3. Danach ein MVP: zwei Decks, Waveform, Sync, Hot Cues, Loops, EQ und Filter, Crossfader, FLX4-Mapping.
 
 **Abnahme Spike:** schriftliche Entscheidung in `ARCHITEKTUR.md` mit Messwerten.

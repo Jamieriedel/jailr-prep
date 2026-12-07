@@ -262,6 +262,9 @@ ol.guide b{color:var(--bone)}
 .sum span{color:var(--dim);font-size:12px}
 .diff{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .diff table td,.diff table th{padding:6px 10px;font-size:12.5px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left;position:static;height:auto;cursor:default;backdrop-filter:none;background:none}
+.ctlrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.ctlrow .dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}.ctlrow .dot.on{background:var(--ok)}
+.ctllearn{border-color:var(--warn)}table.ctl{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px}table.ctl td{padding:6px 4px;border-bottom:1px solid var(--line)}table.ctl td.m{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.ctl .ok{color:var(--ok)}table.ctl .drf{color:var(--dim)}table.ctl tr.lrn td{background:rgba(255,178,36,.12)}table.ctl tr.hit td:first-child{color:var(--ok);font-weight:600}
 .diff .neu{color:var(--ok)}.diff .ers{color:var(--warn)}.diff .blb{color:var(--dim)}.diff .skip{color:var(--err)}
 /* Meldungen: feste Statuszeile unten, verdeckt nichts. Die letzte Meldung bleibt stehen, „Verlauf“ zeigt die letzten 30. */
 .status{grid-area:status;position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:0 10px 0 16px;border-top:1px solid var(--line);background:var(--night);font-size:var(--fs-s);color:var(--smoke);z-index:30}

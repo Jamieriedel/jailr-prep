@@ -223,6 +223,25 @@ Controller werden über **Mappings als Daten** angebunden (JSON: MIDI-Nachricht 
 
 ---
 
+## ADR-007 – Von Grund auf: was wir für eine All-in-one-Lösung anders machen (Vorschlag, 07.12.2026)
+
+**Frage von Jamie:** Was würden wir anders bauen, wenn wir heute von null anfangen und JAILR als All-in-one-Lösung (Prep, Set, Play, Aufnahme, Mastering) denken?
+
+**Antwort, kurz:** Den Kern würden wir genauso bauen (reine Module ohne DOM, eigenes Datenmodell, Plattform-Schicht). Anders wären vor allem vier Dinge. Zwei setzen wir sofort um, zwei sind Vorschläge.
+
+1. **Audio gehört in den Audio-Thread (umgesetzt).** v1 hat jede Aktion als neue `AudioBufferSource` mit `playbackRate` gebaut. Das klingt bei Tempo-Änderung wie eine Kassette, Loops und Sprünge hängen am Main-Thread und können knacken. Jetzt läuft die Engine sample-genau in einem AudioWorklet (`src/workers/deck.worklet.js`). Die Rechnung (`src/core/play/engine.js`: Keylock mit eigenem WSOLA, Loops, Slip, Sprünge mit 2 ms Überblendung, Phase-erhaltender Quantize-Sprung, Scratch) ist reiner Kern ohne DOM und in Node getestet. Dieselbe Schnittstelle (Nachrichten `load`, `on`, `jump`, `rate`, `loop`, …) kann später eine native Engine (iOS: AVAudioEngine/Audio Unit) liefern, die Oberfläche bleibt gleich.
+2. **Performance ist ein eigener Modus, kein Anhang an Prep (umgesetzt).** Mixer mit Auto-Gain aus der Analyse (Ziel −9 LUFS, ±12 dB), Trim, 3-Band-EQ mit Kill, Filter, Crossfader, Limiter auf der Summe. Kopfhörer-Vorhören: 4 Kanäle, wenn das Audiogerät sie meldet (FLX4: Master 1/2, Kopfhörer 3/4), sonst Split (links Master, rechts Kopfhörer) oder aus. Beat-FX (Echo im Takt, Hall). Mix-Aufnahme mit Trackliste als WAV + CUE, die direkt in Set Master geht. Browser mit „Was passt“ (Key, Tempo, Energie). Bildschirm bleibt an, solange ein Deck läuft. Alles mit Prep verbunden: ein Pad, das leer ist, setzt den Hot Cue direkt in die Vorbereitung.
+3. **Native Hülle zuerst (Vorschlag, wartet auf Jamie).** Für „auf jedem Gerät“ ist das iPad der Engpass: Ordner/Stick, MIDI und mehrkanaliges Audio gehen dort nur nativ. Von null würden wir die Hülle (Capacitor, MIT) vom ersten Tag an mitbauen, statt sie ans Ende zu stellen. Braucht ein Apple-Developer-Konto und einen macOS-Build in der CI.
+4. **Daten zuerst im eigenen Modell, rekordbox nur als Adapter (läuft seit ADR-003).** Cues, Regeln, Verlauf und Aufnahmen gehören JAILR. rekordbox und Serato sind Export-Ziele. Neu dazu kommen sollte ein Verlauf („gespielt am“) pro Track, damit Set-Planer und „Was passt“ wissen, was schon lief. Heute nur pro Sitzung.
+
+**Was wir nicht ändern:** kein Rewrite der Prep-Teile, kein Framework, keine Netzwerkzugriffe. Die Library bleibt heilig: Hot Cues aus dem Deck-Modus landen wie jede Handkorrektur in `t.manual` (mit Rückgängig) und gehen nur über Vorschau und Export auf Stick oder XML.
+
+**CSP:** Ein AudioWorklet lädt sein Modul per URL. Die Seite hat nur ein gehashtes Skript, deshalb steht in `script-src` jetzt zusätzlich `'strict-dynamic'`: Skripte, die das vertraute Skript selbst lädt (hier die Blob-URL des Worklets), sind erlaubt, alles andere bleibt gesperrt. `connect-src 'none'` bleibt.
+
+**Grenzen heute:** Kopfhörer am FLX4 über 4 Kanäle nur, wenn Chrome das Gerät mit 4 Kanälen meldet (am Mac meist ja, am iPad nicht). Scratch über den Jog ist ein erster Wurf, bis wir die echten Jog-Werte des FLX4 gemessen haben. Keylock-Qualität ist gut für ±8 %, darüber hörbar.
+
+---
+
 ## Kleine Entscheidungen (Stufe 0)
 
 Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten anhängen.
@@ -248,3 +267,4 @@ Kurz notiert, damit man später weiß, warum etwas so ist. Neue Einträge unten 
 - **07.12.2026 – Controller-Belegung pro Gerät.** Gespeichert in `localStorage`, nicht in IndexedDB und nicht in der Sicherungsdatei. Eine FLX4-Vorlage ist Entwurf (`ok:false`), bis der Knopf am echten Gerät angekommen ist. Solange der Controller-Dialog offen ist, löst der Controller in der App nichts aus.
 - **07.12.2026 – Deck-Modus v1 in Web Audio, eigenes Modul.** `src/ui/decks.js` ist das erste Stück Oberfläche außerhalb von `app.js`. Es bekommt die Helfer der App über `initDecks()` und greift nicht selbst auf `state` zu. Die Rechnung (Beat-Position, Sync, Phase, Beat Jump, Loop, Uhr, Waveform in drei Bändern) liegt in `src/core/play/deck.js` mit Unit-Tests. Audio: je Deck eine `AudioBufferSource` mit `playbackRate`, also **ohne Keylock**. Kette: Trim → EQ (Low-Shelf 90 Hz, Peak 1 kHz, High-Shelf 9 kHz, links bis −30 dB) → Filter (Tief- oder Hochpass um die Mitte) → Kanal-Fader → Crossfader. Das ist ein Prototyp für Bedienung und Look. Die Engine-Entscheidung (ADR-005) bleibt offen, Keylock braucht eine Time-Stretch-Bibliothek (Kandidat Bungee, MPL-2.0).
 - **07.12.2026 – Look der Decks.** Angelehnt an den Arbeitsablauf moderner Club-Player (Waveforms beider Decks übereinander oben, große Restzeit und BPM, Pads in Cue-Farben, runde CUE- und Play-Tasten), aber in JAILRs eigenen Farben, Schrift und Formen. Keine Pioneer-Grafiken, kein 1:1-Layout (Regel 5). Waveform-Farben: Bass blau, Mitten orange, Höhen weiß.
+- **07.12.2026 – Performance-Modus auf AudioWorklet (ADR-007).** Engine im Audio-Thread, `script-src` mit `'strict-dynamic'`. Einstellungen des Deck-Modus (Zoom, Sprungweite, Quantize, Auto-Gain, Kopfhörer, FX) in `localStorage` `jailr-decks`, pro Gerät. Aufnahmen bleiben im Speicher, bis man sie speichert oder in Set Master öffnet.

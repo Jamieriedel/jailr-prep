@@ -1475,7 +1475,7 @@ const CT={map:null,dec:null,io:null,ports:[],last:null,learn:null,hit:null,raf:0
 function ctlLoad(){let m=null;try{m=okMapping(JSON.parse(localStorage.getItem('jailr-ctrl')||'null'))}catch(e){}CT.map=m||CTL_PRESETS.flx4.make();CT.dec=makeDecoder(CT.map)}
 function ctlSave(){CT.dec=makeDecoder(CT.map);try{localStorage.setItem('jailr-ctrl',JSON.stringify(CT.map))}catch(e){}}
 ctlLoad();
-initDecks({state,getCtx,decodeFile,cueTimes,toast,esc,offOf,TH,CUE,LBL,MK,HLC,plName:()=>{const pl=state.cur>=0?state.playlists[state.cur]:null;return pl?pl.name:'Collection'}});window.DECKS=DECKS;
+initDecks({state,getCtx,decodeFile,cueTimes,toast,esc,offOf,TH,CUE,LBL,MK,HLC,energyOf:stars,today:()=>new Date().toISOString().slice(0,10),setCue:(t,k,pos)=>setManual(t,markerPatch(t,k,nearestPos(t.analysis,pos,0.25))),openSetMaster:files=>{setView('master');SM.take(files)},plName:()=>{const pl=state.cur>=0?state.playlists[state.cur]:null;return pl?pl.name:'Collection'}});window.DECKS=DECKS;
 async function ctlConnect(quiet){if(CT.io)return true;if(!canMidi()){if(!quiet)toast('Dieser Browser kann kein MIDI. Nimm Chrome am Rechner oder auf Android.',1);return false}
   try{CT.io=await openMidi(ctlMsg,p=>{CT.ports=p;ctlRender()});try{localStorage.setItem('jailr-ctrl-on','1')}catch(e){}
     if(!quiet)toast(CT.ports.length?'Controller verbunden: '+CT.ports.join(', '):'MIDI ist an. Noch kein Controller eingesteckt.');ctlRender();return true}
@@ -1803,6 +1803,7 @@ window.addEventListener('resize',()=>{if(SM.on){drawSm();drawGap();drawMinis()}d
 document.addEventListener('keydown',e=>{
   if($('#modalBg').classList.contains('on')){if(e.key==='Escape')closeModal();if(e.key==='Tab'){const f=$$('#modal input,#modal select,#modal button').filter(x=>!x.disabled&&x.offsetParent);if(f.length){const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}}return}
   if(e.target.matches('input,select,textarea')){if(e.key==='Escape')e.target.blur();return}
+  if(decksOn())return; // im Deck-Modus startet Leertaste nicht die Vorschau
   if(!state.source)return;const v=state.view;
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(PLAN.on)e.shiftKey?planStep(PLAN.redo,PLAN.hist):planStep(PLAN.hist,PLAN.redo);else e.shiftKey?redo():undo();return}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}

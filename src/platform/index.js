@@ -12,3 +12,4 @@ export * from './web/audio.js';
 export * from './web/share.js';
 export * from './web/storage.js';
 export * from './web/midi.js';
+export * from './web/power.js';

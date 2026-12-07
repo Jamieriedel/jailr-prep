@@ -41,7 +41,7 @@ npm run test:e2e
 | `app` | ein Skript, CSP, keine Requests nach draußen |
 | `status` | Meldungen in der Statuszeile: liegt unter dem Inhalt, nur die neueste sichtbar, „Verlauf“ zeigt ältere, Klick daneben schließt |
 | `demo` | „Demo ausprobieren“: sechs Tracks im Gerät erzeugt, geladen, analysiert, keine Anfrage nach draußen |
-| `decks` | Deck-Modus mit der Demo: zwei Decks laden, Play, Sync (Tempo und Anzeige), Pad springt auf Hot Cue, Loop an/aus, Beat Jump, Controller (Play, Crossfader, Tempo-Fader), Laden auf laufendes Deck verweigert |
+| `decks` | Deck-Modus mit der Demo: zwei Decks laden, Play, Sync (Tempo und Anzeige), Pad springt auf Hot Cue, Loop an/aus, Beat Jump, Controller (Play, Crossfader, Tempo-Fader), Laden auf laufendes Deck verweigert | Zweiter Test (Performance): Keylock, Hot Cue mit Shift+Pad setzen, „Was passt“ sortiert, Aufnahme mit Trackliste → Set Master.
 | `controller` | simulierter DDJ-FLX4 über Web MIDI: verbinden, Vorlage bestätigen, Taste und 14-Bit-Fader anlernen, bleibt gespeichert, Browser/Laden/Play/Pad steuern die Demo; ohne Web MIDI klare Ansage |
 | `cue-rules` | Cues über Anker und Abstände: Rezept wählen, Abstand ändern, Handkorrektur macht den Cue fest, „An Regel hängen“, Anker schieben, Undo, bleibt nach dem Neuladen; Highlight-Loops C und E im XML; Standard-Rezept, eigenes Rezept speichern und löschen |
 | `storage` | Analysen und bestätigte Cues überleben ein Neuladen, Datenbank `jailr-prep` Version 3 mit denselben Bereichen wie v4.0 |

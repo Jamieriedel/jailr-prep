@@ -6,7 +6,7 @@ import fs from 'node:fs';
 
 const common = { bundle: true, format: 'iife', target: 'esnext' /* nichts umschreiben: der Code läuft heute schon so in den Browsern */, charset: 'utf8', legalComments: 'none', minifyWhitespace: true, minifySyntax: false, minifyIdentifiers: false, /* Namen bleiben lesbar (Fehlermeldungen, Fehlersuche im Bündel) */ write: false, logLevel: 'warning' };
 
-const WORKERS = { 'analysis-worker': 'src/workers/analysis.worker.js', 'master-worker': 'src/workers/master.worker.js' };
+const WORKERS = { 'analysis-worker': 'src/workers/analysis.worker.js', 'master-worker': 'src/workers/master.worker.js', 'deck-worklet': 'src/workers/deck.worklet.js' };
 const workerCode = {};
 for (const [name, entry] of Object.entries(WORKERS)) workerCode[name] = (await esbuild.build({ ...common, entryPoints: [entry] })).outputFiles[0].text;
 

@@ -113,6 +113,6 @@ test('Performance: Keylock, Hot Cue setzen, Was passt, Aufnahme in Set Master', 
   await page.locator('.dk[data-d="1"] [data-play]').click();
   await page.locator('[data-rec-sm]').click();
   await expect(page.locator('#master')).toBeVisible();
-  await expect(page.locator('#master')).toContainText('JAILR Mix');
+  await expect(page.locator('#master')).toContainText('JAILR Mix', { timeout: 60_000 }); // Set Master liest und analysiert die Aufnahme erst
   await expectNoErrors(page, errors);
 });

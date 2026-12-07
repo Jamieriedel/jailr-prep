@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Werkzeuge (esbuild) und Test-Stick
         working-directory: .
         run: npm ci && npm run -s fixtures

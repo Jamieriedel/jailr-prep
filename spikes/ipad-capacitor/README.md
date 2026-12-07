@@ -23,7 +23,7 @@ Das ist **nicht die App**, nur eine Testseite. Fällt das Ergebnis gut aus, komm
 
 ## Was du brauchst
 
-- **Mac** mit **Xcode** (kostenlos im App Store) und **Node 22**
+- **Mac** mit **Xcode** (kostenlos im App Store) und **Node 24** (Capacitor 9 verlangt das)
 - **iPad** plus Kabel, dazu deinen **rekordbox-Stick** (am iPad per USB-C oder Adapter)
 - Eine **Apple-ID**. Ein kostenloses „Personal Team“ reicht, ein bezahltes Developer-Konto (99 €/Jahr) brauchst du für den Spike nicht. Einziger Haken: Die App läuft dann nur 7 Tage, danach einfach in Xcode nochmal ▶ drücken.
 

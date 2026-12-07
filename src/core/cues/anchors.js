@@ -39,10 +39,22 @@ export const RECIPES = {
   open: recipe('Open Format', 'Schnelle Wechsel, 8 Beats', 8),
 };
 
+/** Eingebaute und eigene Rezepte (own: Liste aus den Einstellungen, [{id, name, rule}]). */
+export function allRecipes(own) {
+  const o = { ...RECIPES };
+  for (const x of own || []) o[x.id] = { name: x.name, hint: 'Dein Rezept', rule: x.rule, own: true };
+  return o;
+}
+/** Regeln, die für einen Track gelten: seine eigenen (auch {} = ausdrücklich Automatik), sonst das Standard-Rezept. */
+export function effectiveRule(m, recipe, own) {
+  if (m && m.rule) return { rule: m.rule, from: 'track' };
+  const r = recipe && recipe !== 'auto' ? allRecipes(own)[recipe] : null;
+  return r ? { rule: r.rule, from: 'default' } : { rule: null, from: 'auto' };
+}
 /** Welche Rezept-Regeln passen zu den gespeicherten? (für die Anzeige) */
-export function recipeOf(rule) {
+export function recipeOf(rule, own) {
   const r = rule || {};
-  for (const [id, x] of Object.entries(RECIPES)) {
+  for (const [id, x] of Object.entries(allRecipes(own))) {
     const ks = new Set([...Object.keys(x.rule), ...Object.keys(r)]);
     if ([...ks].every(k => x.rule[k] && r[k] && x.rule[k].a === r[k].a && x.rule[k].o === r[k].o)) return id;
   }
@@ -120,7 +132,18 @@ export function okRules(rule) {
     const x = rule[k];
     if (x && typeof x === 'object' && (ANCHOR_IDS.includes(x.a) || (MK.includes(x.a) && x.a !== k)) && Number.isInteger(x.o) && Math.abs(x.o) <= 1024) r[k] = { a: x.a, o: x.o };
   }
-  return Object.keys(r).length ? r : null;
+  return Object.keys(r).length || !Object.keys(rule).length ? r : null; // {} heißt: dieser Track ausdrücklich Automatik
+}
+/** Eigene Rezepte aus Einstellungen, Sicherung oder Abgleich prüfen. Höchstens 20, Name bis 40 Zeichen. */
+export function okRecipes(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const x of list) {
+    const rule = x && okRules(x.rule), name = x && typeof x.name === 'string' ? x.name.trim().slice(0, 40) : '';
+    if (rule && Object.keys(rule).length && name && typeof x.id === 'string' && /^u[\w-]{1,30}$/.test(x.id) && !out.some((y) => y.id === x.id)) out.push({ id: x.id, name, rule });
+    if (out.length >= 20) break;
+  }
+  return out;
 }
 export function okAnchors(anc) {
   if (!anc || typeof anc !== 'object' || Array.isArray(anc)) return null;

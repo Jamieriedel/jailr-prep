@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { analysedTrack } from './helpers.mjs';
 import { computeCues } from '../../src/core/cues/cues.js';
 import { cueTimes, validate, cuesOn } from '../../src/core/cues/plan.js';
-import { RECIPES, recipeOf, resolveCues, okRules, okAnchors, findAnchors } from '../../src/core/cues/anchors.js';
+import { RECIPES, recipeOf, resolveCues, okRules, okAnchors, okRecipes, findAnchors } from '../../src/core/cues/anchors.js';
 import { setSettings } from '../../src/core/settings.js';
 import { DEFAULTS } from '../../src/core/constants.js';
 
@@ -119,7 +119,8 @@ test('Anker verschieben zieht die Cues mit', async () => {
 test('Gespeicherte Regeln und Anker werden geprüft', () => {
   assert.deepEqual(okRules({ G: { a: 'outro', o: -32 }, F: { a: 'F', o: 0 }, B: { a: 'nix', o: 0 }, D: { a: 'X', o: 1.5 }, Q: { a: 'outro', o: 0 } }), { G: { a: 'outro', o: -32 } });
   assert.equal(okRules([]), null);
-  assert.equal(okRules({}), null);
+  assert.deepEqual(okRules({}), {});                 // ausdrücklich Automatik
+  assert.equal(okRules({ Q: 1 }), null);
   assert.deepEqual(okAnchors({ outro: 40, own: -1, foo: 3 }), { outro: 40 });
 });
 
@@ -144,4 +145,37 @@ test('Highlights C und E: ohne Regel nicht gesetzt, mit Rezept auf den Drops, al
   // Loop über das Trackende hinaus wird gemeldet
   t.manual = { H1: 62 };
   assert.ok(validate(t).some((x) => /Highlight C endet nach dem Track/.test(x)), validate(t).join(', '));
+});
+
+test('Standard-Rezept: gilt für Tracks ohne eigene Regeln, {} am Track heißt ausdrücklich Automatik', async () => {
+  const t = await analysedTrack({ bpm: 128 });
+  try {
+    setSettings({ ...DEFAULTS, recipe: 'kurz' });
+    let c = computeCues(t);
+    assert.equal(c.ruleFrom, 'default');
+    assert.equal(c.F, 48);                  // H 56 − 8 Takte
+    assert.equal(c.H1, 16);
+    assert.equal(c.manual, false);          // nichts am Track geändert
+    assert.equal(cuesOn(t), false);          // Cues bleiben pro Track freiwillig
+    t.manual = { rule: {} };
+    c = computeCues(t);
+    assert.equal(c.ruleFrom, 'track');
+    assert.equal(c.H1, null);
+    t.manual = { rule: RECIPES.lang.rule };
+    assert.equal(computeCues(t).F, 24);     // eigenes Rezept des Tracks geht vor
+  } finally { setSettings({ ...DEFAULTS }); t.manual = null; }
+  assert.equal(computeCues(t).ruleFrom, 'auto');
+});
+
+test('Eigene Rezepte: als Standard nutzbar, gespeicherte werden geprüft', async () => {
+  const t = await analysedTrack({ bpm: 128 });
+  const mine = { id: 'u1', name: 'Mein Techno', rule: { G: { a: 'outro', o: 0 }, F: { a: 'G', o: -96 } } };
+  try {
+    setSettings({ ...DEFAULTS, recipe: 'u1', recipes: [mine] });
+    const c = computeCues(t);
+    assert.equal(c.F, 32);                  // 96 Beats = 24 Takte vor H
+    assert.equal(recipeOf(c.rule, [mine]), 'u1');
+  } finally { setSettings({ ...DEFAULTS }); }
+  assert.deepEqual(okRecipes([mine, { id: 'u1', name: 'doppelt', rule: mine.rule }, { id: 'x', name: 'falsche id', rule: mine.rule }, { id: 'u2', name: '  ', rule: mine.rule }, { id: 'u3', name: 'leer', rule: {} }, null]), [mine]);
+  assert.deepEqual(okRecipes('kaputt'), []);
 });

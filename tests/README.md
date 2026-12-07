@@ -40,7 +40,7 @@ npm run test:e2e
 | `write-access` | mit Ordnerzugriff (Test-Attrappe): feste XML-Datei überschreiben, Serato-Cues in MP3 (Kopie und Original, Ton bitgenau), Active Loops (Sicherung, Abbruch bei geänderter Datei, Ein/Aus) |
 | `app` | ein Skript, CSP, keine Requests nach draußen |
 | `status` | Meldungen in der Statuszeile: liegt unter dem Inhalt, nur die neueste sichtbar, „Verlauf“ zeigt ältere, Klick daneben schließt |
-| `cue-rules` | Cues über Anker und Abstände: Rezept wählen, Abstand ändern, Handkorrektur macht den Cue fest, „An Regel hängen“, Anker schieben, Undo, bleibt nach dem Neuladen; Highlight-Loops C und E im XML |
+| `cue-rules` | Cues über Anker und Abstände: Rezept wählen, Abstand ändern, Handkorrektur macht den Cue fest, „An Regel hängen“, Anker schieben, Undo, bleibt nach dem Neuladen; Highlight-Loops C und E im XML; Standard-Rezept, eigenes Rezept speichern und löschen |
 | `storage` | Analysen und bestätigte Cues überleben ein Neuladen, Datenbank `jailr-prep` Version 3 mit denselben Bereichen wie v4.0 |
 | `real-stick` | Jamies echte `export.pdb` gegen seine echte Collection: alle Tracks eindeutig zugeordnet, gleiche Länge. Dazu ein privater Schnappschuss (`tests/fixtures/private/real-stick-snapshot.json`, beim ersten Lauf geschrieben). Nur lokal |
 | `screens` | Screenshots von Start, Tracks mit Detail und Set-Planer (Desktop 1440×900 und iPad quer 1194×834) und Set Master. Bilder in `tests/e2e/screens.spec.js-snapshots/`. Nur lokal, nicht in der CI (der GitHub-Runner rendert Schrift minimal anders). Gewollte Änderung am Aussehen: `npx playwright test screens --update-snapshots`, Bilder im PR zeigen |

@@ -85,3 +85,42 @@ test('Highlight-Loops auf C und E landen als Hot-Cue-Loop im XML', async ({ page
   expect(track).toMatch(/<POSITION_MARK Name="Highlight 2 16 Beats" Type="4" Start="[\d.]+" End="[\d.]+" Num="4"/);
   await expectNoErrors(page, errors);
 });
+
+test('Standard-Rezept aus den Einstellungen, eigenes Rezept speichern und löschen', async ({ page }) => {
+  const errors = await prepared(page, 'Warm-up');
+  const S = () => page.evaluate(() => JSON.parse(localStorage.getItem('jailr-prep-settings') || '{}'));
+  await page.locator('#btnSettings').click();
+  await page.locator('#sRcp').selectOption('kurz');
+  await page.keyboard.press('Escape');
+  expect((await S()).recipe).toBe('kurz');
+
+  const id = await page.evaluate(() => [...window.APP.tracks.values()].find((t) => t.analysis).id);
+  const manual = () => page.evaluate((i) => JSON.parse(JSON.stringify(window.APP.tracks.get(i).manual || {})), id);
+  await page.locator(`#main tr.r[data-id="${id}"]`).click();
+  await page.locator('[data-act="adj"]').first().click();
+  const adj = page.locator('#dAdj');
+  await page.locator('[data-jump="F"]').click();
+  await expect(adj.locator('.rrow .nm .rst', { hasText: 'Standard' })).toBeVisible();
+  await expect(adj.locator('[data-rcp="kurz"]')).toHaveClass(/on/);
+  expect((await manual()).rule).toBeUndefined();
+
+  // eine Regel ändern: der Track übernimmt das ganze Standard-Rezept und weicht in G ab
+  await adj.locator('[data-ro="-96"], [data-ro="-64"]').first().click();
+  const r = (await manual()).rule;
+  expect(Object.keys(r).sort()).toEqual(['A', 'B', 'D', 'F', 'G', 'H1', 'H2', 'X']);
+  expect(r.F).toEqual({ a: 'G', o: -64 });
+
+  // als eigenes Rezept merken, erscheint dann als Knopf
+  await adj.locator('[data-rsave="ask"]').click();
+  await adj.locator('#rcpName').fill('Mein Techno');
+  await adj.locator('[data-rsave="1"]').click();
+  await expect(adj.locator('[data-rcp^="u"]')).toHaveText('Mein Techno');
+  await expect(adj.locator('[data-rcp^="u"]')).toHaveClass(/on/);
+  expect((await S()).recipes.map((x) => x.name)).toEqual(['Mein Techno']);
+
+  // wieder löschen
+  await page.locator('#btnSettings').click();
+  await page.locator('#modal [data-rdel]').click();
+  await expect.poll(async () => (await S()).recipes).toEqual([]);
+  await expectNoErrors(page, errors);
+});

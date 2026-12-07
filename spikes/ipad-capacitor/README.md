@@ -52,8 +52,9 @@ Xcode öffnet sich jetzt mit dem Projekt „App“.
 **2. Plugin in Xcode einfügen**
 1. Links im Projektbaum Rechtsklick auf den gelben Ordner **App** (unter dem blauen „App“), dann **„Add Files to "App"…“**.
 2. Die beiden Dateien aus `spikes/ipad-capacitor/ios-plugin/` wählen. Haken bei **„Copy items if needed“** und bei Target **App** setzen, dann **Add**.
-3. **Main.storyboard** öffnen und den **Bridge View Controller** anklicken.
-4. Rechts den **Identity Inspector** öffnen (das Ausweis-Symbol). Bei **Class** `SpikeViewController` eintragen, bei **Module** `App`.
+3. **CapacitorView.swift** öffnen und `CAPBridgeViewController()` (die Zeile in `makeUIViewController`) durch `SpikeViewController()` ersetzen. (Ältere Capacitor-Vorlagen haben stattdessen ein Main.storyboard: dort beim Bridge View Controller im Identity Inspector Class `SpikeViewController`, Module `App`.)
+
+Schritt 2 macht der Workflow in der CI automatisch: `ci/prepare-ios.rb`.
 
 **3. Signieren**
 1. In Xcode unter **Settings → Accounts** deine Apple-ID hinzufügen.

@@ -18,7 +18,7 @@ import { LOOP_LENS, LOOP_T, bRows, barD, barI, barT, beatD, beatNo, beatT, compu
 import { DEMO_TRACKS, renderDemo, demoWav, demoXml, demoFile } from '../core/demo/demo.js';
 import { RECIPES, STEPS, recipeOf, okRules, okAnchors, okRecipes, allRecipes } from '../core/cues/anchors.js';
 import { blocked, cueTimes, isOurLoop, needsConfirm, ownAt, slotState, validate, cuesOn } from '../core/cues/plan.js';
-import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share, openStore } from '../platform/index.js';
+import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share, openStore, canMidi, openMidi } from '../platform/index.js';
 import { zip } from '../core/formats/zip.js';
 import { seratoLoc, crateBytes, dbBytes, writeSeratoMp3 } from '../core/formats/serato.js';
 import ANALYSIS_WORKER from 'virtual:analysis-worker';
@@ -30,6 +30,7 @@ import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
 import { linkTracks, isStickLoc } from '../core/adapters/link.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
+import { parseMidi, msgKey, keyText, ACTIONS, PRESETS as CTL_PRESETS, okMapping, makeDecoder, guessControl, learn as ctlLearn, confirm as ctlConfirm } from '../core/control/midi.js';
 
 /* ================= utils ================= */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1468,6 +1469,51 @@ function exportCsv(){
   download(`Problemliste_${safeName(state.cur>=0?state.playlists[state.cur].name:'Collection')}_${today()}.csv`,csv,'text/csv;charset=utf-8');toast(`${rows.length-1} Einträge in der Problemliste`);
 }
 
+/* ================= controller (MIDI, ADR-006): mapping as data, learn mode, actions in the app ================= */
+const CT={map:null,dec:null,io:null,ports:[],last:null,learn:null,hit:null,raf:0},CT_PADS=MK.slice(0,8),CT_ACT=new Map(ACTIONS.map(a=>[a.id,a]));
+function ctlLoad(){let m=null;try{m=okMapping(JSON.parse(localStorage.getItem('jailr-ctrl')||'null'))}catch(e){}CT.map=m||CTL_PRESETS.flx4.make();CT.dec=makeDecoder(CT.map)}
+function ctlSave(){CT.dec=makeDecoder(CT.map);try{localStorage.setItem('jailr-ctrl',JSON.stringify(CT.map))}catch(e){}}
+ctlLoad();
+async function ctlConnect(quiet){if(CT.io)return true;if(!canMidi()){if(!quiet)toast('Dieser Browser kann kein MIDI. Nimm Chrome am Rechner oder auf Android.',1);return false}
+  try{CT.io=await openMidi(ctlMsg,p=>{CT.ports=p;ctlRender()});try{localStorage.setItem('jailr-ctrl-on','1')}catch(e){}
+    if(!quiet)toast(CT.ports.length?'Controller verbunden: '+CT.ports.join(', '):'MIDI ist an. Noch kein Controller eingesteckt.');ctlRender();return true}
+  catch(e){if(!quiet)toast('MIDI ist nicht erlaubt. In Chrome links neben der Adresse auf das Schloss tippen und MIDI erlauben.',1);try{localStorage.removeItem('jailr-ctrl-on')}catch(x){}ctlRender();return false}}
+const ctlOpen=()=>!!$('#ctlBody')&&$('#modalBg').classList.contains('on');
+function ctlMsg(d,dev){const m=parseMidi(d);if(!m)return;const k=msgKey(m);
+  if(CT.learn){const L=CT.learn;if(performance.now()<L.from||k===L.skip)return;L.msgs.push(m);if(!L.t)L.t=setTimeout(ctlLearnDone,CT_ACT.get(L.a).k==='btn'?150:700);CT.last={k,dev};ctlRender();return}
+  const ev=CT.dec.feed(m);CT.last={k,dev,a:ev.map(e=>e.a)};
+  if(ctlOpen()){for(const e of ev)if(e.v!==false&&e.v!==0){const nx=ctlConfirm(CT.map,e.a,e.ctl.m);if(nx!==CT.map){CT.map=nx;ctlSave()}CT.hit=e.a}ctlRender();return}
+  for(const e of ev)ctlAct(e)}
+function ctlLearnDone(){const L=CT.learn;if(!L)return;const got=guessControl(L.msgs,CT_ACT.get(L.a).k);L.t=0;L.msgs=[];
+  if(!got){ctlRender();return} // nothing usable yet (e.g. only the jog touch): keep waiting
+  CT.map=ctlLearn(CT.map,L.a,got);ctlSave();CT.hit=L.a;
+  const nx=L.wiz?ACTIONS[ACTIONS.findIndex(x=>x.id===L.a)+1]:null;CT.learn=nx?{a:nx.id,msgs:[],t:0,wiz:true,from:performance.now()+400,skip:got.m}:null;ctlRender()}
+function ctlStart(a,wiz){if(CT.learn&&CT.learn.t)clearTimeout(CT.learn.t);CT.learn=a?{a,msgs:[],t:0,wiz,from:performance.now(),skip:null}:null;ctlRender()}
+function ctlBrowse(n){const v=state.view;if(!v.length||PLAN.on||SM.on)return;let i=v.indexOf(state.focus);i=clamp((i<0?-1:i)+Math.sign(n)*Math.min(4,Math.abs(n)||1),0,v.length-1);const id=v[i];
+  state.sel=new Set([id]);state.anchor=id;state.focus=id;scrollToId(id);updateSel();renderDetail()}
+function ctlAct(e){if($('#modalBg').classList.contains('on')||!state.source)return;
+  if(e.a==='browse'){ctlBrowse(e.v);return}
+  if(e.ctl.k!=='btn'||e.v!==true)return;const act=e.a.split('.').pop();
+  if(act==='play'){togglePlay();return}
+  if(PLAN.on||SM.on)return;
+  if(act==='push'||act==='load'){const t=state.tracks.get(state.focus);if(!t)return;const ct=t.analysis?cueTimes(t):null;play(ct?ct.A:0,null,t.id);return}
+  if(act==='cue'){jump('A');return}
+  const h=/^hc([1-8])$/.exec(act);if(h)jump(CT_PADS[+h[1]-1])}
+function ctlRender(){if(CT.raf)return;CT.raf=requestAnimationFrame(()=>{CT.raf=0;const b=$('#ctlBody');if(!b)return;b.innerHTML=ctlHtml();const r=CT.learn&&CT.learn.wiz&&b.querySelector('tr.lrn');if(r)r.scrollIntoView({block:'nearest'})})}
+function ctlHtml(){const mp=new Map(CT.map.ctl.map(c=>[c.a,c])),n=CT.map.ctl.filter(c=>c.ok).length,L=CT.learn;
+  const stat=!canMidi()?`<div class="note warn">Dieser Browser kann kein MIDI. Safari auf iPad und iPhone hat es nicht, dort kommt der Controller mit der App-Version. Bis dahin: Chrome am Rechner oder auf Android.</div>`
+    :!CT.io?`<div class="ctlrow"><button class="btn primary" data-c="conn">Controller verbinden</button><span class="pnote">Controller per USB anstecken, dann tippen. Chrome fragt einmal nach der Erlaubnis für MIDI.</span></div>`
+    :`<div class="ctlrow"><span class="dot ${CT.ports.length?'on':''}"></span><b>${CT.ports.length?esc(CT.ports.join(', ')):'Kein Controller eingesteckt'}</b></div>`;
+  const groups=[...new Set(ACTIONS.map(a=>a.group))];
+  return`${stat}
+  <div class="field"><label>Vorlage<small>Die FLX4-Vorlage ist ein Entwurf nach Pioneers MIDI-Liste. Jeder Knopf, den du drückst, wird grün. Was nicht passt: anlernen. Für jeden anderen Controller „Leer“ nehmen und alles anlernen.</small></label><select id="ctlPre">${Object.entries(CTL_PRESETS).map(([id,x])=>`<option value="${id}" ${CT.map.base===id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+  <div class="ctlrow"><b>${n} von ${ACTIONS.length} geprüft</b>${L?`<button class="btn sm" data-c="skip">Überspringen</button><button class="btn sm ghost" data-c="stop">Anlernen beenden</button>`:`<button class="btn sm" data-c="wiz" ${CT.io?'':'disabled'}>Alles der Reihe nach anlernen</button>`}</div>
+  ${L?`<div class="note ctllearn">Jetzt bewegen: <b>${esc(CT_ACT.get(L.a).group)} · ${esc(CT_ACT.get(L.a).name)}</b>${CT_ACT.get(L.a).k==='btn'?' (einmal drücken)':' (ein Stück drehen oder schieben)'}</div>`:''}
+  <p class="pnote">Zuletzt: ${CT.last?`${keyText(CT.last.k)}${CT.last.a&&CT.last.a.length?' → '+CT.last.a.map(a=>esc(CT_ACT.get(a).group+' · '+CT_ACT.get(a).name)).join(', '):CT.learn?'':' → nicht belegt'}`:'noch nichts'}</p>
+  <p class="pnote">Was schon geht: Browser drehen wählt den Track, Laden oder Browser drücken hört ihn ab A vor, Play startet und stoppt, Cue springt auf A, die Pads 1–8 auf die Hot Cues A–H. Mixer, Jog und Tempo kommen mit dem Deck-Modus.</p>
+  ${groups.map(g=>`<h3>${esc(g)}</h3><table class="ctl">${ACTIONS.filter(a=>a.group===g).map(a=>{const c=mp.get(a.id);return`<tr class="${L&&L.a===a.id?'lrn':''} ${CT.hit===a.id?'hit':''}" data-a="${a.id}"><td>${esc(a.name)}</td><td class="m">${c?keyText(c.m):'–'}</td><td>${c?c.ok?'<span class="ok">geprüft</span>':'<span class="drf">Entwurf</span>':'<span class="drf">frei</span>'}</td><td><button class="lnk" data-learn="${a.id}" ${CT.io?'':'disabled'}>Anlernen</button></td></tr>`}).join('')}</table>`).join('')}`}
+try{if(localStorage.getItem('jailr-ctrl-on')==='1')setTimeout(()=>ctlConnect(true),0)}catch(e){}
+
 /* ================= modals ================= */
 let lastFocus=null;
 function diffHtml(cx){
@@ -1528,9 +1574,11 @@ function openModal(kind,ctx){
     <div class="field"><label>Unsichere Tracks nur nach Bestätigung exportieren<small>Empfohlen. Betrifft Tracks mit Sicherheit „niedrig“.</small></label>${sw('sConf',S.requireConfirm)}</div>
     <div class="field"><label>Maximale Tracklänge<small>Längere Dateien (Mixe) werden übersprungen, damit der Browser nicht abstürzt.</small></label><select id="sMax">${[10,20,30].map(v=>`<option ${S.maxMin===v?'selected':''} value="${v}">${v} Minuten</option>`).join('')}</select></div>
     </details>
+    <h3>Controller</h3><p class="pnote">DDJ-FLX4 oder jeden anderen MIDI-Controller verbinden und anlernen. Chrome am Rechner oder auf Android.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-ctl>Controller einrichten</button></div>
     <h3>Sicherung</h3><p class="pnote">Deine Einstellungen, Änderungen pro Track und Sets als Datei. Nützlich beim Wechsel von Browser, Rechner oder Adresse.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-bk="save">Sicherung speichern</button><button class="btn sm" data-bk="load">Sicherung laden</button><input type="file" id="inBk" accept=".json,application/json" hidden></div>
     </div><div class="foot"><button class="btn primary" data-close>Fertig</button></div>`;
   }else if(kind==='smintro'){h=`<div class="tour"><div class="kick">Set Master</div><h2>So wird deine Aufnahme fertig</h2><div class="body"><p>Hier wird deine Set-Aufnahme fertig gemacht: gleichmäßige Lautstärke, keine Lücken in den Übergängen, bereit für SoundCloud & Co. Alles läuft lokal in deinem Browser, deine Datei verlässt nie deinen Rechner.</p><div class="sms in">${SMS.map((x,i)=>smCard(x,i,0)).join('')}</div><div class="note">${SMNOTE}</div></div><div class="foot"><label class="pchk"><input type="checkbox" id="smNo"> Nicht mehr anzeigen</label><button class="btn primary" data-close>Los geht's</button></div></div>`;
+  }else if(kind==='ctrl'){h=`<h2>Controller</h2><p class="sub">MIDI-Controller als Fernbedienung für JAILR. Die Belegung bleibt in diesem Browser.</p><div class="body"><div id="ctlBody">${ctlHtml()}</div></div><div class="foot"><button class="btn primary" data-close>Fertig</button></div>`;
   }else if(kind==='shared'){h=sharedHtml();
   }else if(kind==='share'){const n=shareIds().length;h=`<h2>Teilen</h2><p class="sub">${n} Tracks${PLAN.on&&PLAN.ids.length?' aus deinem Set':state.sel.size>1?' aus deiner Auswahl':''}, in dieser Reihenfolge.</p><div class="body">
     <div class="field"><label for="shName">Name</label><input class="inp" id="shName" maxlength="80" value="${esc(shareName())}"></div>
@@ -1632,18 +1680,21 @@ function openModal(kind,ctx){
   }else{m.onclick=null}
   if(kind==='serato')m.onchange=(e=>{if(e.target.name==='scue'){$('#scueWarn').hidden=e.target.value!=='inplace';$('#sGo').textContent=e.target.value==='none'?'ZIP herunterladen':'Stick wählen & schreiben'}});
   if(kind==='xml'){renderXmlDiff();m.onchange=e=>{if(e.target.id==='xForce'){state.forceStick=e.target.checked;$('#xForceBox').hidden=!state.forceStick}if(e.target.name==='xmode'){$('#xOverNote').hidden=e.target.value!=='over';$('#xScope').hidden=e.target.value==='over'||state.view.length===listIds().length}if(['xmode','xscope'].includes(e.target.name)||['xRoot','xForce'].includes(e.target.id))renderXmlDiff()};m.oninput=e=>{if(e.target.id==='xName'){$('input[name=xmode][value=new]').checked=true;$('#xOverNote').hidden=true;$('#xScope').hidden=state.view.length===listIds().length}}}
-  if(kind==='settings')m.onclick=e=>{if(rdelClick(e))return;const b=e.target.closest('[data-bk]');if(!b)return;if(b.dataset.bk==='save')backupSave();else{const f=$('#inBk');f.onchange=()=>{if(f.files[0])backupLoad(f.files[0])};f.click()}};
+  if(kind==='settings')m.onclick=e=>{if(rdelClick(e))return;if(e.target.closest('[data-ctl]')){openModal('ctrl');return}const b=e.target.closest('[data-bk]');if(!b)return;if(b.dataset.bk==='save')backupSave();else{const f=$('#inBk');f.onchange=()=>{if(f.files[0])backupLoad(f.files[0])};f.click()}};
   if(kind==='share'||kind==='shared'||kind==='shareopen')m.onclick=e=>{const b=e.target.closest('[data-sh]');if(b)shareAct(b.dataset.sh)};
   if(kind==='smintro'){try{$('#smNo').checked=localStorage.getItem('jailr-smintro')==='1'}catch(e){}$('#smNo').onchange=e=>{try{e.target.checked?localStorage.setItem('jailr-smintro','1'):localStorage.removeItem('jailr-smintro')}catch(x){}}}
   if(kind==='share'){m.oninput=()=>renderShare();renderShare()}
   if(kind==='shareopen')$('#shFile').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<3e6)SHARE.open(await f.text())};
+  if(kind==='ctrl'){m.onclick=e=>{const c=e.target.closest('[data-c]'),l=e.target.closest('[data-learn]');if(l){ctlStart(l.dataset.learn,false);return}if(!c)return;const k=c.dataset.c;
+    if(k==='conn')ctlConnect(false);if(k==='wiz')ctlStart(ACTIONS[0].id,true);if(k==='stop')ctlStart(null);if(k==='skip'){const i=ACTIONS.findIndex(x=>x.id===CT.learn.a),nx=ACTIONS[i+1];ctlStart(nx&&nx.id,true)}};
+    m.onchange=e=>{if(e.target.id==='ctlPre'){CT.map=CTL_PRESETS[e.target.value].make();ctlSave();CT.hit=null;ctlRender();toast('Vorlage geladen: '+CTL_PRESETS[e.target.value].name)}}}
   if(kind==='account')m.onclick=e=>{const b=e.target.closest('[data-acc]');if(b)accAct(b.dataset.acc,b)};
   if(kind==='accmerge')m.onclick=e=>{const b=e.target.closest('[data-mg]');if(!b)return;const r=b.dataset.mg;ctx.done=1;closeModal();ctx.res(r==='x'?null:r==='dev')};
   if(kind==='needdir')m.onclick=e=>{const a=e.target.closest('[data-act=pickMore]');if(a){closeModal();pickDir(ctx.h)}};
   const f=m.querySelector('input,select,button.primary');if(f)f.focus();
 }
 function rdelClick(e){const d=e.target.closest('[data-rdel]');if(!d)return false;const x=(S.recipes||[]).find(r=>r.id===d.dataset.rdel);if(!x)return true;S.recipes=S.recipes.filter(r=>r!==x);if(S.recipe===x.id)S.recipe='auto';saveS();relCache=null;openModal('settings');renderMain();renderDetail();toast(`Rezept „${x.name}“ gelöscht. Tracks, die es schon haben, behalten ihre Regeln.`);return true}
-function closeModal(){if(modalCtx&&modalCtx.res&&!modalCtx.done){const r=modalCtx.res;modalCtx.done=1;r(null)}$('#modalBg').classList.remove('on');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function closeModal(){if(CT.learn)ctlStart(null);if(modalCtx&&modalCtx.res&&!modalCtx.done){const r=modalCtx.res;modalCtx.done=1;r(null)}$('#modalBg').classList.remove('on');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 
 /* ================= events ================= */
 async function readXmlFile(f){try{loadXml(await f.text(),f.name)}catch(e){toast(e.message,1)}}

@@ -41,6 +41,7 @@ npm run test:e2e
 | `app` | ein Skript, CSP, keine Requests nach draußen |
 | `status` | Meldungen in der Statuszeile: liegt unter dem Inhalt, nur die neueste sichtbar, „Verlauf“ zeigt ältere, Klick daneben schließt |
 | `demo` | „Demo ausprobieren“: sechs Tracks im Gerät erzeugt, geladen, analysiert, keine Anfrage nach draußen |
+| `controller` | simulierter DDJ-FLX4 über Web MIDI: verbinden, Vorlage bestätigen, Taste und 14-Bit-Fader anlernen, bleibt gespeichert, Browser/Laden/Play/Pad steuern die Demo; ohne Web MIDI klare Ansage |
 | `cue-rules` | Cues über Anker und Abstände: Rezept wählen, Abstand ändern, Handkorrektur macht den Cue fest, „An Regel hängen“, Anker schieben, Undo, bleibt nach dem Neuladen; Highlight-Loops C und E im XML; Standard-Rezept, eigenes Rezept speichern und löschen |
 | `storage` | Analysen und bestätigte Cues überleben ein Neuladen, Datenbank `jailr-prep` Version 3 mit denselben Bereichen wie v4.0 |
 | `real-stick` | Jamies echte `export.pdb` gegen seine echte Collection: alle Tracks eindeutig zugeordnet, gleiche Länge. Dazu ein privater Schnappschuss (`tests/fixtures/private/real-stick-snapshot.json`, beim ersten Lauf geschrieben). Nur lokal |

@@ -23,7 +23,7 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 2. **Nichts verlässt das Gerät.** Die CSP sperrt Netzwerkzugriffe (`connect-src 'none'`). Die einzige Ausnahme ist die optionale Konto-API aus `src/config.json`. Keine externen Skripte, Schriften, CDNs oder Tracker.
 3. **Kein Rewrite** ohne Entscheidung in `docs/ARCHITEKTUR.md`. Wir bauen auf dem bestehenden Code auf.
 4. **Lizenzen zuerst.** Vor jeder neuen Abhängigkeit `docs/LIZENZEN.md` prüfen und ergänzen. Kein GPL-Code in die App.
-5. **Keine Pioneer/AlphaTheta-Software.** Keine Firmware, keine Teile davon, keine Logos, kein 1:1-Nachbau ihrer Oberfläche. Formate nur über offene Dokumentation und eigene Messungen nachbauen. Der RX3-Prototyp (rbpi4b) ist nur Referenz für FLX4-MIDI und Audio, nie Grundlage (siehe `docs/LIZENZEN.md`).
+5. **Kein Pioneer/AlphaTheta-Code in der App.** Keine Firmware, keine Teile davon, keine Grafiken, keine Logos, kein 1:1-Nachbau ihrer Oberfläche (Urheber- und Markenrecht, die App soll verkauft werden). Erlaubt seit 07.12.2026 (Jamie): ihre Software und Geräte als Messgerät nutzen, mitschneiden, was an MIDI, Audio und Dateien herauskommt, und daraus eigenen Code schreiben; Produktnamen beschreibend nennen. Details in `docs/ARCHITEKTUR.md`.
 6. **Funktionierendes nicht kaputt machen.** Vor einem Umbau gibt es einen Test, der das alte Verhalten festhält.
 
 ## Aufbau (Stand v4.0, Umbau Stufe 0 läuft, Dezember 2026)

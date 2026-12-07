@@ -190,6 +190,11 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - Weitere Controller über eine Mapping-Schicht, Audiointerfaces, Set-Aufnahme (Set Master gibt es schon).
 - Pro DJ Link (nur über offene Dokumentation, siehe `LIZENZEN.md`).
 - Desktop-App, Android, Windows.
+- **Idee: WAVR Jam (Jamie, 07.12.2026).** Wer auflegt, startet einen Jam, andere hören live mit, wie bei Spotify Jam. Noch nicht gebaut, erst zu klären:
+  - **Regel 2:** Ton verlässt das Gerät. Braucht eine eigene, ausdrückliche Ausnahme wie die Konto-API (ADR), nur auf Knopfdruck, sichtbar solange er läuft.
+  - **Technik:** WebRTC direkt von Gerät zu Gerät reicht für wenige Zuhörer, braucht aber trotzdem einen kleinen Vermittlungs-Server (Signaling, oft TURN). Für viele Zuhörer braucht es einen Streaming-Server, also laufende Kosten.
+  - **Recht:** Spotify darf das, weil Spotify die Musik lizenziert hat und jeder Zuhörer seine eigene Kopie abspielt. Bei WAVR würde der DJ fremde Musik senden und WAVR wäre der Verteiler. Öffentlich (offener Link, Fremde) ist das GEMA- und urheberrechtspflichtig. Vertretbar ist höchstens ein privater Kreis mit Einladung und Obergrenze, keine Aufnahme, kein öffentliches Verzeichnis. Vor dem Bau anwaltlich prüfen lassen.
+  - **Kleinere Vorstufen ohne Ton:** „Was läuft gerade“ live für Freunde (nur Titel, kein Audio). Oder nach dem Set die Aufnahme aus Set Master bei einem lizenzierten Dienst wie Mixcloud hochladen.
 
 ---
 
@@ -201,4 +206,5 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 | Stufe 1 | Capacitor-Hülle oder native iPad-App? | ADR-001 |
 | Stufe 1/2 | IndexedDB behalten oder auf SQLite wechseln? | ADR-004 |
 | Vor Stufe 4 | Welche Audio-Engine? | ADR-005 |
+| Vor WAVR Jam | Darf Ton das Gerät verlassen (Ausnahme zu Regel 2), wie viele Zuhörer, welcher Server, rechtlich privat genug? | ADR, `LIZENZEN.md` |
 | Vor kommerziellem Start | Lizenzen, Marken, Geschäftsmodell rechtlich prüfen lassen | `LIZENZEN.md` |

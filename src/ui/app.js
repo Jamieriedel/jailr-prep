@@ -2,7 +2,7 @@
 // Die Oberfläche von JAILR Prep: State, Speicher, Import, Ansichten, Exporte, Events.
 // Noch ein großes Modul. Es wird Abschnitt für Abschnitt nach src/core (ohne DOM) und src/ui aufgeteilt, siehe docs/ARCHITEKTUR.md (ADR-002).
 import { esc, clamp, fmtT, r1, pct, sleep, nfc, today, safeName, med } from '../core/util.js';
-import { ALG_V, APP_V, RATING_VAL, ENERGY_T, DEFAULTS, CUE, LBL, KEY2CUE, HOT, MK, T1, PAIR, ERR, FIX, AErr } from '../core/constants.js';
+import { ALG_V, APP_V, RATING_VAL, ENERGY_T, DEFAULTS, CUE, LBL, KEY2CUE, HOT, HLC, MK, T1, PAIR, ERR, FIX, AErr } from '../core/constants.js';
 import { KEY2CAM, CAM2KEY, parseKey } from '../core/keys.js';
 import { T as TH, a as rgba } from './theme.js';
 import { RB } from '../core/formats/rekordbox-pdb.js';
@@ -482,16 +482,16 @@ function renderDetail(){
   else if(hs.length)foot=`<div class="hl"><div class="hr"><span class="st ${hs[0].k==='open'?'':'err'}">${hs[0].l}</span><span class="hw">${esc(hs[0].why)}</span><span class="hw">${esc(hs[0].fix)}</span></div></div>`;
   $('#dFoot').innerHTML=foot;renderAdj(t,ct);renderPlayer();
 }
-const CNAME={A:'A – Start',B:'B – Bass Swap',D:'D – Transition 1 beginnt',X:'F – Transition 1 endet',F:'G – Mix-Out beginnt',G:'H – Energieabfall',L:'Emergency Loop'};
+const CNAME={A:'A – Start',B:'B – Bass Swap',D:'D – Transition 1 beginnt',X:'F – Transition 1 endet',H1:'C – Highlight 1',H2:'E – Highlight 2',F:'G – Mix-Out beginnt',G:'H – Energieabfall',L:'Emergency Loop'};
 const HTYPE={outro:'Outro',break:'Breakdown',end:'Trackende'};
 function renderAdj(t,ct){
   const el=$('#dAdj');el.hidden=!ct||TL.editId!==t.id;if(el.hidden){el.innerHTML='';return}
-  if(ct.c[TL.sel]==null)TL.sel='G';const k=TL.sel,c=ct.c,col=CUE[k].col,v=c[k],a=t.analysis;
+  if(ct.c[TL.sel]==null&&!HLC.includes(TL.sel))TL.sel='G';const k=TL.sel,c=ct.c,col=CUE[k].col,v=c[k],a=t.analysis;
   const alt=k==='G'?c.hCands.filter(h=>h.score>-0.3).slice(0,4).sort((x,y)=>x.b-y.b).map(h=>`<button data-set="G:${h.b}" class="${c.G===h.b?'on':''}" title="Energieabfall ${h.d} dB">${HTYPE[h.type]} ${fmtT(barT(a,h.b))}</button>`).join(''):k==='B'?c.bCands.map(h=>`<button data-set="B:${h.b}" class="${c.B===h.b?'on':''}">${fmtT(barT(a,h.b))}</button>`).join(''):k==='D'||k==='X'?[...c.dCands].sort((x,y)=>x.b-y.b).map(h=>`<button data-set="X:${h.b}" class="${c.X===h.b?'on':''}" title="D ${fmtT(barT(a,h.b-T1))}, F ${fmtT(barT(a,h.b))}">${fmtT(barT(a,h.b-T1))}–${fmtT(barT(a,h.b))}</button>`).join(''):'';
   el.innerHTML=`<canvas id="tlz" aria-label="Zoom um den gewählten Marker, ziehen verschiebt in Beats"></canvas>
-  <div class="adjrow"><span class="nm" style="--c:${col}"><i></i>${CNAME[k]}<span class="kn">${posTxt(v)}</span></span>
+  <div class="adjrow"><span class="nm" style="--c:${col}"><i></i>${CNAME[k]}<span class="kn">${v==null?'nicht gesetzt':posTxt(v)}</span></span>
    <span class="grp lbl" data-l="Schieben"><button data-mv="-8" title="8 Takte zurück (Shift ←)">« 8</button><button data-mv="-1" title="1 Takt zurück (←)">‹ Takt</button><button data-mv="-0.25" title="1 Beat zurück (Alt ←)">‹ Beat</button><button data-mv="0.25" title="1 Beat vor (Alt →)">Beat ›</button><button data-mv="1" title="1 Takt vor (→)">Takt ›</button><button data-mv="8" title="8 Takte vor (Shift →)">8 »</button></span>
-   ${k==='L'?`<span class="grp lbl" data-l="Länge">${[16,8,4].map(n=>`<button data-lb="${n}" class="${c.LB===n?'on':''}">${n}</button>`).join('')}</span>`:''}
+   ${k==='L'?`<span class="grp lbl" data-l="Länge">${[16,8,4].map(n=>`<button data-lb="${n}" class="${c.LB===n?'on':''}">${n}</button>`).join('')}</span>`:''}${HLC.includes(k)?`<span class="grp lbl" data-l="Loop (Beats)">${[4,8,16,32].map(n=>`<button data-hb="${n}" class="${c.HB[k]===n?'on':''}">${n}</button>`).join('')}${v!=null?`<button data-hx="clear" title="Highlight ${LBL[k]} entfernen">Leeren</button>`:''}</span>`:''}
    ${alt?`<span class="grp lbl" data-l="Vorschläge">${alt}</span>`:''}
    <span class="grp"><button data-adj="undo" title="Rückgängig (⌘Z)" ${HIST.length?'':'disabled'} aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-adj="redo" title="Wiederholen (⇧⌘Z)" ${REDO.length?'':'disabled'} aria-label="Wiederholen"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>${c.manual?`<button data-adj="reset" title="Alle Marker, Regeln und Anker dieses Tracks auf Automatik (R)">Auto</button>`:''}</span></div>${ruleRows(t,c,k)}`;
   bindZoom();
@@ -511,7 +511,7 @@ function drawTL(){
   c.globalAlpha=cuesOn(t)?1:.45;
   c.fillStyle='rgba(255,154,31,.10)';c.fillRect(x(ct.F),TOP,x(ct.G)-x(ct.F),BOT-TOP);
   if(ct.D!=null){c.fillStyle='rgba(80,220,205,.10)';c.fillRect(x(ct.D),TOP,x(ct.X)-x(ct.D),BOT-TOP)}
-  c.fillStyle='rgba(61,155,255,.16)';c.fillRect(x(ct.L0),TOP,x(ct.L1)-x(ct.L0),BOT-TOP);c.globalAlpha=1;
+  c.fillStyle='rgba(61,155,255,.16)';c.fillRect(x(ct.L0),TOP,x(ct.L1)-x(ct.L0),BOT-TOP);for(const k of HLC)if(ct[k]!=null){c.fillStyle=rgba(CUE[k].col,.14);c.fillRect(x(ct[k]),TOP,x(ct[k+'e'])-x(ct[k]),BOT-TOP)}c.globalAlpha=1;
   for(let b=0;b<=n;b++){const rel=b-cc.p0;if(rel%S.phrase)continue;const X=Math.round(x(barT(a,b)));c.fillStyle=rel%32===0?TH.line2:TH.raised;c.fillRect(X,TOP,1,BOT-TOP)}
   for(let b=0;b<n;b++){const x0=x(a.db[b]),bw=Math.max(1,x(a.db[b+1])-x0-0.8),inLoop=a.db[b]>=ct.L0-0.01&&a.db[b]<ct.L1-0.01,inFG=a.db[b]>=ct.F-0.01&&a.db[b]<ct.G-0.01;
     const hu=Math.max(1,nv(a.rms[b],rT)*up),hd=Math.max(1,nv(a.low[b],lT)*dn),mn=clamp((a.mid[b]-(m9-24))/24);
@@ -524,7 +524,7 @@ function drawTL(){
     c.fillStyle=TH.night;c.font=`700 11px ${F}`;c.fillText(LBL[k],lx+(k==='L'?5:6),15)};
   {const ra=cc.rule?.[TL.sel]?.a;for(const an of cc.anchors||[]){if(an.id==='first')continue;const X=Math.round(x(barT(a,an.b))),on=an.id===ra;c.fillStyle=on?TH.bone:an.own?TH.smoke:TH.dim;c.beginPath();c.moveTo(X-4,BOT+1);c.lineTo(X+4,BOT+1);c.lineTo(X,BOT-5);c.fill();
     if(on){c.fillRect(X,TOP,1,BOT-TOP);c.font=`600 10.5px ${F}`;const tw=c.measureText(an.name).width;c.fillText(an.name,Math.min(Math.max(2,X-tw/2),w-tw-2),BOT-8)}}} // anchors: small marks on the base line, the one the selected cue hangs on is labelled
-  c.globalAlpha=cuesOn(t)?1:.5;mk('L',ct.L0,CUE.L.col);for(const k of HOT)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);c.globalAlpha=1;
+  c.globalAlpha=cuesOn(t)?1:.5;mk('L',ct.L0,CUE.L.col);for(const k of HLC)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);for(const k of HOT)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);c.globalAlpha=1;
   if(TL.hover>=0){c.fillStyle='rgba(233,232,228,.4)';c.fillRect(x(barT(a,TL.hover)),TOP,1,BOT-TOP)}
   if(PB.id===t.id&&PB.src){const X=x(PB.pos());c.fillStyle='#fff';c.fillRect(X-0.75,TOP-2,1.5,BOT-TOP+2);c.beginPath();c.moveTo(X-5,TOP-6);c.lineTo(X+5,TOP-6);c.lineTo(X,TOP);c.fill()}
   drawZoom();
@@ -536,7 +536,7 @@ const posTxt=b=>`Takt ${Math.floor(b)+1}${b%1?'.'+(Math.round((b%1)*4)+1):''}`;
 function phPatch(t,skip){const p={},ph=t.analysis.phase||0,m=t.manual||{};if((m.ph||0)!==ph){const d=((m.ph||0)-ph)/4;for(const j of MK)if(j!==skip&&m[j]!=null)p[j]=Math.max(0,m[j]+d);if(m.anc)p.anc=Object.fromEntries(Object.entries(m.anc).map(([k,v])=>[k,Math.max(0,v+d)]));p.ph=ph||null}return p} // stored positions follow a changed grid phase
 function markerPatch(t,k,nv){const nb=t.analysis.rms.length;nv=clamp(beatNo(nv),0,k==='L'?nb-1:nb);const p={...phPatch(t,k),[k]:nv,ok:true};if(t.manual?.cue==null)p.cue=true;return p}
 /* cues from anchors and distances: rule[k]={a: anchor or slot, o: beats}, anc[id]=bar (your correction of an anchor) */
-const RDEF={A:'kick',B:'drop1',D:'X',X:'break',F:'G',G:'outro',L:'outro'},RREF={A:[],B:['A'],D:['X','A'],X:['D'],F:['G'],G:['F'],L:['G','F']},ROFF=[...STEPS].reverse().map(n=>-n).concat([0],STEPS);
+const RDEF={A:'kick',B:'drop1',H1:'drop1',D:'X',H2:'drop2',X:'break',F:'G',G:'outro',L:'outro'},RREF={A:[],B:['A'],H1:['A','B'],D:['X','A'],H2:['H1'],X:['D'],F:['G'],G:['F'],L:['G','F']},ROFF=[...STEPS].reverse().map(n=>-n).concat([0],STEPS);
 const bTxt=o=>`${o>0?'+':o<0?'−':'±'}${Math.abs(o)} Beats`+(o&&Math.abs(o)%4===0?` (${Math.abs(o)/4} Takt${Math.abs(o)===4?'':'e'})`:'');
 const aName=(c,id)=>MK.includes(id)?'Cue '+LBL[id]:(c.anchors.find(x=>x.id===id)||{name:id==='own'?'Eigener Anker':id}).name;
 function setRule(t,k,r,ex){const rule={...(t.manual?.rule||{})};if(r)rule[k]=r;else delete rule[k];const p={...phPatch(t),...(ex||{}),rule:Object.keys(rule).length?rule:null,ok:true};if(r)p[k]=null;if(t.manual?.cue==null)p.cue=true;setManual(t,p);previewMarker(t,k)}
@@ -558,7 +558,7 @@ function ruleRows(t,c,k){const r=c.rule?.[k],src=c.src?.[k]||'auto',ra=r?r.a:RDE
   <div class="adjrow rrow"><span class="nm sub">Rezept</span><span class="grp">${Object.entries(RECIPES).map(([id,x])=>`<button data-rcp="${id}" class="${rc===id?'on':''}" title="${esc(x.hint)}">${esc(x.name)}</button>`).join('')}</span>${nSel>1&&state.sel.has(t.id)?`<label class="rmany"><input type="checkbox" id="rcpMany"> für alle ${nSel} markierten Tracks</label>`:''}</div>`}
 function moveMarker(k,delta){const t=state.tracks.get(state.focus);if(!t||!t.analysis)return;const c=computeCues(t);if(c[k]==null)return;const p=markerPatch(t,k,c[k]+delta);if(p[k]===c[k])return;setManual(t,p);previewMarker(t,k)}
 function setMarker(k,v){const t=state.tracks.get(state.focus);if(!t||!t.analysis)return;const p=markerPatch(t,k,v);if(k==='X')p.D=null;setManual(t,p);previewMarker(t,k)}
-function previewMarker(t,k){if(!S.playOnDrop||PB.st==='stop'||PB.id!==t.id)return;const ct=cueTimes(t);if(k==='L')play(ct.L0,[ct.L0,ct.L1],t.id);else play(ct[k],null,t.id)} // keeps playing from the new spot
+function previewMarker(t,k){if(!S.playOnDrop||PB.st==='stop'||PB.id!==t.id)return;const ct=cueTimes(t);if(k==='L')play(ct.L0,[ct.L0,ct.L1],t.id);else if(ct[k]==null)return;else if(HLC.includes(k))play(ct[k],[ct[k],ct[k+'e']],t.id);else play(ct[k],null,t.id)} // keeps playing from the new spot
 /* zoom view: ±6 bars around the chosen marker, eighth-of-a-beat resolution from the fingerprint */
 const ZB=6;
 function zGeom(){const cv=$('#tlz'),t=state.tracks.get(state.focus),a=t&&t.analysis;if(!a||!cv)return null;const w=cv.clientWidth,h=cv.clientHeight,c=computeCues(t);const mid=TL.drag&&TL.zc!=null?TL.zc:c[TL.sel]??c.G;return{cv,w,h,t,a,c,b0:mid-ZB,x:b=>(b-(mid-ZB))/(2*ZB)*w,b:x=>(mid-ZB)+x/w*2*ZB,mid}}
@@ -575,7 +575,7 @@ function drawZoom(){
     const top=zTop(a),hu=Math.max(1,clamp((hi-(top.hi-36))/36)*(mid-TOP-2)),hd=Math.max(1,clamp((lo-(top.lo-30))/30)*(BOT-mid-2)),X=g.x(q/4+u/(4*SUB));
     x.fillStyle=a.kk&&a.kk[q]>=50&&u<2?TH.bone:rgba(TH.bone,.5);x.fillRect(X,mid-hu,Math.max(1,cw-0.4),hu);x.fillStyle=a.kk&&a.kk[q]>=50&&u<3?TH.smoke:rgba(TH.smoke,.4);x.fillRect(X,mid+1,Math.max(1,cw-0.4),hd)}
   for(const b of c.bnd)if(b>g.b0&&b<g.b0+2*ZB){x.fillStyle='rgba(47,212,78,.55)';x.fillRect(Math.round(g.x(b))-1,BOT-5,3,5)}
-  const on=cuesOn(t);for(const[k,b,col]of['L',...HOT].filter(k=>c[k]!=null).map(k=>[k,c[k],CUE[k].col])){if(b<g.b0-.1||b>g.b0+2*ZB+.1)continue;const X=Math.round(g.x(b));x.globalAlpha=on?1:.45;x.fillStyle=col;x.fillRect(X-1,TOP-2,TL.sel===k?3:2,BOT-TOP+2);const lw=k==='L'?34:20,lx=clamp(X-lw/2,0,w-lw);x.beginPath();x.roundRect?x.roundRect(lx,1,lw,18,5):x.rect(lx,1,lw,18);x.fill();if(TL.sel===k){x.strokeStyle=TH.bone;x.lineWidth=1.5;x.stroke()}x.fillStyle=TH.night;x.font=`700 11px ${F}`;x.fillText(LBL[k],lx+(k==='L'?5:6),14);x.globalAlpha=1}
+  const on=cuesOn(t);for(const[k,b,col]of['L',...HLC,...HOT].filter(k=>c[k]!=null).map(k=>[k,c[k],CUE[k].col])){if(b<g.b0-.1||b>g.b0+2*ZB+.1)continue;const X=Math.round(g.x(b));x.globalAlpha=on?1:.45;x.fillStyle=col;x.fillRect(X-1,TOP-2,TL.sel===k?3:2,BOT-TOP+2);const lw=k==='L'?34:20,lx=clamp(X-lw/2,0,w-lw);x.beginPath();x.roundRect?x.roundRect(lx,1,lw,18,5):x.rect(lx,1,lw,18);x.fill();if(TL.sel===k){x.strokeStyle=TH.bone;x.lineWidth=1.5;x.stroke()}x.fillStyle=TH.night;x.font=`700 11px ${F}`;x.fillText(LBL[k],lx+(k==='L'?5:6),14);x.globalAlpha=1}
   if(PB.id===t.id&&PB.src){const s=PB.pos();let b=0;while(b+1<a.db.length&&a.db[b+1]<=s)b++;const f=(s-a.db[b])/((a.db[b+1]??a.db[b]+1.5)-a.db[b]);const X=g.x(b+f);if(X>=0&&X<=w){x.fillStyle='#fff';x.fillRect(X-.75,TOP-2,1.5,BOT-TOP+2)}}
 }
 const zTopC=new WeakMap();function zTop(a){let v=zTopC.get(a);if(v)return v;const B=bRows(a),lo=[],hi=[];for(let q=0;q<B.length;q+=3){let l=-128,h=-128;for(let j=0;j<8;j++)l=Math.max(l,B[q][FD+j]);for(let j=8;j<NBD;j++)h=Math.max(h,B[q][FD+j]);lo.push(l);hi.push(h)}v={lo:pct(lo,0.95),hi:pct(hi,0.95)};zTopC.set(a,v);return v}
@@ -621,8 +621,8 @@ function renderPlayer(){
   for(const tr of $$('[data-id].isplay'))tr.classList.remove('isplay');if(on&&PB.id)for(const tr of $$(`[data-id="${CSS.escape(PB.id)}"]`))tr.classList.add('isplay');
   drawTL()}
 function jump(k,id){const t=state.tracks.get(id||state.focus);if(!t||!t.analysis)return;TL.sel=k;TL.editId=t.id;let ct=cueTimes(t);
-  if(k!=='L'&&ct[k]==null){if(PB.st==='play'&&PB.id===t.id){setManual(t,markerPatch(t,k,nearestBar(t.analysis,PB.pos())));toast(`${LBL[k]} gesetzt`,0,1);return}toast(`Für ${LBL[k]} gibt es keinen Vorschlag. Track abspielen und an der gewünschten Stelle ${LBL[k]} drücken.`);renderDetail();return}
-  if(k==='L')play(ct.L0,[ct.L0,ct.L1]);else play(ct[k]);renderDetail()}
+  if(k!=='L'&&ct[k]==null){if(PB.st==='play'&&PB.id===t.id){setManual(t,markerPatch(t,k,nearestBar(t.analysis,PB.pos())));toast(`${LBL[k]} gesetzt`,0,1);return}toast(HLC.includes(k)?`${LBL[k]} ist frei für einen Highlight-Loop. Track abspielen und an der Stelle Pad ${LBL[k]} antippen, oder unten an einen Anker hängen.`:`Für ${LBL[k]} gibt es keinen Vorschlag. Track abspielen und an der gewünschten Stelle ${LBL[k]} drücken.`);renderDetail();return}
+  if(k==='L')play(ct.L0,[ct.L0,ct.L1]);else if(HLC.includes(k))play(ct[k],[ct[k],ct[k+'e']]);else play(ct[k]);renderDetail()}
 
 /* ================= batch analysis ================= */
 async function analyzeIds(ids,force){
@@ -654,6 +654,7 @@ function planTrack(t){
   p.cues=!p.cueReason;p.grid=gridOn(t);p.changed=p.cues||p.grid||S.writeRating||S.writeComment;
   if(p.cues){const ct=cueTimes(t);p.ct=ct;
     for(const k of HOT){const st=slotState(t,k),old=t.marks.find(m=>m.num===CUE[k].num),why=st==='kept'||st==='none'?'':blocked(t,ct,k);p.rows.push({k,why,act:st==='kept'?'bleibt':st==='none'?'keine':why?'übersprungen':st==='set'?'neu':'ersetzt',old:old?old.start:null,nw:st==='kept'||st==='none'||why?null:ct[k]})}
+    for(const k of HLC)if(ct[k]!=null){const st=slotState(t,k),old=t.marks.find(m=>m.num===CUE[k].num),why=st==='kept'?'':blocked(t,ct,k);p.rows.push({k,why,act:st==='kept'?'bleibt':why?'übersprungen':st==='set'?'neu':'ersetzt',old:old?old.start:null,nw:st==='kept'||why?null:ct[k]})}
     p.rows.push({k:'L',act:slotState(t,'L')==='repl'?'ersetzt':'neu',nw:ct.L0})}
   if(S.writeRating)p.ratingNew=stars(t);return p;
 }
@@ -677,7 +678,7 @@ function buildTrackEl(doc,t,plan,locOverride){
   if(plan&&plan.changed){const ct=plan.ct;if(plan.cues){
     for(const pm of[...el.querySelectorAll('POSITION_MARK')]){const num=+pm.getAttribute('Num'),nm=pm.getAttribute('Name')||'';if((num===-1&&isOurLoop(nm))||replNums(plan).has(num))pm.remove()}
     const add=attrs=>{const pm=doc.createElement('POSITION_MARK');for(const[k,v]of Object.entries(attrs))pm.setAttribute(k,String(v));el.appendChild(pm)};
-    for(const r of plan.rows)if(r.k!=='L'&&(r.act==='neu'||r.act==='ersetzt')){const C=CUE[r.k];add({Name:C.name,Type:0,Start:ct[r.k].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]})}
+    for(const r of plan.rows)if(r.k!=='L'&&(r.act==='neu'||r.act==='ersetzt')){const C=CUE[r.k];add(HLC.includes(r.k)?{Name:`${C.name} ${ct.c.HB[r.k]} Beats`,Type:4,Start:ct[r.k].toFixed(3),End:ct[r.k+'e'].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]}:{Name:C.name,Type:0,Start:ct[r.k].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]})}
     add({Name:`${CUE.L.name} ${ct.c.LB} Beats`,Type:4,Start:ct.L0.toFixed(3),End:ct.L1.toFixed(3),Num:-1})}
     const st=stars(t);if(S.writeRating)el.setAttribute('Rating',String(RATING_VAL[st]));
     if(S.writeComment)el.setAttribute('Comments',withTag(el.getAttribute('Comments'),commentTag(t)))}
@@ -1049,7 +1050,7 @@ const CFG=__CONFIG__;
 async function backupData(){const man=Object.fromEntries(await IDB.all('manual')),sets=Object.fromEntries(await IDB.all('sets'));return{app:'JAILR Prep',v:1,date:new Date().toISOString(),settings:S,tracks:man,sets}}
 async function backupSave(){const d=await backupData();download(`JAILR Prep Sicherung ${today()}.json`,JSON.stringify(d),'application/json');toast(`${Object.keys(d.tracks).length} Tracks gesichert`)}
 const okSettings=o=>{const r={};for(const k of Object.keys(DEFAULTS).concat('allCols'))if(o&&k in o&&(typeof o[k]===typeof DEFAULTS[k]||k==='allCols'))r[k]=o[k];return r};
-const okManual=m=>{if(!m||typeof m!=='object'||Array.isArray(m))return null;const r={};for(const k of[...MK,'LB','E','ph'])if(Number.isFinite(m[k])&&m[k]>=0&&m[k]<1e5)r[k]=m[k];for(const k of['ok','cue','grid'])if(typeof m[k]==='boolean')r[k]=m[k];{const ru=okRules(m.rule),an=okAnchors(m.anc);if(ru)r.rule=ru;if(an)r.anc=an}if(m.ack&&typeof m.ack==='object'){r.ack={};for(const k of Object.keys(HL))if(m.ack[k])r.ack[k]=1}if(m.meta&&typeof m.meta==='object'){r.meta={};for(const k of['title','artist','album','genre','keyRaw','comments'])if(typeof m.meta[k]==='string')r.meta[k]=m.meta[k].slice(0,500)}return Object.keys(r).length?r:null};
+const okManual=m=>{if(!m||typeof m!=='object'||Array.isArray(m))return null;const r={};for(const k of[...MK,'LB','H1B','H2B','E','ph'])if(Number.isFinite(m[k])&&m[k]>=0&&m[k]<1e5)r[k]=m[k];for(const k of['ok','cue','grid'])if(typeof m[k]==='boolean')r[k]=m[k];{const ru=okRules(m.rule),an=okAnchors(m.anc);if(ru)r.rule=ru;if(an)r.anc=an}if(m.ack&&typeof m.ack==='object'){r.ack={};for(const k of Object.keys(HL))if(m.ack[k])r.ack[k]=1}if(m.meta&&typeof m.meta==='object'){r.meta={};for(const k of['title','artist','album','genre','keyRaw','comments'])if(typeof m.meta[k]==='string')r.meta[k]=m.meta[k].slice(0,500)}return Object.keys(r).length?r:null};
 const okSet=d=>d&&typeof d==='object'&&Array.isArray(d.tracks)&&d.tracks.every(x=>typeof x==='string')?d:null;
 async function backupLoad(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){toast('Das ist keine lesbare Sicherung.',1);return}
@@ -1695,11 +1696,11 @@ $('#sorts').addEventListener('dragend',()=>{dragI=null;$$('.chip').forEach(x=>x.
 $('#btnPlay').onclick=()=>{if(state.focus)playId(state.focus)};$('#plBtn').onclick=togglePlay;
 $('.plbar').addEventListener('click',e=>{const t=state.tracks.get(PB.id||'');if(!t)return;const r=e.currentTarget.getBoundingClientRect();play((e.clientX-r.left)/r.width*(t.analysis?t.analysis.dur:t.dur||1),null,t.id)});
 $('#cueBar').addEventListener('click',e=>{if(!e.target.closest('#cueAll'))return;const ids=(state.sel.size>1?[...state.sel]:listIds()).filter(id=>state.tracks.get(id)?.analysis),on=ids.every(id=>cuesOn(state.tracks.get(id)));setMany([...new Set(ids)],{cue:!on},on?`Cues für ${ids.length} Tracks aus`:`Cues für ${ids.length} Tracks an`)});
-$('#dAdj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;if(b.dataset.mv)moveMarker(TL.sel,+b.dataset.mv);else if(b.dataset.lb){setManual(t,{LB:+b.dataset.lb,ok:true,...(t.manual?.cue==null?{cue:true}:{})});previewMarker(t,'L')}else if(b.dataset.set){const[k,v]=b.dataset.set.split(':');setMarker(k,+v)}else if(b.dataset.adj==='undo')undo();else if(b.dataset.adj==='redo')redo();else if(b.dataset.adj==='reset')resetMarkers(t);
+$('#dAdj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;if(b.dataset.mv)moveMarker(TL.sel,+b.dataset.mv);else if(b.dataset.hb){setManual(t,{[TL.sel+'B']:+b.dataset.hb===16?null:+b.dataset.hb,ok:true,...(t.manual?.cue==null?{cue:true}:{})});previewMarker(t,TL.sel)}else if(b.dataset.hx){const r={...(t.manual?.rule||{})};delete r[TL.sel];setManual(t,{[TL.sel]:null,rule:Object.keys(r).length?r:null});toast(`Highlight ${LBL[TL.sel]} entfernt`,0,1)}else if(b.dataset.lb){setManual(t,{LB:+b.dataset.lb,ok:true,...(t.manual?.cue==null?{cue:true}:{})});previewMarker(t,'L')}else if(b.dataset.set){const[k,v]=b.dataset.set.split(':');setMarker(k,+v)}else if(b.dataset.adj==='undo')undo();else if(b.dataset.adj==='redo')redo();else if(b.dataset.adj==='reset')resetMarkers(t);
   else if(!t.analysis)return;else if(b.dataset.ra)ruleAnchor(t,TL.sel,b.dataset.ra);else if(b.dataset.ro){const c=computeCues(t),r=c.rule?.[TL.sel];setRule(t,TL.sel,{a:r?r.a:RDEF[TL.sel],o:+b.dataset.ro})}
   else if(b.dataset.rx==='attach')setManual(t,{[TL.sel]:null});else if(b.dataset.rx==='drop')setRule(t,TL.sel,null);else if(b.dataset.rx==='new')setRule(t,TL.sel,{a:RDEF[TL.sel],o:0});
   else if(b.dataset.am){const r=computeCues(t).rule?.[TL.sel];if(r)moveAnchor(t,r.a,b.dataset.am)}else if(b.dataset.rcp){const many=$('#rcpMany')?.checked;applyRecipe(many?[...state.sel]:[t.id],b.dataset.rcp)}});
-function resetMarkers(t){setManual(t,{A:null,B:null,D:null,X:null,F:null,G:null,L:null,LB:null,rule:null,anc:null});toast('Marker wieder automatisch',0,1)}
+function resetMarkers(t){setManual(t,{A:null,B:null,H1:null,D:null,H2:null,X:null,F:null,G:null,L:null,LB:null,H1B:null,H2B:null,rule:null,anc:null});toast('Marker wieder automatisch',0,1)}
 $('#dJumps').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jump(b.dataset.jump)};
 $('#dFacts').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;const v=+b.dataset.e;setManual(t,{E:v||null});toast(v?`Energie für „${t.title}“ auf ${v}/5 gesetzt`:'Energie wieder automatisch')};
 $('#dActs').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=state.tracks.get(state.focus);if(!t)return;const a=b.dataset.act;
@@ -1709,7 +1710,7 @@ $('#dFoot').addEventListener('click',e=>{const sm=e.target.closest('[data-sim]')
 $('#dFoot').addEventListener('toggle',e=>{if(e.target.classList.contains('dm'))TL.more=e.target.open},true);
 const cv=$('#tl');
 const HIT=()=>matchMedia('(pointer:coarse)').matches?22:10;let tlDown=null;
-const KS=['G','F','X','D','B','A','L'];
+const KS=['G','F','X','H2','D','H1','B','A','L'];
 /* pointer handling shared by the overview (bars, magnetic to phrase starts) and the zoom view (beats) */
 function bindMarkers(cv,G){ // G() → {t,a,c,w,x(pos),pos(x,e)}
   const hitAt=(g,mx,my)=>{const hs=KS.filter(k=>g.c[k]!=null).map(k=>({k,d:Math.abs(g.x(g.c[k])-mx)+(my<24?-6:0)+(TL.sel===k?-3:0)})).filter(o=>o.d<HIT()).sort((p,q)=>p.d-q.d);return hs[0]};

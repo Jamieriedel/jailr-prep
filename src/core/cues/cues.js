@@ -1,7 +1,7 @@
 // Cue-Erkennung: Struktur (Phrasen, Abschnitte, Kick), A/B/D/F/G/H, Emergency Loop. Kein DOM.
 // Liest die Einstellungen aus ./settings.js und die Korrekturen von Jamie aus t.manual.
 import { DIM, FD, NBD, SUB } from '../analysis/dsp.js';
-import { LBL, MK, T1 } from '../constants.js';
+import { HLC, HL_LEN, LBL, MK, T1 } from '../constants.js';
 import { S } from '../settings.js';
 import { clamp, med, pct, r1 } from '../util.js';
 import { ANCHORS, findAnchors, resolveCues, ruleErrText } from './anchors.js';
@@ -162,13 +162,13 @@ export function computeCues(t){
   const cB=findB(a,st,bA,Math.min(bF-8,nb-8)),bB=cB.length?cB[0].b:null;if(bB==null)info.push('Keine klare Stelle für den Bass Swap (B) gefunden');
   const cD=findT1(a,st,bB,bA,bF),bX=cD.length&&cD[0].score>=0.7?cD[0].b:null;if(bX==null)info.push('Keine gute erste Transition (D/F) gefunden, der Track bietet keine 16 Takte am Stück');else if(cD[0].kL<=0.5&&cD[0].dk<0.8){info.push('Erste Transition (D/F) ohne klaren Energieabfall – kurz anhören');low(1)}
   const m0=t.manual||{},dPh=((m0.ph||0)-(a.phase||0))/4,m=dPh?{...m0,...Object.fromEntries(MK.filter(k=>m0[k]!=null).map(k=>[k,Math.max(0,m0[k]+dPh)])),...(m0.anc?{anc:Object.fromEntries(Object.entries(m0.anc).map(([k,v])=>[k,Math.max(0,v+dPh)]))}:{})}:m0;
-  const auto={A:bA,B:bB,D:bX!=null?bX-T1:null,X:bX,F:bF,G:bG,L:bL},anchors=findAnchors({nb,seg:st.seg,auto,tail:fh.tail,anc:m.anc});
+  const auto={A:bA,B:bB,H1:null,D:bX!=null?bX-T1:null,H2:null,X:bX,F:bF,G:bG,L:bL},anchors=findAnchors({nb,seg:st.seg,auto,tail:fh.tail,anc:m.anc});
   const rs=resolveCues({base:auto,m,anchors,nb,mixBars:S.mixBars}),v=rs.val;
   for(const e of rs.errs)info.push(ruleErrText(e,k=>LBL[k],id=>(anchors.find(x=>x.id===id)||ANCHORS.find(x=>x.id===id)||{name:LBL[id]||id}).name));
   if(rs.src.L!=='auto'){const r=loopAt(a,st,v.L,m.LB);LBt=r.len;lErr=r.err}else if(m.LB){LBt=m.LB;lErr=loopErr(a,st,bL,m.LB).err}
   const c={p0:bA,phase,flags,info,drop,LB:LBt,lErr,conf:['low','mid','high'][conf],auto:{A:bA,F:bF,G:bG,L:bL},A:v.A,F:v.F,G:v.G,L:v.L,
-    B:v.B,D:v.D,X:v.X,src:rs.src,ruleErr:rs.errs,anchors,rule:m.rule||null,bCands:cB.slice(0,3),dCands:cD.slice(0,4),
-    manual:[...MK,'LB','rule','anc'].some(k=>m[k]!=null),ok:!!m.ok,hType:hT,seg:st.seg,bnd:st.bnd,hCands:fh.cands.slice(0,6).map(x=>({b:x.b,type:x.type,d:r1(x.type==='break'?x.dk:x.d),score:Math.round(x.score*100)/100}))};
+    B:v.B,D:v.D,X:v.X,H1:v.H1,H2:v.H2,HB:Object.fromEntries(HLC.map(k=>[k,m[k+'B']||HL_LEN])),src:rs.src,ruleErr:rs.errs,anchors,rule:m.rule||null,bCands:cB.slice(0,3),dCands:cD.slice(0,4),
+    manual:[...MK,'LB','H1B','H2B','rule','anc'].some(k=>m[k]!=null),ok:!!m.ok,hType:hT,seg:st.seg,bnd:st.bnd,hCands:fh.cands.slice(0,6).map(x=>({b:x.b,type:x.type,d:r1(x.type==='break'?x.dk:x.d),score:Math.round(x.score*100)/100}))};
   cueCache.set(t,{sig,a,c});return c;
 }
 export function vocalIn(a,st,b){ // something new and tonal enters in the mid band on this bar that was not there in the 4 bars before

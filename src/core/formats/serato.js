@@ -2,7 +2,7 @@
 // Eigene Implementierung nach öffentlichen Beschreibungen und eigenen Messungen. Der Ton einer MP3 bleibt bitgenau, nur das ID3-Tag ändert sich.
 import { enc16, cat, u32, b64e, b64d, asc, be32 } from '../bytes.js';
 import { CAM2KEY } from '../keys.js';
-import { HOT, CUE } from '../constants.js';
+import { HOT, HLC, CUE } from '../constants.js';
 import { S } from '../settings.js';
 import { cueTimes, slotState, blocked, isOurLoop, validate, needsConfirm, cuesOn } from '../cues/plan.js';
 
@@ -38,7 +38,11 @@ export function seratoEntries(t,existing){
   let wrote=0;
   if(ct){for(const k of HOT){const idx=CUE[k].num,ss=slotState(t,k);if(ss==='kept'||ss==='none'||blocked(t,ct,k))continue;if(cues.has(idx)&&!S.overwrite&&!t.marks.some(m=>m.num===idx))continue;cues.set(idx,cueEntry(idx,ct[k]*1000,SER_COL[k],CUE[k].name));wrote++}
     let li=[...loops.entries()].find(([,e])=>isOurLoop(new TextDecoder().decode(e.data.subarray(20))));li=li?li[0]:0;while(loops.has(li)&&!isOurLoop(new TextDecoder().decode(loops.get(li).data.subarray(20))))li++;
-    if(li<8){loops.set(li,loopEntry(li,ct.L0*1000,ct.L1*1000,`${CUE.L.name} ${ct.c.LB} Beats`));wrote++}}
+    if(li<8){loops.set(li,loopEntry(li,ct.L0*1000,ct.L1*1000,`${CUE.L.name} ${ct.c.LB} Beats`));wrote++}
+    // highlight loops C/E: Serato keeps loops apart from hot cues, so they become saved loops next to the emergency loop
+    const lname=e=>new TextDecoder().decode(e.data.subarray(20));
+    for(const k of HLC){if(ct[k]==null||slotState(t,k)==='kept'||blocked(t,ct,k))continue;let j=[...loops.entries()].find(([,e])=>lname(e).startsWith(CUE[k].name));j=j?j[0]:0;while(j<8&&loops.has(j)&&!lname(loops.get(j)).startsWith(CUE[k].name))j++;
+      if(j<8){loops.set(j,loopEntry(j,ct[k]*1000,ct[k+'e']*1000,`${CUE[k].name} ${ct.c.HB[k]} Beats`));wrote++}}}
   const col=keep.find(e=>e.name==='COLOR')||{name:'COLOR',data:new Uint8Array([0,0xff,0xff,0xff])};
   const rest=keep.filter(e=>e.name!=='COLOR');
   return{entries:[col,...[...cues.keys()].sort((a,b)=>a-b).map(k=>cues.get(k)),...[...loops.keys()].sort((a,b)=>a-b).map(k=>loops.get(k)),...rest],wrote,count:cues.size+loops.size};

@@ -100,7 +100,7 @@ Auf Jamies Wunsch vorgezogen (07.12.2026): Statt fertige Cue-Zeiten zu raten, fi
 
 - ✅ Schritt 1: Kern in `src/core/cues/anchors.js` mit Unit-Tests. Ohne Regeln kommt exakt die Automatik heraus, Golden Files unverändert.
 - ✅ Schritt 2: Bedienung im Anpassen-Bereich (Anker, Abstand −64 … +64 Beats, An Regel hängen, Anker schieben oder auf die Abspielposition setzen), Anker als kleine Marken unter der Wellenform. Rezepte Automatik, Lang (32 Takte), Standard (16), Kurz (8), Open Format (8 Beats), auch für alle markierten Tracks auf einmal.
-- Schritt 3: Highlight-Loops auf den freien Slots **C und E** (Entscheidung Jamie 07.12.2026), als Hot-Cue-Loop im XML.
+- ✅ Schritt 3: Highlight-Loops auf den freien Slots **C und E** (Entscheidung Jamie 07.12.2026): als Hot-Cue-Loop im XML (Type 4 mit End, Num 2 und 4), in Serato als gespeicherte Loops. Leer, bis du sie setzt (Pad beim Abspielen antippen, Regel oder Rezept). Die Rezepte legen C auf den ersten und E auf den zweiten Drop, Länge 16 Beats, einstellbar 4 bis 32.
 - Schritt 4: Standard-Rezept pro Playlist, eigene Rezepte speichern.
 
 ---

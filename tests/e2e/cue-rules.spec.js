@@ -1,6 +1,6 @@
 // Cues über Anker und Abstände: Rezept wählen, Abstand ändern, Handkorrektur macht den Cue fest, Undo, Neuladen.
 import { test, expect } from '@playwright/test';
-import { prepared, loadCollection, expectNoErrors } from './helpers.js';
+import { prepared, loadCollection, expectNoErrors, grabDownload } from './helpers.js';
 
 test('Rezept und Regeln im Anpassen-Bereich', async ({ page }) => {
   const errors = await prepared(page, 'Warm-up');
@@ -55,5 +55,33 @@ test('Rezept und Regeln im Anpassen-Bereich', async ({ page }) => {
   await loadCollection(page);
   await expect.poll(() => manual()).toEqual(before);
 
+  await expectNoErrors(page, errors);
+});
+
+test('Highlight-Loops auf C und E landen als Hot-Cue-Loop im XML', async ({ page }) => {
+  const errors = await prepared(page, 'Warm-up');
+  const id = await page.evaluate(() => [...window.APP.tracks.values()].find((t) => t.analysis && t.title.startsWith('Klick 126')).id);
+  await page.locator(`#main tr.r[data-id="${id}"]`).click();
+  await page.locator('[data-act="adj"]').first().click();
+  const adj = page.locator('#dAdj');
+  // C ist frei: Pad zeigt nichts, Anpassen bietet „An Erster Drop hängen“
+  await page.locator('[data-jump="H1"]').click();
+  await expect(adj).toContainText('nicht gesetzt');
+  await adj.locator('[data-rx="new"]').click();
+  await adj.locator('[data-hb="8"]').click();
+  // E über das Rezept
+  await page.locator('[data-jump="H2"]').click();
+  await adj.locator('[data-rcp="kurz"]').click();
+  const m = await page.evaluate((i) => window.APP.tracks.get(i).manual, id);
+  expect(m.rule.H1).toEqual({ a: 'drop1', o: 0 });
+  expect(m.H1B).toBe(8);           // die Loop-Länge ist eine eigene Einstellung, das Rezept lässt sie stehen
+
+  await page.locator('#btnExport').click();
+  await page.locator('#exportMenu [data-act="xml"]').click();
+  const dl = await grabDownload(page, () => page.locator('#xGo').click());
+  const xml = dl.buf.toString('utf8');
+  const track = xml.split('<TRACK ').find((x) => x.includes('Klick 126'));
+  expect(track).toMatch(/<POSITION_MARK Name="Highlight 1 8 Beats" Type="4" Start="[\d.]+" End="[\d.]+" Num="2"/);
+  expect(track).toMatch(/<POSITION_MARK Name="Highlight 2 16 Beats" Type="4" Start="[\d.]+" End="[\d.]+" Num="4"/);
   await expectNoErrors(page, errors);
 });

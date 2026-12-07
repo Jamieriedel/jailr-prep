@@ -8,6 +8,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 
 ## Was es macht
 
+- **Demo ausprobieren:** sechs kleine Tracks, im Gerät erzeugt (keine fremde Musik, nichts wird geladen). Damit lässt sich alles testen, ohne eigene Library
 - **Cues sind optional:** erst analysieren, dann pro Playlist oder Track bewusst einschalten
 - **Hot Cue A** auf dem ersten Downbeat, an dem der Kick durchgehend einsetzt, auf der Phrase
 - **Hot Cue B** (Bass Swap): spätestens hier im Track sein, am ersten vollen Abschnitt nach A

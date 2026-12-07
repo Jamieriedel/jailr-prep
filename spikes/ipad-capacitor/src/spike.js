@@ -7,7 +7,10 @@ import { registerPlugin } from '@capacitor/core';
 
 const $ = (s) => document.querySelector(s);
 const out = [];
-const log = (msg) => { out.push(msg); $('#log').textContent = out.join('\n'); console.log('[spike] ' + msg); };
+const log = (msg) => {
+  out.push(msg); $('#log').textContent = out.join('\n'); console.log('[spike] ' + msg);
+  if (__SPIKE_AUTO__) try { FA().writeResult({ text: out.join('\n') }).catch(() => {}); } catch (e) { /* ohne Hülle */ }
+};
 const ms = (t0) => Math.round(performance.now() - t0) + ' ms';
 const FA = () => {
   const C = window.Capacitor;

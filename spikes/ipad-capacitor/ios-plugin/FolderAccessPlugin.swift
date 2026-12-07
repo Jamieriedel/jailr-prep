@@ -17,6 +17,7 @@ public class FolderAccessPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         CAPPluginMethod(name: "stat", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "useAppFolder", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "writeResult", returnType: CAPPluginReturnPromise),
     ]
 
     private var root: URL?
@@ -86,6 +87,17 @@ public class FolderAccessPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDe
         root?.stopAccessingSecurityScopedResource()
         root = url
         call.resolve(["name": name])
+    }
+
+    // Nur für den automatischen Test (CI): Ergebnistext nach Documents/spike-ergebnis.txt, das Testskript liest ihn von dort.
+    @objc func writeResult(_ call: CAPPluginCall) {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { call.reject("Keine Dokumente"); return }
+        do {
+            try (call.getString("text") ?? "").write(to: docs.appendingPathComponent("spike-ergebnis.txt"), atomically: true, encoding: .utf8)
+            call.resolve()
+        } catch {
+            call.reject("Schreiben fehlgeschlagen: \(error.localizedDescription)")
+        }
     }
 
     // Pfad relativ zum gewählten Ordner, nie darüber hinaus.

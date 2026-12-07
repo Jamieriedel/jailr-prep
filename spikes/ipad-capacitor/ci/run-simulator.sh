@@ -24,16 +24,19 @@ DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 mkdir -p "$DATA/Documents" && cp -R ../../tests/fixtures/generated/stick/JAILRSTICK "$DATA/Documents/"
 xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" > "$OUT/konsole.txt" 2>&1 &
 LP=$!
-for i in $(seq 1 180); do grep -q 'SPIKE-ENDE' "$OUT/konsole.txt" && break; sleep 1; done
+RES="$DATA/Documents/spike-ergebnis.txt"
+for i in $(seq 1 180); do grep -q 'SPIKE-ENDE' "$RES" 2>/dev/null && break; sleep 1; done
 sleep 2
 xcrun simctl io "$UDID" screenshot "$OUT/ipad.png" >/dev/null 2>&1
 kill $LP 2>/dev/null; xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null
-grep '\[spike\]' "$OUT/konsole.txt" | sed 's/^.*\[spike\] //' > "$OUT/ergebnis.txt"
+cp "$RES" "$OUT/ergebnis.txt" 2>/dev/null || touch "$OUT/ergebnis.txt"
+# Kleines Bildschirmfoto als Base64 ins Log, damit man es auch ohne Artefakt-Download ansehen kann
+if [ -f "$OUT/ipad.png" ]; then sips -Z 700 "$OUT/ipad.png" --out "$OUT/ipad-klein.png" >/dev/null 2>&1 && { echo "BILD-BEGINN"; base64 -i "$OUT/ipad-klein.png" | fold -w 200; echo "BILD-ENDE"; }; fi
 echo "----- Ergebnis im Simulator -----"; cat "$OUT/ergebnis.txt"
 ok=1
 grep -q 'SPIKE-ENDE' "$OUT/ergebnis.txt" || { echo "Lauf nicht zu Ende (Konsole unten)"; ok=0; }
 grep -q 'FEHLER' "$OUT/ergebnis.txt" && { echo "Fehler im Lauf"; ok=0; }
 grep -Eq 'Stick gelesen: .* 3 Tracks' "$OUT/ergebnis.txt" || { echo "Stick nicht gelesen"; ok=0; }
 grep -Eq '10\.000 Tracks: .* Prüfung 0 Fehler' "$OUT/ergebnis.txt" || { echo "10.000 Tracks nicht ok"; ok=0; }
-if [ $ok = 0 ]; then echo "----- Konsole -----"; tail -80 "$OUT/konsole.txt"; exit 1; fi
+if [ $ok = 0 ]; then echo "----- Konsole -----"; tail -80 "$OUT/konsole.txt"; ls -la "$DATA/Documents"; exit 1; fi
 echo "Simulator-Test ok"

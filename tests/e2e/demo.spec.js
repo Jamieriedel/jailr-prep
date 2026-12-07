@@ -15,3 +15,14 @@ test('Demo ausprobieren: ohne eigene Musik zur fertigen Analyse', async ({ page 
   expect(foreign).toEqual([]);
   await expectNoErrors(page, errors);
 });
+
+test('Erster Besuch: Demo direkt aus dem Tutorial starten', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  await page.goto('index.html');
+  await expect(page.locator('.tour')).toBeVisible();
+  await page.locator('[data-tdemo]').click();
+  await expect(page.locator('#modalBg')).not.toHaveClass(/on/);
+  await page.waitForFunction(() => window.APP.tracks.size === 6, null, { timeout: 60_000 });
+  expect(errors).toEqual([]);
+});

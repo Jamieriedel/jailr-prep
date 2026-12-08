@@ -36,12 +36,12 @@ test('Active Loop vom Stick wird erkannt', async () => {
 });
 
 const REAL = 'tests/fixtures/private/stick';
-test('echter Stick (nur lokal): 479 Tracks, 6 Playlists, 640 Einträge, Prüfung sauber', { skip: !fs.existsSync(REAL + '/PIONEER/rekordbox/export.pdb') && 'kein echter Stick hinterlegt' }, async () => {
+test('echter Stick (nur lokal): 479 Tracks, 6 Playlists, 642 Einträge (vor dem Fix vom 08.12.2026 fehlten 2), Prüfung sauber', { skip: !fs.existsSync(REAL + '/PIONEER/rekordbox/export.pdb') && 'kein echter Stick hinterlegt' }, async () => {
   const { lib, issues } = await readRekordboxStick({ ...stick(REAL), volume: 'JAILR' });
   assert.equal(lib.order.length, 479);
   const pls = [...M.walkPlaylists(lib.playlists)];
   assert.equal(pls.length, 6);
-  assert.equal(pls.reduce((a, p) => a + p.node.trackIds.length, 0), 640);
+  assert.equal(pls.reduce((a, p) => a + p.node.trackIds.length, 0), 642);
   assert.deepEqual(M.check(lib), []);
   assert.ok(issues.every((i) => i.startsWith('ANLZ fehlt')), issues.find((i) => !i.startsWith('ANLZ fehlt')));
 });

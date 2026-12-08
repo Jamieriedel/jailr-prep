@@ -1,7 +1,7 @@
 // Controller über MIDI: Nachrichten lesen, Mapping prüfen, übersetzen, anlernen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMidi, msgKey, keyText, ACTIONS, PRESETS, okMapping, makeDecoder, guessControl, learn, confirm } from '../../src/core/control/midi.js';
+import { parseMidi, msgKey, keyText, ACTIONS, PRESETS, okMapping, makeDecoder, guessControl, learn, confirm, ledTargets, ledDiff, LED_ACTIONS } from '../../src/core/control/midi.js';
 
 const P = (...b) => parseMidi(b);
 
@@ -81,4 +81,38 @@ test('Anlernen ersetzt die alte Belegung, Bestätigen markiert geprüft', () => 
   const m2 = confirm(m, 'd1.sync', 'n:0:88');
   assert.equal(m2.ctl.find((c) => c.a === 'd1.sync').ok, true);
   assert.equal(confirm(m2, 'd1.sync', 'n:0:88'), m2); // nichts Neues → gleiches Objekt
+});
+
+test('LED: FLX4-Vorlage hat Lampen für Play, Cue, Sync, Kopfhörer und Pads, auf der Eingangsnote', () => {
+  const t = ledTargets(PRESETS.flx4.make());
+  assert.equal(t.size, 24);
+  assert.equal(t.get('d1.play'), 'n:0:11');
+  assert.equal(t.get('d2.cue'), 'n:1:12');
+  assert.equal(t.get('d1.hc1'), 'n:7:0');
+  assert.equal(t.get('d2.hc8'), 'n:9:7');
+  assert.ok(!t.has('d1.shift') && !t.has('d1.jog') && !t.has('xf'));
+  for (const a of t.keys()) assert.ok(LED_ACTIONS.has(a));
+});
+
+test('LED: nur Änderungen senden, beim ersten Mal alles', () => {
+  const t = ledTargets(PRESETS.flx4.make());
+  const first = ledDiff(t, null, { 'd1.play': true });
+  assert.equal(first.length, 24);
+  assert.deepEqual(first.find((b) => b[1] === 11 && b[0] === 0x90), [0x90, 11, 127]);
+  assert.deepEqual(first.find((b) => b[1] === 11 && b[0] === 0x91), [0x91, 11, 0]);
+  assert.deepEqual(ledDiff(t, { 'd1.play': true }, { 'd1.play': true }), []);
+  assert.deepEqual(ledDiff(t, { 'd1.play': true }, { 'd2.hc3': true }), [[0x90, 11, 0], [0x99, 2, 127]]);
+});
+
+test('LED: Überschreiben im Mapping, CC-Tasten ohne Lampe, okMapping behält led', () => {
+  const map = okMapping({ v: 1, name: 'x', ctl: [
+    { a: 'd1.play', m: 'c:0:20', k: 'btn' },
+    { a: 'd1.cue', m: 'n:0:12', k: 'btn', led: 'n:3:44' },
+    { a: 'd1.sync', m: 'n:0:88', k: 'btn', led: false },
+    { a: 'd1.pfl', m: 'n:0:84', k: 'btn', led: 'quatsch' },
+  ] });
+  assert.equal(map.ctl[1].led, 'n:3:44');
+  assert.equal(map.ctl[2].led, false);
+  assert.ok(!('led' in map.ctl[3]));
+  assert.deepEqual([...ledTargets(map)], [['d1.cue', 'n:3:44'], ['d1.pfl', 'n:0:84']]);
 });

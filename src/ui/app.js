@@ -32,8 +32,8 @@ import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
 import { linkTracks, isStickLoc } from '../core/adapters/link.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
-import { initDecks, showDecks, deckAction, decksOn, render as renderDecks, DECKS } from './decks.js';
-import { parseMidi, msgKey, keyText, ACTIONS, PRESETS as CTL_PRESETS, okMapping, makeDecoder, guessControl, learn as ctlLearn, confirm as ctlConfirm } from '../core/control/midi.js';
+import { initDecks, showDecks, deckAction, decksOn, deckLeds, render as renderDecks, DECKS } from './decks.js';
+import { parseMidi, msgKey, keyText, ACTIONS, PRESETS as CTL_PRESETS, okMapping, makeDecoder, guessControl, learn as ctlLearn, confirm as ctlConfirm, ledTargets, ledDiff } from '../core/control/midi.js';
 
 /* ================= utils ================= */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1563,15 +1563,17 @@ function exportCsv(){
 }
 
 /* ================= controller (MIDI, ADR-006): mapping as data, learn mode, actions in the app ================= */
-const CT={map:null,dec:null,io:null,ports:[],last:null,learn:null,hit:null,raf:0},CT_PADS=MK.slice(0,8),CT_ACT=new Map(ACTIONS.map(a=>[a.id,a]));
+const CT={map:null,dec:null,io:null,ports:[],last:null,learn:null,hit:null,raf:0,led:null,leds:null,ledT:0},CT_PADS=MK.slice(0,8),CT_ACT=new Map(ACTIONS.map(a=>[a.id,a]));
 function ctlLoad(){let m=null;try{m=okMapping(JSON.parse(localStorage.getItem('jailr-ctrl')||'null'))}catch(e){}CT.map=m||CTL_PRESETS.flx4.make();CT.dec=makeDecoder(CT.map)}
-function ctlSave(){CT.dec=makeDecoder(CT.map);try{localStorage.setItem('jailr-ctrl',JSON.stringify(CT.map))}catch(e){}}
+function ctlSave(){CT.dec=makeDecoder(CT.map);CT.leds=null;CT.led=null;try{localStorage.setItem('jailr-ctrl',JSON.stringify(CT.map))}catch(e){}}
 ctlLoad();
 initDecks({state,getCtx,decodeFile,cueTimes,toast,esc,offOf,TH,CUE,LBL,MK,HLC,energyOf:stars,today:()=>new Date().toISOString().slice(0,10),setCue:(t,k,pos)=>setManual(t,markerPatch(t,k,nearestPos(t.analysis,pos,0.25))),openSetMaster:files=>{setView('master');SM.take(files)},plName:()=>{const pl=state.cur>=0?state.playlists[state.cur]:null;return pl?pl.name:'Collection'}});window.DECKS=DECKS;
 async function ctlConnect(quiet){if(CT.io)return true;if(!canMidi()){if(!quiet)toast('Dieser Browser kann kein MIDI. Nimm Chrome am Rechner oder auf Android.',1);return false}
-  try{CT.io=await openMidi(ctlMsg,p=>{CT.ports=p;ctlRender()});try{localStorage.setItem('jailr-ctrl-on','1')}catch(e){}
+  try{CT.io=await openMidi(ctlMsg,p=>{CT.ports=p;CT.led=null;ctlRender()});CT.ledT=setInterval(ctlLeds,80);try{localStorage.setItem('jailr-ctrl-on','1')}catch(e){}
     if(!quiet)toast(CT.ports.length?'Controller verbunden: '+CT.ports.join(', '):'MIDI ist an. Noch kein Controller eingesteckt.');ctlRender();return true}
   catch(e){if(!quiet)toast('MIDI ist nicht erlaubt. In Chrome links neben der Adresse auf das Schloss tippen und MIDI erlauben.',1);try{localStorage.removeItem('jailr-ctrl-on')}catch(x){}ctlRender();return false}}
+// LED-Rückmeldung: Zustand der Decks (Play, Cue, Sync, Kopfhörer, belegte Pads) alle 80 ms, gesendet wird nur, was sich ändert.
+function ctlLeds(){if(!CT.io)return;const tg=CT.leds||(CT.leds=ledTargets(CT.map)),nx=deckLeds();for(const b of ledDiff(tg,CT.led,nx))CT.io.send(b);CT.led=nx}
 const ctlOpen=()=>!!$('#ctlBody')&&$('#modalBg').classList.contains('on');
 function ctlMsg(d,dev){const m=parseMidi(d);if(!m)return;const k=msgKey(m);
   if(CT.learn){const L=CT.learn;if(performance.now()<L.from||k===L.skip)return;L.msgs.push(m);if(!L.t)L.t=setTimeout(ctlLearnDone,CT_ACT.get(L.a).k==='btn'?150:700);CT.last={k,dev};ctlRender();return}

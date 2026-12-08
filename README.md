@@ -19,6 +19,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - **Highlight-Loops auf C und E** (frei, nur wenn du sie setzt): Hot Cue mit Loop, 4 bis 32 Beats, z. B. auf den Drops
 - **Cues über Anker und Abstände:** jeder Cue kann an einem Anker hängen (Groove-Start, Drops, Breakdown, Outro-Start, letzter Downbeat, eigener Anker) oder an einem anderen Cue, mit Abstand in Beats. Anker verschieben zieht die Cues mit. Rezepte Lang, Standard, Kurz und Open Format, eigene Rezepte speichern, ein Rezept als Standard für alle Tracks, auch für mehrere Tracks auf einmal anwendbar
 - **Emergency Loop** als Memory Loop hinter H: 16, 8 oder 4 Beats, die längste Länge, die nahtlos läuft. Auf dem Stick als **Active Loop** schaltbar
+- **Library pflegen:** Farbe, Tags und Notiz pro Track (auch für mehrere auf einmal). Suche mit `#tag`, `bpm:120-126`, `key:8A`, `energie:3-5`, `farbe:rot`, `ist:doppelt`, `-wort`. Jede Suche lässt sich als **Smart Playlist** speichern, die sich von selbst füllt. Knopf „Duplikate“ zeigt doppelte Tracks
 - **Set-Planer:** Reihenfolge nach Key (Camelot), Tempo und Energiekurve, mit Score und Begründung pro Übergang, Export als rekordbox-Playlist oder Serato-Crate
 - **Energie 1–5** als Rating (Tempo, Dichte, Drive, Bass, Höhen – unabhängig von der Master-Lautstärke), per Klick überschreibbar
 - **Lautstärke (LUFS) & Gain-Empfehlung** relativ zur Playlist, Hinweise zu niedriger Bitrate und Übersteuerung

@@ -145,6 +145,13 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - Empfehlungen für passende Tracks (Key, BPM, Energie, Klang-Karte).
 - Abgleich zwischen Geräten über das vorhandene Supabase-Konto (Opt-in, EU-Region). Konfliktregeln vorher festlegen. Musikdateien werden nie synchronisiert.
 
+**Stand 08.12.2026:**
+- ✅ **Library pflegen:** Farbe (die acht rekordbox-Farben, geht als `Colour` mit in die XML), Tags und Notiz pro Track im Track-Detail, auch für alle markierten Tracks auf einmal. Gespeichert in `t.manual` (`col`, `tags`, `note`), damit auch in Sicherung und Konto-Abgleich.
+- ✅ **Suchsprache** im Suchfeld (`src/core/library/query.js`): Wörter, `"genaue Folge"`, `-wort`, `#tag`, `bpm:120-126`, `key:8A,9A`, `energie:3-5`, `farbe:rot`, `ist:doppelt|analysiert|offen|notiz|tags|farbe`. Unverständliches wird angezeigt statt still nichts zu finden.
+- ✅ **Smart Playlists:** jede Suche lässt sich speichern („Als Smart Playlist“), sie steht in der Seitenleiste und füllt sich von selbst. Bis 30, in den Einstellungen gespeichert (also auch in der Sicherung).
+- ✅ **Duplikate:** gleicher Titel und Artist (ohne „Original Mix“, „feat.“, Groß/Klein, Akzente), Remixe bleiben getrennt. Knopf „Duplikate (n)“ in der Leiste.
+- Offen: Leistungsziel für 10.000+ Tracks messen, Set-Verwaltung (Notizen pro Übergang, Versionen), Abgleich zwischen Geräten.
+
 **Abnahme:** Jamie bereitet ein echtes Set komplett in WAVR vor und spielt es mit seinem bisherigen Setup.
 
 ---

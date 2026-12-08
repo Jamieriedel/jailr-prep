@@ -5,9 +5,12 @@ import { openApp, expectNoErrors } from './helpers.js';
 test('Decks: laden, Play, Sync, Pads, Loop, Beat Jump und Controller', async ({ page }) => {
   await page.addInitScript(() => {
     const input = { name: 'DDJ-FLX4', state: 'connected', onmidimessage: null };
-    const acc = { inputs: new Map([['in', input]]), outputs: new Map(), onstatechange: null };
+    window.__out = []; // was die App an den Controller schickt (LEDs)
+    const acc = { inputs: new Map([['in', input]]), outputs: new Map([['out', { send: (b) => window.__out.push([...b]) }]]), onstatechange: null };
     Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => acc, configurable: true });
     window.__midi = (...b) => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(b) });
+    // letzter gesendeter Wert einer LED (Status, Note)
+    window.__led = (st, n) => { const m = window.__out.filter((b) => b[0] === st && b[1] === n).pop(); return m ? m[2] : null; };
     localStorage.setItem('jailr-ctrl-on', '1'); // verbindet sich beim Start
   });
   const errors = await openApp(page);
@@ -60,6 +63,17 @@ test('Decks: laden, Play, Sync, Pads, Loop, Beat Jump und Controller', async ({ 
   // Controller: Play links startet Deck 1, Crossfader ganz links, Tempo-Fader ganz oben = −8 %
   await page.evaluate(() => window.__midi(0x90, 0x0b, 127));
   await expect.poll(() => D(() => window.DECKS[0].on)).toBe(true);
+  // LED-Rückmeldung: Play links an, Sync rechts an, Pads mit Hot Cue an, leere Pads aus
+  const led = (st, n) => page.evaluate(([st, n]) => window.__led(st, n), [st, n]);
+  await expect.poll(() => led(0x90, 0x0b)).toBe(127);
+  await expect.poll(() => led(0x91, 0x58)).toBe(127);
+  const pads = await page.locator('.dk[data-d="1"] [data-pad]').evaluateAll((els) => els.map((e) => !e.hasAttribute('data-empty')));
+  expect(pads.length).toBe(8);
+  for (let i = 0; i < 8; i++) expect(await led(0x97, i)).toBe(pads[i] ? 127 : 0);
+  await page.evaluate(() => window.__midi(0x90, 0x0b, 127));
+  await expect.poll(() => led(0x90, 0x0b)).toBe(0);
+  await page.evaluate(() => window.__midi(0x90, 0x0b, 127));
+  await expect.poll(() => led(0x90, 0x0b)).toBe(127);
   await page.evaluate(() => { window.__midi(0xb6, 0x1f, 0); window.__midi(0xb0, 0x00, 127); window.__midi(0xb0, 0x20, 127); });
   expect(await D(() => window.DECKS[0].rate)).toBeCloseTo(0.92, 3);
   // Laden auf ein laufendes Deck wird verweigert

@@ -226,6 +226,21 @@ function toggle(d, k) {
   if (k === 'sync' && d.sync) syncTo(d);
 }
 
+/** Lampen am Controller: Aktion → an/aus. Außerhalb des Deck-Modus alles aus. Cue leuchtet, solange das Deck am Cue-Punkt steht. */
+export function deckLeds() {
+  const o = {};
+  if (!DK.on) return o;
+  for (const d of D) {
+    const p = `d${d.n}.`;
+    o[p + 'play'] = !!d.on;
+    o[p + 'cue'] = !!(d.buf && (d.hold || (!d.on && Math.abs(pos(d) - d.cue) < 0.02)));
+    o[p + 'sync'] = !!d.sync;
+    o[p + 'pfl'] = !!d.pfl;
+    for (let i = 1; i <= 8; i++) o[p + 'hc' + i] = !!(d.ct && d.ct[A.MK[i - 1]] != null);
+  }
+  return o;
+}
+
 /** Controller-Aktion im Deck-Modus. true = erledigt. */
 export function deckAction(e) {
   if (!DK.on) return false;

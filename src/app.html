@@ -454,6 +454,13 @@ body:not(.allcols) .lu,body:not(.allcols) .du{display:none}
 .st b{font-weight:600;opacity:.75;margin-left:2px}
 .ha .btn{color:var(--bone)}body.planning #btnAnalyze,body.planning header .menu-wrap:has(#btnExport){display:none}
 .mo{margin:12px 0 0}.mo>summary{cursor:pointer;color:var(--smoke);font-size:13px;width:max-content;padding:4px 0}
+#qSave[hidden],#qDup[hidden]{display:none}.qerr{color:var(--warn);font-size:var(--fs-s)}.qerr:empty{display:none}
+.pl .x{margin-left:auto;border:0;background:none;color:var(--dim);cursor:pointer;opacity:0;padding:0 4px;font-size:15px}.pl:hover .x,.pl.active .x{opacity:1}.pl .x:hover{color:var(--bone)}
+.tcol{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}.ttg{color:var(--dim);font-size:var(--fs-xs);margin-left:6px}
+.dlib{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:8px 0 2px}.dcols,.dtags{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dcol{width:18px;height:18px;border-radius:50%;border:2px solid transparent;background:var(--c);cursor:pointer;padding:0;opacity:.4}.dcol.on{opacity:1;border-color:var(--bone)}.dcol:hover{opacity:1}
+.dtg{display:inline-flex;align-items:center;gap:2px;background:var(--raised);border:1px solid var(--line2);border-radius:999px;padding:1px 2px 1px 9px;font-size:var(--fs-s)}.dtg button{border:0;background:none;color:var(--dim);cursor:pointer;font-size:14px;padding:0 5px}.dtg button:hover{color:var(--bone)}
+#dTag{width:96px;height:30px}#dNote{flex:1 1 220px;min-width:160px;height:30px;color:var(--bone)}
 /* set planner */
 .plan{grid-row:2/5;grid-column:3;min-height:0;overflow:hidden}
 .plan[hidden],main[hidden],.bar[hidden]{display:none!important}
@@ -556,7 +563,7 @@ body.planning aside{display:block}
 <aside id="side" aria-label="Playlists"></aside>
 <div class="bar" id="bar">
   <button class="curpl" id="curPl" aria-label="Playlist wählen"></button>
-  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Suchen…" title="Suchen (Taste /)" autocomplete="off" aria-label="Tracks durchsuchen"></label>
+  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Suchen, auch #tag bpm:120-126" title="Suchen (Taste /). Auch: #tag, bpm:120-126, key:8A, energie:3-5, farbe:rot, ist:doppelt, -wort" autocomplete="off" aria-label="Tracks durchsuchen"></label><button class="btn sm ghost" id="qSave" hidden title="Diese Suche als Smart Playlist in der Seitenleiste speichern">Als Smart Playlist</button><span class="qerr" id="qErr" role="status"></span><button class="btn sm ghost" id="qDup" hidden title="Tracks zeigen, deren Titel und Artist mehrfach vorkommen">Duplikate</button>
   <div class="tools"><div class="seg" id="filt" role="group" aria-label="Filter"></div><div class="wk" id="warnK"></div>
   <div class="cuebar" id="cueBar"></div>
   <div class="seg" id="mapSw" role="group" aria-label="Darstellung"><button data-map="0" class="on">Liste</button><button data-map="1">Karte</button></div><div class="menu-wrap"><button class="btn sm ghost" data-menu="viewMenu" id="btnView" aria-haspopup="true">Ansicht</button><div class="menu keep" id="viewMenu"><div class="vm"><b>Sortieren</b><div class="vmp" id="presets"><button class="pchip" data-ps="idx">Reihenfolge</button><button class="pchip" data-ps="harm">Harmonisch</button><button class="pchip" data-ps="build">Energie aufbauen</button><button class="pchip" data-ps="peak">Peak zuerst</button></div><div class="sorts" id="sorts"></div><label class="pchk"><input type="checkbox" id="vmCols"> Alle Spalten zeigen (LUFS, kbps, Länge)</label></div></div></div></div>

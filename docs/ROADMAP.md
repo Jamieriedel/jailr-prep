@@ -107,6 +107,7 @@ Auf Jamies Wunsch läuft parallel zu Stufe 1 ein Umbau des Aussehens (06.12.2026
   - ✅ Library: Playlist-Titel groß mit Infozeile (Tracks, Dauer, wie viele analysiert), Werkzeuge darunter in einer Zeile, Spaltenköpfe und Seitenleisten-Überschriften klein in Versalien, Key-Chips voll in der Camelot-Farbe mit dunkler Schrift.
   - ✅ Track-Detail: Titel groß, BPM, Key, Energie und Gain als große Zahlen mit kleiner Beschriftung, Cue-Pads größer und voll in der Cue-Farbe (aus = nur Rand), gewählter Pad mit hellem Ring, Wellenform 140 px hoch.
   - ✅ Set-Planer (08.12.2026): Set-Name groß mit Infozeile und Aktionen oben wie bei der Library, Einstellungen als Werkzeugzeile darunter, Trennlinie, Abschnitte „Energiekurve“ und „Reihenfolge“ in Versalien, Zeilen 54 px, volle Breite.
+  - ✅ Set Master (08.12.2026): Titel in der Größe der anderen Ansichten, Abschnitte „Lücken“ und „Optionen“ als kleine Versalien mit Trennlinie, volle Breite. Damit ist Phase C fertig.
 - App-Icon: Entwürfe mit Higgsfield erzeugt, Jamie wählt. Vorher kommerzielle Rechte des Abos klären (`LIZENZEN.md`).
 
 ### Vorgezogen aus Stufe 2: Cues über Anker und Abstände
@@ -127,7 +128,7 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - ✅ **Deck-Modus v1 (vorgezogen aus Stufe 4):** Ansicht „Decks“ im Stil moderner Club-Player, eigenes Design. Zwei mitlaufende Waveforms in drei Bändern mit Beat-Raster und Cues, je Deck Restzeit, BPM, Tempo, Beat-Anzeige, Übersicht zum Springen, Pads A–H, CUE wie am Club-Player, Play, Sync mit Phase, Beat Jump, Auto-Loop, Tempo-Bereich; Mixer mit EQ, Filter, Kanal-Fadern, Crossfader; Browser mit Laden auf Deck 1/2. Der Controller steuert alles, auch Jog (Pitch Bend, stehend: Suchen). **Noch nicht:** Keylock (Tempo ändert die Tonhöhe), Vorhören über Kopfhörer, Hot Cues im Deck setzen, Aufnahme.
 - ✅ **Performance-Modus (ADR-007):** Deck-Engine sample-genau im AudioWorklet (eigenes WSOLA-Keylock, Loops, Slip, Quantize-Sprünge, Scratch), Mixer mit Auto-Gain, Kill-EQ, Filter, Limiter, Kopfhörer-Vorhören (4 Kanäle oder Split), Beat-FX (Echo, Hall), Hot Cue auf leeres Pad oder Shift+Pad setzen, „Was passt“ im Browser, Verlauf, Mix-Aufnahme als WAV + CUE direkt in Set Master, Bildschirm bleibt an.
 - Test-Version als Link (privates Artifact), damit Jamie jeden Stand ohne Befehle prüfen kann. Downloads und Service Worker gehen dort nicht, Exporte also nur in der echten App.
-- Phase C fertig: Set-Planer und Set Master im Studio-Look.
+- ✅ Phase C fertig (08.12.2026): Set-Planer und Set Master im Studio-Look.
 - Kaffee-/hinoko-Hinweis raus, sobald die App Geld kostet.
 - Vor dem Verkauf, nur mit Anwalt: Formate und Marken (rekordbox, Serato, Pioneer), Higgsfield-Rechte, AGB. Danach Bezahlweg (Anbieter, der die EU-Umsatzsteuer übernimmt) und Lizenzschlüssel, offline geprüft.
 - WAVR Play: Deck-Modus für iPad am Controller (FLX4, FLX6, GRV6), Ideen aus OpenDeck DJ, Open DJ, Mixxx, aber eigener Code. Belegung aus Pioneers veröffentlichten MIDI-Listen plus eigenem Mitschnitt. Die RX3-Dateien, die Jamie hochgeladen hat (Mac-Starter, `midi-host`, QEMU), enthalten keine Belegung: `midi-host` reicht MIDI nur durch, die Logik steckt in Pioneers Firmware. Sie kommen nicht ins Repo.

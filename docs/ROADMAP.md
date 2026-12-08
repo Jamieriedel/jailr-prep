@@ -150,7 +150,8 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - ✅ **Suchsprache** im Suchfeld (`src/core/library/query.js`): Wörter, `"genaue Folge"`, `-wort`, `#tag`, `bpm:120-126`, `key:8A,9A`, `energie:3-5`, `farbe:rot`, `ist:doppelt|analysiert|offen|notiz|tags|farbe`. Unverständliches wird angezeigt statt still nichts zu finden.
 - ✅ **Smart Playlists:** jede Suche lässt sich speichern („Als Smart Playlist“), sie steht in der Seitenleiste und füllt sich von selbst. Bis 30, in den Einstellungen gespeichert (also auch in der Sicherung).
 - ✅ **Duplikate:** gleicher Titel und Artist (ohne „Original Mix“, „feat.“, Groß/Klein, Akzente), Remixe bleiben getrennt. Knopf „Duplikate (n)“ in der Leiste.
-- Offen: Leistungsziel für 10.000+ Tracks messen, Set-Verwaltung (Notizen pro Übergang, Versionen), Abgleich zwischen Geräten.
+- ✅ **Set-Verwaltung:** Jeder Übergang im Set-Planer hat Daumen hoch/runter und eine Notiz. Beides gilt für die Kombination A→B in jedem Set: „passt gut“ hebt den Score (der Vorschlag nimmt die Kombination lieber), „passt nicht“ senkt ihn deutlich und zeigt eine Warnung. Speichern unter einem vorhandenen Namen hebt den alten Stand als Version auf (bis 5, unter „Mehr Optionen“ wieder ladbar).
+- Offen: Leistungsziel für 10.000+ Tracks messen, Abgleich zwischen Geräten.
 
 **Abnahme:** Jamie bereitet ein echtes Set komplett in WAVR vor und spielt es mit seinem bisherigen Setup.
 

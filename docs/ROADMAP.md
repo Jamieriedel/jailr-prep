@@ -106,6 +106,7 @@ Auf Jamies Wunsch läuft parallel zu Stufe 1 ein Umbau des Aussehens (06.12.2026
 - **Phase C** Ansicht für Ansicht: Library, Track-Detail, Set-Planer, Set Master. Ein PR pro Ansicht, Screenshot-Tests und E2E grün.
   - ✅ Library: Playlist-Titel groß mit Infozeile (Tracks, Dauer, wie viele analysiert), Werkzeuge darunter in einer Zeile, Spaltenköpfe und Seitenleisten-Überschriften klein in Versalien, Key-Chips voll in der Camelot-Farbe mit dunkler Schrift.
   - ✅ Track-Detail: Titel groß, BPM, Key, Energie und Gain als große Zahlen mit kleiner Beschriftung, Cue-Pads größer und voll in der Cue-Farbe (aus = nur Rand), gewählter Pad mit hellem Ring, Wellenform 140 px hoch.
+  - ✅ Set-Planer (08.12.2026): Set-Name groß mit Infozeile und Aktionen oben wie bei der Library, Einstellungen als Werkzeugzeile darunter, Trennlinie, Abschnitte „Energiekurve“ und „Reihenfolge“ in Versalien, Zeilen 54 px, volle Breite.
 - App-Icon: Entwürfe mit Higgsfield erzeugt, Jamie wählt. Vorher kommerzielle Rechte des Abos klären (`LIZENZEN.md`).
 
 ### Vorgezogen aus Stufe 2: Cues über Anker und Abstände

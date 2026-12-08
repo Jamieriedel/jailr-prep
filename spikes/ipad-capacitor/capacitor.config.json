@@ -1,5 +1,6 @@
 {
-  "appId": "com.jamieriedel.jailrspike",
-  "appName": "JAILR Spike",
-  "webDir": "www"
+  "appId": "com.jamieriedel.wavrspike",
+  "appName": "WAVR Spike",
+  "webDir": "www",
+  "loggingBehavior": "debug"
 }

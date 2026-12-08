@@ -31,6 +31,13 @@ Jede größere technische Entscheidung steht hier als ADR (Architecture Decision
   - Eigenes Swift-Plugin, nur Apple-APIs: `UIDocumentPicker` für Ordner und Security-Scoped Bookmarks für den dauerhaften Zugriff.
   - Gemessen werden: Stick lesen, Lesetempo über die Capacitor-Brücke (Base64), Dekodieren und Abspielen, 10.000 Tracks in IndexedDB, Zugriff nach Neustart und nach Ab- und Anstecken.
   - Am Desktop mit Plugin-Attrappe geprüft. Ergebnis vom iPad steht noch aus.
+- **Erster Teil bestanden (08.12.2026), im iPad-Simulator per GitHub Actions** (Workflow „iPad-Hülle“, macOS-Runner, ohne Apple-Konto): Capacitor 9.1.1 (SwiftUI-Vorlage, Swift Package Manager, Node 24) baut mit unserem Plugin, die Brücke trägt, der Kern läuft in der WebView (WebKit). Messwerte iPad Air 11" (M2), Simulator auf dem Runner:
+  - Test-Stick lesen: 3 Tracks, 2 Playlists, 6 ANLZ-Dateien, 0 Fehler, 554 ms.
+  - Lesen über die Brücke (Base64, 4-MB-Stücke): 24,6 MB/s. Das liegt über der Schwelle von 20 MB/s, `convertFileSrc` ist vorerst nicht nötig.
+  - WAV 10 MB: lesen 284 ms, dekodieren 724 ms.
+  - 10.000 Tracks: bauen 208 ms, IndexedDB schreiben 863 ms, lesen 105 ms.
+  - **Noch offen, nur am echten iPad prüfbar:** Stick über die Dateien-App wählen, Zugriff nach Neustart und nach Ab- und Anstecken, Tempo mit echtem USB-Stick, Ton. Der Simulator liest den Test-Stick aus den Dokumenten der App (Plugin-Methode `useAppFolder`, nur für den Test).
+  - **Folgerung:** Die Capacitor-Hülle bleibt der Weg (Plan B nicht nötig, soweit der Simulator das zeigen kann). Nächster Schritt: Hülle um die echte App (`dist/`) mit einer Plattform-Schicht `src/platform/capacitor`, ebenfalls im Simulator getestet.
 - Wenn der Spike scheitert (Leistung oder Dateizugriff), ist der Plan B eine native SwiftUI-App, die den Kern über eine JS-Engine oder per Neuimplementierung in Swift nutzt. Das wird dann neu entschieden.
 
 ---

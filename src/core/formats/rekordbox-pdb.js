@@ -13,7 +13,8 @@ export const RB={
     if(!t)return[];const out=[];let p=t.first;const seen=new Set();
     while(!seen.has(p)&&seen.size<200000){seen.add(p);const ps=p*lp;if(ps+lp>dv.byteLength)break;
       if(dv.getUint32(ps+8,true)===type&&!(dv.getUint8(ps+0x1b)&0x40)){
-        const small=dv.getUint8(ps+0x18),large=dv.getUint16(ps+0x22,true);const n=(large>small&&large!==0x1fff)?large:small;const groups=n?Math.floor((n-1)/16)+1:0;
+        // Zahl der Zeilen-Offsets: untere 13 Bit ab 0x18 (bei mehr als 255 Zeilen stimmt das einzelne Byte nicht, und 0x22 ist eins zu klein)
+        const n=dv.getUint16(ps+0x18,true)&0x1fff;const groups=n?Math.floor((n-1)/16)+1:0;
         for(let g=0;g<groups;g++){const base=ps+lp-g*0x24;const pres=dv.getUint16(base-4,true);
           for(let r=0;r<16&&g*16+r<n;r++){if((pres>>r)&1){const ofs=dv.getUint16(base-6-2*r,true);if(0x28+ofs<lp)out.push(ps+0x28+ofs)}}}}
       if(p===t.last)break;p=dv.getUint32(ps+12,true)}

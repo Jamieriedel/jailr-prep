@@ -67,7 +67,9 @@ export function okMapping(o) {
   const ctl = [];
   for (const c of o.ctl.slice(0, 500)) {
     if (!c || !ACT.has(c.a) || !KINDS.includes(c.k) || !/^[nc]:(1[0-5]|\d):(12[0-7]|1[01]\d|\d\d?)$/.test(c.m)) continue;
-    ctl.push({ a: c.a, m: c.m, k: c.k, ok: c.ok === true });
+    const e = { a: c.a, m: c.m, k: c.k, ok: c.ok === true };
+    if (c.led === false || (typeof c.led === 'string' && /^n:(1[0-5]|\d):(12[0-7]|1[01]\d|\d\d?)$/.test(c.led))) e.led = c.led;
+    ctl.push(e);
   }
   return { v: 1, name: typeof o.name === 'string' ? o.name.slice(0, 80) : 'Controller', base: PRESETS[o.base] ? o.base : 'empty', ctl };
 }
@@ -123,6 +125,39 @@ export function guessControl(msgs, want) {
   if (vs.every((v) => v < 12 || v > 115) && vs.some((v) => v !== 0 && v !== 127)) return { m: main, k: 'rel' };
   if (want === 'rel' || want === 'rel64') return { m: main, k: want };
   return { m: main, k: 'abs' };
+}
+
+// LED-Rückmeldung. Laut Pioneers MIDI-Liste leuchtet eine Taste, wenn man ihr dieselbe Note auf demselben Kanal zurückschickt
+// (Velocity 127 = an, 0 = aus). Das gilt für Tasten, die als Note ankommen. Ein Eintrag kann das mit led überschreiben:
+// 'n:Kanal:Note' für eine andere LED, false für keine.
+/** Aktionen, die eine Lampe haben können. Shift, Laden und Jog-Berührung haben am FLX4 keine. */
+export const LED_ACTIONS = new Set([1, 2].flatMap((d) => ['play', 'cue', 'sync', 'pfl', ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `hc${i}`)].map((x) => `d${d}.${x}`)));
+
+/** Aktion → LED-Nachricht ('n:Kanal:Note') für ein Mapping. */
+export function ledTargets(map) {
+  const out = new Map();
+  for (const c of map?.ctl || []) {
+    if (!LED_ACTIONS.has(c.a) || out.has(c.a) || c.led === false) continue;
+    const m = typeof c.led === 'string' ? c.led : c.k === 'btn' && c.m.startsWith('n:') ? c.m : null;
+    if (m) out.set(c.a, m);
+  }
+  return out;
+}
+
+/**
+ * LED-Zustand (Aktion → an/aus, fehlend = aus) in MIDI-Bytes übersetzen. Nur was sich gegenüber prev geändert hat;
+ * prev null = alles senden (nach dem Verbinden, damit Gerät und App gleich stehen).
+ * @returns {number[][]} Liste von [Status, Note, Velocity]
+ */
+export function ledDiff(targets, prev, next) {
+  const out = [];
+  for (const [a, m] of targets) {
+    const on = !!(next && next[a]);
+    if (prev && !!prev[a] === on) continue;
+    const [, ch, n] = m.split(':');
+    out.push([0x90 | +ch, +n, on ? 127 : 0]);
+  }
+  return out;
 }
 
 /** Aktion a neu belegen. Alte Einträge dieser Aktion fliegen raus, und eine Nachricht gehört danach nur noch dieser Aktion. */

@@ -13,13 +13,13 @@ Jede Stufe unten ist ein Stück dieses Satzes: Stufe 1 = Stick ans iPad, Stufe 2
 
 | Teil des Zielbilds | Stand | Was fehlt |
 |---|---|---|
-| Stick ans iPad | 🟡 Stick lesen geht in Chrome am Rechner (PDB-Adapter). | Am iPad kann Safari keine Ordner öffnen. Ohne native Hülle (ADR-001) geht es dort nicht. Spike vorbereitet, aber nie gelaufen. |
+| Stick ans iPad | 🟡 Stick lesen geht in Chrome am Rechner (PDB-Adapter). | Am iPad kann Safari keine Ordner öffnen. Ohne native Hülle (ADR-001) geht es dort nicht. Hülle läuft seit 08.12.2026 im iPad-Simulator (GitHub Actions, kein Mac nötig): Stick lesen, 24,6 MB/s, 10.000 Tracks ok. Am echten iPad noch nicht. |
 | Songs vorbereiten | ✅ Stark: Cues mit Regeln und Rezepten, Energie, Highlight-Loops, Demo. | Feinschliff, Abnahme mit Jamies echter Library. |
 | Set bauen | ✅ Set-Planer. | Studio-Look (Phase C). |
 | Zurück auf den Stick | 🟡 Cues direkt in die ANLZ-Dateien (Beta, 07.12.2026), mit Vorschau, Sicherung, Rücklesen und Zurückspielen. | Prüfung am echten Player. Playlists und neue Tracks (`export.pdb` schreiben) fehlen noch. |
 | FLX4 anstecken | 🟡 Anlernen und Vorlage in Chrome (Rechner, Android), noch nicht am echten Gerät geprüft. | iPad: kein Web MIDI, nur nativ (CoreMIDI). LED-Rückmeldung. |
 | Spielen im CDJ-Stil | 🟡 Performance-Modus: Engine im Audio-Thread, Keylock, Slip, Quantize, Mixer mit Auto-Gain, Kopfhörer (4 Kanäle oder Split), Beat-FX, Aufnahme → Set Master, „Was passt“. | Am echten FLX4 prüfen (Jog, Kanal 3/4), Stabilität über zwei Stunden (ADR-005). |
-| Auf jedem Gerät | ❌ Das iPad ist der Engpass. | Native Hülle. |
+| Auf jedem Gerät | 🟡 Das iPad ist der Engpass. Hülle (Spike) baut und läuft im Simulator. | Hülle um die echte App, dann TestFlight (Apple-Konto) für das echte iPad. |
 
 **Fazit:** Die Richtung stimmt, und Prep ist das stärkste Stück. Der kritische Pfad ist aber die **native iPad-Hülle**. Ohne sie gehen am iPad weder Stick noch FLX4 noch ein sauberer Kopfhörer-Ausgang. Zuletzt sind vor allem Teile entstanden, die am Rechner laufen; der größte unbekannte Block ist noch offen. **Nächster Schritt auf dem kritischen Pfad:** Hülle mit Capacitor (MIT) und iOS-Build auf GitHub Actions (macOS-Runner), damit Jamie ohne Mac-Befehle testen kann. Dafür braucht es ein Apple-Entwicklerkonto (Apple Developer Program) für TestFlight. Ein Build für den Simulator geht auch ohne Konto und beweist, dass die Hülle kompiliert.
 

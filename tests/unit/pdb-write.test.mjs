@@ -21,7 +21,10 @@ function unchangedExceptHeader(a, b, newPages, lp) {
 }
 
 test('DeviceSQL-Strings: kurz ASCII, sonst UTF-16, liest der eigene Leser zurück', () => {
-  for (const s of ['', 'Warm-up', 'Bässe & Höhen', 'x'.repeat(200), '日本']) {
+  assert.equal(pdbString('x'.repeat(125))[0], 0xfd); // kurz
+  assert.equal(pdbString('x'.repeat(126))[0], 0x40); // langes ASCII
+  assert.equal(pdbString('Bässe')[0], 0x90); // UTF-16
+  for (const s of ['', 'Warm-up', 'Bässe & Höhen', 'x'.repeat(125), 'x'.repeat(126), 'x'.repeat(200), '日本']) {
     const b = pdbString(s), dv = new DataView(b.buffer);
     assert.equal(RB.str(dv, 0), s);
   }

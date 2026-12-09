@@ -13,13 +13,19 @@ import { RB } from './rekordbox-pdb.js';
 
 const HEAD = 0x28, GROUP = 0x24, T_TREE = 7, T_ENTRY = 8;
 
-/** DeviceSQL-String: kurz (ASCII bis 126 Zeichen) oder lang als UTF-16LE. */
+/** DeviceSQL-String wie rekordbox: ASCII unter 126 Zeichen kurz, längeres ASCII lang (0x40), sonst UTF-16LE (0x90), ohne Abschluss. */
 export function pdbString(s) {
   s = String(s ?? '');
-  if (/^[\x20-\x7e]{0,126}$/.test(s)) {
+  if (/^[\x20-\x7e]{0,125}$/.test(s)) {
     const b = new Uint8Array(1 + s.length);
     b[0] = ((s.length + 1) << 1) | 1;
     for (let i = 0; i < s.length; i++) b[1 + i] = s.charCodeAt(i);
+    return b;
+  }
+  if (/^[\x20-\x7e]*$/.test(s)) {
+    const b = new Uint8Array(4 + s.length);
+    b[0] = 0x40; new DataView(b.buffer).setUint16(1, s.length + 4, true);
+    for (let i = 0; i < s.length; i++) b[4 + i] = s.charCodeAt(i);
     return b;
   }
   const n = s.length * 2, b = new Uint8Array(4 + n), dv = new DataView(b.buffer);
@@ -35,7 +41,7 @@ function fit(rows, i, lp) {
   let used = 0, n = 0;
   while (i + n < rows.length) {
     const k = n + 1, groups = Math.ceil(k / 16), u = used + rows[i + n].length;
-    if (HEAD + u + 2 * k + 4 * groups > lp || k > 0x7ff) break;
+    if (HEAD + u + 2 * k + 4 * groups + 8 > lp || k > 0x7ff) break; // 8 Byte Reserve wie rbxport
     used = u; n = k;
   }
   return n;
@@ -50,12 +56,14 @@ function dataPage(lp, idx, type, next, seq, rows) {
   const packed = (n & 0x1fff) | ((n & 0x7ff) << 13); // num_row_offsets (13 Bit) und num_rows (11 Bit)
   p[0x18] = packed & 0xff; p[0x19] = (packed >> 8) & 0xff; p[0x1a] = (packed >> 16) & 0xff; p[0x1b] = 0x24; // Datenseite
   dv.setUint16(0x1c, lp - HEAD - used - 2 * n - 4 * groups, true); dv.setUint16(0x1e, used, true);
+  // 0x20/0x22: Vermerk des letzten Schreibvorgangs (1 Zeile, Index der letzten). So stehen auch rekordbox-Seiten auf Jamies Stick da;
+  // er darf nie über die Zeilengruppen hinaus zeigen (rbxport-Doku: rekordbox 6.8.6 stürzte sonst ab).
   dv.setUint16(0x20, 1, true); dv.setUint16(0x22, Math.max(0, n - 1), true);
   for (let g = 0; g < groups; g++) {
     const base = lp - g * GROUP, k = Math.min(16, n - g * 16);
     for (let r = 0; r < k; r++) dv.setUint16(base - 6 - 2 * r, ofs[g * 16 + r], true);
     dv.setUint16(base - 4, k === 16 ? 0xffff : (1 << k) - 1, true);
-    dv.setUint16(base - 2, g === groups - 1 && k < 16 ? 1 << (k - 1) : 0, true); // wie rekordbox: Bit der zuletzt geschriebenen Zeile
+    dv.setUint16(base - 2, g === groups - 1 ? (1 << (k - 1)) & 0xffff : 0, true); // Schreib-Vermerk wie rekordbox: nur das Bit der zuletzt geschriebenen Zeile
   }
   return p;
 }

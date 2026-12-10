@@ -56,6 +56,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - Die Energie-Bewertung ist eine Heuristik. Im Zweifel zählt dein Ohr – eigener Wert per Klick.
 - **MP3-Versatz:** rekordbox zählt das Encoder-Delay mit, der Browser schneidet es ab (25 oder 51 ms). Die App misst den Versatz pro Track und rechnet ihn bei Analyse und Wiedergabe ein. Geschriebene Cues stehen immer in rekordbox-Zeit.
 - **Cues direkt auf den Stick (Beta):** Export → „Cues direkt auf den Stick“ schreibt die vorbereiteten Cues in die Analyse-Dateien eines rekordbox-Sticks, für CDJs ohne Laptop. Gleiche Regeln wie beim XML-Export (eigene Cues bleiben), Vorschau pro Track, Sicherung auf dem Stick, Rücklesen, „Sicherung zurückspielen“. Noch nicht an echter Hardware geprüft.
+- **Set auf den Stick (Beta):** Set-Planer → Exportieren → „Auf den Stick“ hängt das Set als neue Playlist an die `export.pdb` des Sticks. Vorhandene Playlists bleiben unberührt, Vorschau zeigt fehlende Tracks, Sicherung und Rücklesen wie bei den Cues. Für CDJ-3000 und ältere Player; der CDJ-3000X liest vermutlich nur OneLibrary. Noch nicht an echter Hardware geprüft.
 - **Active Loops:** Das rekordbox-XML hat dafür kein Feld. Auf dem Stick setzt die App die Markierung in den ANLZ-Dateien (mit Sicherung und Rücklesen), in der Sammlung schaltest du sie selbst.
 - Serato-Cues: aktuell nur MP3. Vorhandene Serato-Cues bleiben erhalten (außer „überschreiben“ ist an). Bei MP3s kann es zwischen rekordbox und Serato einen minimalen Zeitversatz geben – beim ersten Mal einen Cue in Serato gegenprüfen.
 

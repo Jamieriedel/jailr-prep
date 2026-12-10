@@ -64,3 +64,32 @@ export function adoptCollectionIds(stickLib, colLib) {
   walk(lib.playlists);
   return { lib, linked: map.size };
 }
+
+/**
+ * Set → Stick: welcher Track auf dem Stick (export.pdb) ist welcher Track im Set? Für „Set auf den Stick“.
+ * Regeln: 1. gleicher Pfad auf dem Stick (Track kam vom Stick), 2. gleicher Dateiname, 3. gleicher Titel und Artist.
+ * Bei 2 und 3 muss die Länge auf ±2 s passen und der Treffer eindeutig sein (sonst entscheidet die Dateigröße).
+ * Lieber kein Treffer als ein falscher.
+ * @param {{id:string, usbRel?:string, fname?:string, path?:string, title:string, artist:string, dur:number, size:number}[]} set
+ * @param {{id:number, path:string, title:string, artist:string, dur:number, size:number}[]} stick  Tracks aus RB.parse
+ * @returns {{ids:number[], missing:object[]}}  ids in Set-Reihenfolge (nur Treffer), missing = Set-Tracks ohne Treffer
+ */
+export function matchSetToStick(set, stick) {
+  const byPath = new Map(), byName = new Map(), byTitle = new Map();
+  const add = (m, k, s) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(s); };
+  for (const s of stick) {
+    const p = nfc(s.path || '').toLowerCase();
+    add(byPath, p, s); add(byName, p.split('/').pop(), s); add(byTitle, norm(s.title || '') + '|' + norm(s.artist || ''), s);
+  }
+  const ids = [], missing = [];
+  for (const t of set) {
+    const near = (s) => !s.dur || !t.dur || Math.abs(s.dur - t.dur) <= 2;
+    const pick = (c, chk = true) => { c = (c || []).filter((s) => !chk || near(s)); if (c.length > 1 && t.size) { const z = c.filter((s) => s.size === t.size); if (z.length) c = z; } return c.length === 1 ? c[0] : null; };
+    const fname = nfc(t.fname || (t.path || '').split(/[\\/]/).pop() || '').toLowerCase();
+    let s = t.usbRel ? pick(byPath.get(nfc(t.usbRel).toLowerCase()), false) : null;
+    if (!s && fname) s = pick(byName.get(fname));
+    if (!s && t.title) s = pick(byTitle.get(norm(t.title) + '|' + norm(t.artist || '')));
+    if (s) ids.push(s.id); else missing.push(t);
+  }
+  return { ids, missing };
+}

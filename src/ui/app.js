@@ -29,7 +29,8 @@ import { withHooks } from '../core/library/store.js';
 import { parseQuery, matchQuery, findDuplicates, cleanTags, COLORS } from '../core/library/query.js';
 import { readRekordboxXml, trackElement } from '../core/adapters/rekordbox-xml.js';
 import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
-import { linkTracks, isStickLoc } from '../core/adapters/link.js';
+import { linkTracks, isStickLoc, matchSetToStick } from '../core/adapters/link.js';
+import { addPlaylists, checkPlaylists } from '../core/formats/pdb-write.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
 import { initDecks, showDecks, deckAction, decksOn, deckLeds, render as renderDecks, DECKS } from './decks.js';
@@ -931,7 +932,7 @@ function renderPlan(){
   el.innerHTML=`<div class="pmain" id="pScroll"><div class="ptop">
    ${ts.length?`<div class="phead"><input class="pname" id="pName" value="${esc(PLAN.name)}" placeholder="Name des Sets" aria-label="Name des Sets"><span class="pstat">${ts.length} Tracks · ${hms(tot)} · <b class="${scCls(avg)}t">Übergänge ${avg}</b>${warns?` · <span class="flag">${warns} Warnung${warns>1?'en':''}</span>`:''}</span>
      <span class="pacts">${ts.length>1?'<button class="btn sm" id="pAllHear" data-p="hear"><svg class="hi" viewBox="0 0 24 24">'+ICO_PLAY+'</svg><span>'+(MIX.all&&MIX.st!=='stop'?'Stopp':'Übergänge anhören')+'</span></button>':''}<button class="btn sm ghost icon" data-p="undo" ${PLAN.hist.length?'':'disabled'} title="Rückgängig (⌘Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><span class="menu-wrap"><button class="btn sm ghost icon" data-menu="pMenu" aria-label="Mehr" title="Mehr">⋯</button><span class="menu" id="pMenu"><button data-p="shuffle"><div>Andere Variante<small>Fixierte Tracks bleiben</small></div></button><button data-p="redo" ${PLAN.redo.length?'':'disabled'}><div>Wiederholen</div></button><button data-p="save"><div>Set speichern</div></button><button data-p="clear"><div>Set leeren</div></button></span></span>
-     <span class="menu-wrap"><button class="btn sm" data-menu="pEx">Exportieren</button><span class="menu" id="pEx"><button data-p="xml"><div>rekordbox-Playlist<small>In genau dieser Reihenfolge</small></div></button><button data-p="serato"><div>Serato-Crate</div></button><button data-p="share"><div>Teilen<small>Als Link, ohne Musik</small></div></button></span></span></span></div>`:`<div class="phead"><span class="pname pnone">Set-Planer</span><span class="pstat">noch kein Set</span></div>`}
+     <span class="menu-wrap"><button class="btn sm" data-menu="pEx">Exportieren</button><span class="menu" id="pEx"><button data-p="xml"><div>rekordbox-Playlist<small>In genau dieser Reihenfolge</small></div></button><button data-p="serato"><div>Serato-Crate</div></button><button data-p="share"><div>Teilen<small>Als Link, ohne Musik</small></div></button><button data-p="stick"><div>Auf den Stick<small>Beta: als Playlist in die export.pdb</small></div></button></span></span></span></div>`:`<div class="phead"><span class="pname pnone">Set-Planer</span><span class="pstat">noch kein Set</span></div>`}
    <div class="pset">
     <details class="pdrop" data-d="p" ${PLAN.open.p?'open':''}><summary class="btn">${esc(src)}</summary><div class="ppop">${[[-1,'Collection',state.order.length],...state.playlists.map((p,i)=>[i,p.name,p.ids.length])].filter(x=>x[2]).map(([i,n,c])=>`<label class="pchk"><input type="checkbox" data-pl1="${i}" ${PLAN.pls.has(i)?'checked':''}> ${esc(n)} <small>${c}</small></label>`).join('')}</div></details>
     <span class="pin"><input type="number" class="inp" id="pMin" min="10" max="480" step="5" value="${PLAN.min}" ${PLAN.all?'disabled':''} aria-label="Ziel-Dauer in Minuten"> min</span>
@@ -992,7 +993,7 @@ function bindPlan(){
       if(a==='build'||a==='shuffle'){PLAN.open.p=false;PLAN.seed=a==='shuffle'?PLAN.seed+1:1;buildSet();$('#pScroll').scrollTop=0}
       else if(a==='undo')planStep(PLAN.hist,PLAN.redo);else if(a==='redo')planStep(PLAN.redo,PLAN.hist);
       else if(a==='analyze')analyzeIds(poolIds());else if(a==='hear'){if(MIX.all&&MIX.st!=='stop')MIX.stop();else{MIX.all=true;MIX.play(MIX.i||1)}}else if(a==='closeSug'){PLAN.sel=null;renderPlan()}else if(a==='moreSug'){PLAN.moreSug=true;renderPlan()}
-      else if(a==='share')openModal('share');else if(a==='xml')openModal('planxml');else if(a==='serato')planSerato();
+      else if(a==='share')openModal('share');else if(a==='stick')stickSet();else if(a==='xml')openModal('planxml');else if(a==='serato')planSerato();
       else if(a==='clear')planDo(()=>{PLAN.ids=[];PLAN.lock.clear();PLAN.sel=null});
       else if(a==='save'){const n=planName(),d=withVersion(planData(),await IDB.get('sets',n));await IDB.put('sets',n,d);PLAN.vers[n]=verAts(d);if(!PLAN.names.includes(n))PLAN.names.push(n);toast(`Set „${n}“ gespeichert`);renderPlan()}return}
     if(b=q('[data-load]')){const d=await IDB.get('sets',b.dataset.load);if(d){PLAN.hist.push(planSnap());const miss=planApply(d);planSave();renderPlan();toast(miss?`${miss} Tracks dieses Sets sind nicht in der geladenen Library`:'Set geladen')}return}
@@ -1138,6 +1139,39 @@ async function stickCues(mode='plan'){
   catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
 async function stickWrite(ctx){closeModal();scanMsg(true,'Cues werden auf den Stick geschrieben…');const r=await STK.write(ctx.root,ctx.R);scanMsg(false);
   toast(`${r.ok} Tracks haben jetzt ihre Cues auf dem Stick${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}. Sicherung: WAVR/Stick-Sicherung/${r.stamp}. Stick vor dem Abziehen auswerfen.`,r.err.length>0)}
+/* ================= Set on the stick (Stufe 3, Beta) =================
+   Adds the set as a new playlist to PIONEER/rekordbox/export.pdb (src/core/formats/pdb-write.js): only new pages and the header change.
+   Same safety net as the cues: preview, file unchanged since the preview, backup (WAVR/Stick-Sicherung/<time>/PIONEER/rekordbox/export.pdb),
+   write, read back byte-equal, checkPlaylists (old playlists and tracks unchanged, new one exactly as planned). Any failure: original goes back. */
+const STKSET={
+  async plan(pio){
+    const fh=await ACT.file(pio,'rekordbox/export.pdb');if(!fh)throw new Error('Kein rekordbox-Stick: export.pdb fehlt');
+    const ab=await(await fh.getFile()).arrayBuffer(),lib=RB.parse(ab),ts=PLAN.ids.map(id=>state.tracks.get(id)).filter(Boolean),m=matchSetToStick(ts,lib.tracks);
+    const taken=new Set(lib.tree.map(x=>nfc(x.name).toLowerCase())),base=planName().slice(0,120);let name=base;for(let i=2;taken.has(nfc(name).toLowerCase());i++)name=`${base} (${i})`;
+    return{fh,old:new Uint8Array(ab),name,ids:m.ids,missing:m.missing.map(t=>t.title||t.fname||'?'),total:ts.length,lists:lib.tree.filter(x=>!x.folder).length}},
+  async write(root,P){
+    const now=new Uint8Array(await(await P.fh.getFile()).arrayBuffer());if(!STK.same(now,P.old))throw new Error('export.pdb hat sich seit der Vorschau geändert. Bitte noch mal.');
+    const lists=[{name:P.name,tracks:P.ids}],out=addPlaylists(P.old.slice().buffer,lists),nb=new Uint8Array(out.buf);
+    const pre=checkPlaylists(P.old.slice().buffer,out.buf,lists,out.ids);if(pre.length)throw new Error('Vorab-Prüfung: '+pre[0]);
+    const stamp=today()+' '+new Date().toTimeString().slice(0,8).replace(/:/g,'-'),at=`WAVR/Stick-Sicherung/${stamp}/PIONEER/rekordbox/export.pdb`;
+    await writeFileAt(root,at,P.old);if(!STK.same(new Uint8Array(await(await readFileAt(root,at)).arrayBuffer()),P.old))throw new Error('Sicherung ließ sich nicht prüfen');
+    try{await writeFile(P.fh,nb);const back=await(await P.fh.getFile()).arrayBuffer();
+      if(!STK.same(new Uint8Array(back),nb))throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');const ck=checkPlaylists(P.old.slice().buffer,back,lists,out.ids);if(ck.length)throw new Error('Prüfung: '+ck[0])}
+    catch(e){let msg=e.message||e.name;try{await writeFile(P.fh,P.old);if(!STK.same(new Uint8Array(await(await P.fh.getFile()).arrayBuffer()),P.old))throw 0;msg+='. Original ist wieder drauf.'}catch(x){msg+='. Original nicht zurückgeschrieben, bitte „Sicherung zurückspielen“.'}throw new Error(msg)}
+    return{stamp,n:P.ids.length}}
+};
+async function stickSet(){
+  if(!PLAN.ids.length){toast('Das Set ist noch leer.',1);return}
+  if(!dirApi()){toast('Geht nur in Chrome oder Edge am Rechner. Am iPad kommt das mit der App.',1);return}
+  let h;try{h=await pickDirectory({id:'jailr-music',mode:'readwrite',...(state.stickHandle?{startIn:state.stickHandle}:{})})}catch(e){if(e.name!=='AbortError')toast('Auswahl fehlgeschlagen: '+e.message,1);return}
+  try{scanMsg(true,'Stick wird gelesen…');const sp=await stickParts(h);
+    if(!sp.pio)throw new Error('Kein PIONEER-Ordner gefunden. Bitte den Stick selbst wählen.');
+    if(!sp.root)throw new Error('Bitte den Stick selbst wählen, nicht nur den PIONEER-Ordner. Sonst kann die App keine Sicherung anlegen.');
+    const P=await STKSET.plan(sp.pio);scanMsg(false);openModal('stickset',{P,root:sp.root})}
+  catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
+async function stickSetWrite(ctx){closeModal();scanMsg(true,'Playlist wird auf den Stick geschrieben…');
+  try{const r=await STKSET.write(ctx.root,ctx.P);toast(`Playlist „${ctx.P.name}“ mit ${r.n} Tracks ist auf dem Stick. Sicherung: WAVR/Stick-Sicherung/${r.stamp}. Stick vor dem Abziehen auswerfen.`)}
+  catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
 async function activeLoops(on=true){
   if(!dirApi()){toast('Geht nur in Chrome oder Edge am Rechner.',1);return}
   let h;try{h=await pickDirectory({id:'jailr-music',mode:'readwrite',...(state.stickHandle?{startIn:state.stickHandle}:{})})}catch(e){if(e.name!=='AbortError')toast('Auswahl fehlgeschlagen: '+e.message,1);return}
@@ -1728,9 +1762,16 @@ function openModal(kind,ctx){
     ${R.jobs.length?`<div class="diff"><table><thead><tr><th>Track</th><th>neu</th><th>ersetzt</th><th>bleibt</th></tr></thead><tbody>${R.jobs.map(j=>`<tr><td>${esc(j.title)}</td><td>${j.add.filter(x=>!j.repl.includes(x)).join(' ')||'–'} + Loop</td><td>${j.repl.join(' ')||'–'}</td><td>${j.keep.join(' ')||'–'}</td></tr>`).join('')}</tbody></table></div>`:''}
     ${R.skip.length?`<details><summary>${R.skip.length} übersprungen</summary><ul class="pnote">${R.skip.slice(0,50).map(([n,w])=>`<li>${esc(n)}: ${esc(w)}</li>`).join('')}</ul></details>`:''}
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkGo" ${R.jobs.length?'':'disabled'}>${R.jobs.length} Tracks schreiben</button></div>`;
+  }else if(kind==='stickset'){const{P}=ctx,miss=P.missing.length;
+    h=`<h2>Set auf den Stick</h2><p class="sub">Neue Playlist „${esc(P.name)}“ in der export.pdb, neben ${P.lists} vorhandenen.</p><div class="body">
+    <div class="sum"><div><b>${P.ids.length}</b><span>Tracks in der Playlist</span></div><div><b>${miss}</b><span>nicht auf dem Stick</span></div></div>
+    ${!P.ids.length?'<div class="note warn">Kein Track des Sets liegt auf diesem Stick. Erst die Tracks mit rekordbox auf den Stick exportieren.</div>':''}
+    ${miss?`<details${P.ids.length?'':' open'}><summary>${miss} Track${miss>1?'s fehlen':' fehlt'} in der Playlist</summary><ul class="pnote">${P.missing.slice(0,50).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}
+    <div class="note">Beta. Vorher wird die export.pdb gesichert, danach zurückgelesen und geprüft. Vorhandene Playlists und Tracks bleiben, wie sie sind. CDJ-3000 und ältere Player lesen die Playlist. CDJ-3000X und neuere lesen vermutlich nur die neue Datenbank (OneLibrary), dort fehlt sie. Exportiert rekordbox später wieder auf den Stick, kann die Playlist verschwinden.</div>
+    </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkSetGo" ${P.ids.length?'':'disabled'}>Playlist schreiben</button></div>`;
   }else if(kind==='stickrestore'){const{B}=ctx,b=B[0];
     h=`<h2>Sicherung zurückspielen</h2><p class="sub">${B.length?`${B.length} Sicherung${B.length>1?'en':''} auf dem Stick. Zurückgespielt wird die neueste.`:'Auf diesem Stick liegt keine Sicherung von WAVR.'}</p><div class="body">
-    ${b?`<div class="note">Stand <b>${esc(b[0])}</b>: ${b[1].length} Dateien. Damit stehen in diesen Tracks wieder die Cues von vorher. Andere Dateien bleiben, wie sie sind.</div>`:''}
+    ${b?`<div class="note">Stand <b>${esc(b[0])}</b>: ${b[1].length} Datei${b[1].length>1?'en':''}. ${b[1].some(f=>/\.pdb$/i.test(f[0]))?'Damit sind die Playlists wieder wie vorher. ':''}${b[1].some(f=>/USBANLZ/i.test(f[0]))?'Damit stehen in diesen Tracks wieder die Cues von vorher. ':''}Andere Dateien bleiben, wie sie sind.</div>`:''}
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkRestoreGo" ${b?'':'disabled'}>Zurückspielen</button></div>`;
   }else if(kind==='active'){const{R,on,root}=ctx;
     h=`<h2>${on?'Active Loops setzen':'Active Loops ausschalten'}</h2><p class="sub">${R.total} Tracks auf dem Stick gelesen.</p><div class="body">
@@ -1832,7 +1873,7 @@ $('#btnExport').dataset.menu='exportMenu';
 document.addEventListener('click',e=>{if(e.target.closest('[data-legal],#btnLegal')){openModal('legal');document.body.classList.remove('showside')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]'),id=b&&b.dataset.menu;if(b&&!b.disabled){const m=$('#'+id),on=!m.classList.contains('open');$$('.menu.open').forEach(x=>x.classList.remove('open'));m.classList.toggle('open',on);return}if(!e.target.closest('.menu.keep'))$$('.menu.open').forEach(x=>x.classList.remove('open'))});
 $('#exportMenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#exportMenu').classList.remove('open');if(b.dataset.act==='csv')exportCsv();else if(b.dataset.act==='share')openModal('share');else if(b.dataset.act==='active')openModal('activeintro');else if(b.dataset.act==='stick')openModal('stickintro');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='xml')openModal('planxml');else if(PLAN.on&&PLAN.ids.length&&b.dataset.act==='serato')planSerato();else openModal(b.dataset.act)};
-$('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='stkPick'){closeModal();stickCues()}if(a.dataset.act==='stkRestore'){closeModal();stickCues('restore')}if(a.dataset.act==='stkGo')stickWrite(modalCtx);if(a.dataset.act==='stkRestoreGo'){const c=modalCtx;closeModal();scanMsg(true,'Sicherung wird zurückgespielt…');STK.restore(c.root,c.B[0][1]).then(r=>{scanMsg(false);toast(`${r.ok} Dateien zurückgespielt${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}.`,r.err.length>0)})}if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
+$('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='stkPick'){closeModal();stickCues()}if(a.dataset.act==='stkRestore'){closeModal();stickCues('restore')}if(a.dataset.act==='stkGo')stickWrite(modalCtx);if(a.dataset.act==='stkSetGo')stickSetWrite(modalCtx);if(a.dataset.act==='stkRestoreGo'){const c=modalCtx;closeModal();scanMsg(true,'Sicherung wird zurückgespielt…');STK.restore(c.root,c.B[0][1]).then(r=>{scanMsg(false);toast(`${r.ok} Dateien zurückgespielt${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}.`,r.err.length>0)})}if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
 function saveMeta(reset){const t=state.tracks.get(state.focus);if(!t)return;applyMeta(t);let meta=null;
   if(!reset){meta={};for(const[k]of META){const v=$('#me_'+k).value.trim();if(v!==String(t.orig[k]??''))meta[k]=v}if(!Object.keys(meta).length)meta=null}
   if(meta&&meta.keyRaw&&!parseKey(meta.keyRaw)){toast('Key nicht erkannt – z.B. 8A, Am oder F#m',1);return}

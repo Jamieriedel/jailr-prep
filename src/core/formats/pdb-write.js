@@ -107,9 +107,14 @@ export function addPlaylists(buf, lists) {
   const pagesOld = buf.byteLength / lp, used = new Set([0]);
   for (const t of tables) { let p = t.first; const seen = new Set(); while (!seen.has(p) && p < pagesOld) { seen.add(p); used.add(p); if (p === t.last) break; p = dv0.getUint32(p * lp + 12, true); } }
   const emptyCount = new Map(); for (const t of tables) emptyCount.set(t.empty, (emptyCount.get(t.empty) || 0) + 1);
-  let nextUnused = Math.max(dv0.getUint32(0x0c, true), pagesOld);
+  // Neue Seiten ab next_unused_page wie rekordbox; belegte oder nicht leere Seiten werden übersprungen
+  // (rekordbox legt manche Dateien größer an, als next_unused_page sagt).
+  let nextUnused = dv0.getUint32(0x0c, true);
   const isFree = (p) => !used.has(p) && (p >= pagesOld || src.subarray(p * lp, (p + 1) * lp).every((x) => x === 0));
-  const alloc = () => { while (used.has(nextUnused)) nextUnused++; const p = nextUnused++; used.add(p); return p; };
+  const alloc = () => { while (!isFree(nextUnused)) nextUnused++; const p = nextUnused++; used.add(p); return p; };
+  // Schreib-Generation pro Tabelle (0x10 der Seiten): höchster Wert der Kette + 1, wie rekordbox (fragmede/rekordbox-pdb, MIT)
+  const genOf = (t) => { let g = 0, p = t.first; const seen = new Set(); while (!seen.has(p) && p < pagesOld) { seen.add(p); g = Math.max(g, dv0.getUint32(p * lp + 0x10, true)); if (p === t.last) break; p = dv0.getUint32(p * lp + 12, true); } return g + 1; };
+  const isIndex = (p) => p < pagesOld && (src[p * lp + 0x1b] & 0x40) !== 0;
   const writes = new Map(), patch = []; // Seite → Bytes; [Offset, u32] für bestehende Seiten
   const newPages = [];
   const place = (t, rows, type) => {
@@ -123,11 +128,14 @@ export function addPlaylists(buf, lists) {
       const cand = alloc(); // neue freie Seite der Tabelle, wie rekordbox: next der letzten Seite = empty_candidate
       if (writes.has(t.last)) new DataView(writes.get(t.last).buffer).setUint32(0x0c, pg, true);
       else if (dv0.getUint32(t.last * lp + 12, true) !== pg) patch.push([t.last * lp + 12, pg]);
-      writes.set(pg, dataPage(lp, pg, type, cand, seqNext, rows.slice(i, i + n)));
+      // Leere Tabelle: Die Indexseite nennt im Heap ihre erste Datenseite (sonst 0x03ffffff)
+      if (isIndex(t.last) && dv0.getUint32(t.last * lp + HEAD + 4, true) === 0x03ffffff) patch.push([t.last * lp + HEAD + 4, pg]);
+      writes.set(pg, dataPage(lp, pg, type, cand, t.gen, rows.slice(i, i + n)));
       newPages.push(pg); used.delete(cand); emptyCount.set(cand, 1);
       t.last = pg; t.empty = cand; i += n;
     }
   };
+  tree.gen = genOf(tree); ent.gen = genOf(ent);
   place(tree, treeRows, T_TREE);
   place(ent, entryRows, T_ENTRY);
 

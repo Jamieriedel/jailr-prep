@@ -10,6 +10,8 @@ const root = path.resolve(import.meta.dirname, '..', 'fixtures');
 const load = (p) => { const b = fs.readFileSync(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 const FIX = path.join(root, 'generated/stick/JAILRSTICK/PIONEER/rekordbox/export.pdb');
 const REAL = path.join(root, 'private/stick/PIONEER/rekordbox/export.pdb');
+const RB_ONE = path.join(root, 'third-party/rekordbox-pdb/one-song-export.pdb'); // von rekordbox geschrieben (MIT, siehe README dort)
+const RB_BIG = path.join(root, 'third-party/rekordbox-pdb/bigger-export.pdb');
 
 function unchangedExceptHeader(a, b, newPages, lp) {
   const x = new Uint8Array(a), y = new Uint8Array(b), changed = [];
@@ -66,4 +68,47 @@ test('Echter Stick (nur lokal): anhängen, rücklesen, nur Kopfseite und neue Se
   const r = addPlaylists(old, lists);
   assert.deepEqual(checkPlaylists(old, r.buf, lists, r.ids), []);
   assert.deepEqual(unchangedExceptHeader(old, r.buf, r.pages, lp), []); // rekordbox zeigt mit next schon auf die freie Seite
+});
+
+for (const [name, file] of [['ein Track', RB_ONE], ['12 Tracks, Datei größer als next_unused_page', RB_BIG]]) {
+  test(`rekordbox-Export (${name}): anhängen, rücklesen, nur Kopf und neue Seiten geändert, Generation wie rekordbox`, () => {
+    const old = load(file), db = RB.parse(old), dv = new DataView(old), lp = dv.getUint32(4, true);
+    const lists = [{ name: 'WAVR Set', tracks: db.tracks.map((t) => t.id).reverse() }];
+    const r = addPlaylists(old, lists);
+    assert.deepEqual(checkPlaylists(old, r.buf, lists, r.ids), []);
+    assert.deepEqual(unchangedExceptHeader(old, r.buf, r.pages, lp), []);
+    const nv = new DataView(r.buf);
+    assert.equal(nv.getUint32(0x14, true), dv.getUint32(0x14, true) + 1); // Sequenz +1
+    for (const p of r.pages) {
+      const type = nv.getUint32(p * lp + 8, true), t = [...Array(dv.getUint32(8, true)).keys()].map((i) => 0x1c + i * 16).find((o) => dv.getUint32(o, true) === type);
+      let g = 0, q = dv.getUint32(t + 8, true); for (;;) { g = Math.max(g, dv.getUint32(q * lp + 0x10, true)); if (q === dv.getUint32(t + 12, true)) break; q = dv.getUint32(q * lp + 12, true); }
+      assert.equal(nv.getUint32(p * lp + 0x10, true), g + 1);
+      assert.ok(p >= dv.getUint32(0x0c, true) || dv.getUint32(t + 4, true) === p, `Seite ${p} kommt nicht aus next_unused/empty_candidate`);
+    }
+  });
+}
+
+test('Stick ohne Playlists: Indexseite zeigt danach auf die erste Datenseite', () => {
+  // Aus einem rekordbox-Export einen Stick ohne Playlists machen: Tabellen 7 und 8 bestehen nur aus ihrer Indexseite
+  const b = new Uint8Array(load(RB_ONE).slice(0)), dv = new DataView(b.buffer), lp = dv.getUint32(4, true);
+  for (let i = 0; i < dv.getUint32(8, true); i++) {
+    const o = 0x1c + i * 16, type = dv.getUint32(o, true);
+    if (type !== 7 && type !== 8) continue;
+    const first = dv.getUint32(o + 8, true), empty = dv.getUint32(o + 4, true);
+    b.fill(0, dv.getUint32(o + 12, true) * lp, (dv.getUint32(o + 12, true) + 1) * lp);
+    dv.setUint32(o + 12, first, true); dv.setUint32(first * lp + 12, empty, true); dv.setUint32(first * lp + 0x28 + 4, 0x03ffffff, true);
+  }
+  const old = b.buffer, db = RB.parse(old);
+  assert.equal(db.tree.length, 0); assert.equal(db.entries.length, 0);
+  const lists = [{ name: 'Erstes Set', tracks: db.tracks.map((t) => t.id) }];
+  const r = addPlaylists(old, lists);
+  assert.deepEqual(checkPlaylists(old, r.buf, lists, r.ids), []);
+  const nv = new DataView(r.buf);
+  for (let i = 0; i < nv.getUint32(8, true); i++) {
+    const o = 0x1c + i * 16, type = nv.getUint32(o, true);
+    if (type !== 7 && type !== 8) continue;
+    const first = nv.getUint32(o + 8, true), data = nv.getUint32(first * lp + 0x28 + 4, true);
+    assert.equal(nv.getUint32(first * lp + 12, true), data, 'next der Indexseite');
+    assert.equal(nv.getUint32(o + 12, true), data, 'letzte Seite');
+  }
 });

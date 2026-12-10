@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { linkTracks, adoptCollectionIds } from '../../src/core/adapters/link.js';
+import { linkTracks, adoptCollectionIds, matchSetToStick } from '../../src/core/adapters/link.js';
 import { readRekordboxStick } from '../../src/core/adapters/rekordbox-stick.js';
 import { readRekordboxXml } from '../../src/core/adapters/rekordbox-xml.js';
 import * as M from '../../src/core/model/index.js';
@@ -54,4 +54,24 @@ test('echter Stick + echte Collection (nur lokal): 479 von 479, eindeutig', { sk
   assert.equal(new Set(lib.order).size, 479);
   assert.deepEqual(M.check(lib), []);
   for (const id of lib.order) { const t = lib.tracks[id], c = col.tracks[id]; assert.ok(c, id); assert.ok(Math.abs(c.duration - t.duration) <= 2, id); }
+});
+
+test('Set → Stick: Pfad, Dateiname, Titel + Artist; mehrdeutig oder zu lang → fehlt', () => {
+  const stick = [
+    { id: 1, path: '/Contents/A/One.mp3', title: 'One', artist: 'A', dur: 300, size: 10 },
+    { id: 2, path: '/Contents/B/Two.mp3', title: 'Two', artist: 'B', dur: 300, size: 10 },
+    { id: 3, path: '/Contents/C/Three.mp3', title: 'Drei', artist: 'Ç', dur: 200, size: 10 },
+    { id: 4, path: '/Contents/D/Dup.mp3', title: 'Dup', artist: 'D', dur: 300, size: 10 },
+    { id: 5, path: '/Contents/E/Dup.mp3', title: 'Dup', artist: 'D', dur: 300, size: 10 },
+  ];
+  const set = [
+    { id: 'x3', usbRel: '/contents/c/three.mp3', title: 'egal', artist: '', dur: 999, size: 0 },
+    { id: 'x1', fname: 'One.mp3', title: '', artist: '', dur: 301, size: 0 },
+    { id: 'x2', path: 'C:\\Music\\other.mp3', title: 'two', artist: 'b', dur: 299, size: 0 },
+    { id: 'x9', fname: 'One.mp3', title: 'One', artist: 'A', dur: 100, size: 0 },
+    { id: 'xd', fname: 'Dup.mp3', title: 'Dup', artist: 'D', dur: 300, size: 0 },
+  ];
+  const r = matchSetToStick(set, stick);
+  assert.deepEqual(r.ids, [3, 1, 2]);
+  assert.deepEqual(r.missing.map((t) => t.id), ['x9', 'xd']);
 });

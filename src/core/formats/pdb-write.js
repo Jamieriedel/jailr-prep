@@ -1,4 +1,4 @@
-// export.pdb: Playlists hinzufügen (Forschungs-Spike Stufe 3, noch nicht in der App). Kein DOM.
+// export.pdb: Playlists hinzufügen (Stufe 3, „Set auf den Stick“ im Set-Planer, Beta). Kein DOM.
 // Eigene Implementierung nach der offenen Formatbeschreibung von Deep Symmetry (wie der Leser in rekordbox-pdb.js).
 //
 // Grundsatz: so wenig wie möglich anfassen. Neue Zeilen kommen auf neue Datenseiten am Ende der Tabellen-Kette.
@@ -7,7 +7,7 @@
 // next_unused_page, die Sequenznummer und pro Tabelle last_page und empty_candidate.
 // Indexseiten (erste Seite jeder Tabelle) bleiben unverändert: Sie verweisen auch bei rekordbox nicht auf jede Datenseite.
 //
-// Nicht abgedeckt: exportLibrary.db (OneLibrary, verschlüsselt), die neuere Player statt export.pdb lesen können.
+// Nicht abgedeckt: exportLibrary.db (OneLibrary, verschlüsselt), die neuere Player statt export.pdb lesen. Lesen und Abgleich: onelibrary.js.
 // Ob ein Player die neuen Playlists zeigt, ist am echten Gerät zu prüfen (ROADMAP Stufe 3).
 import { RB } from './rekordbox-pdb.js';
 

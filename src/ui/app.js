@@ -31,6 +31,7 @@ import { readRekordboxXml, trackElement } from '../core/adapters/rekordbox-xml.j
 import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
 import { linkTracks, isStickLoc, matchSetToStick } from '../core/adapters/link.js';
 import { addPlaylists, checkPlaylists } from '../core/formats/pdb-write.js';
+import { decryptOneLibrary, readOneLibrary, compareLibraries } from '../core/formats/onelibrary.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
 import { initDecks, showDecks, deckAction, decksOn, deckLeds, render as renderDecks, DECKS } from './decks.js';
@@ -133,7 +134,8 @@ async function loadUsb(files,volHint){
   const vol=volHint||(root.split('/').filter(Boolean).pop())||'USB';
   const fm=new Map(files.map(f=>[nfc(relOf(f)).toLowerCase(),f]));
   const get=p=>fm.get(nfc(root+String(p).replace(/^\//,'')).toLowerCase());
-  const{lib:L,previews}=await readRekordboxStick({pdb:await pdbF.arrayBuffer(),volume:vol,idOf:String,read:async rel=>{const f=get(rel);return f?f.arrayBuffer():null}});
+  const pdbBuf=await pdbF.arrayBuffer();
+  const{lib:L,previews}=await readRekordboxStick({pdb:pdbBuf,volume:vol,idOf:String,read:async rel=>{const f=get(rel);return f?f.arrayBuffer():null}});
   resetLib();state.source='usb';state.libName=vol+' (USB)';state.volName=vol;state.usbRoot=root;state.product='';
   for(const id of L.order){const m=L.tracks[id],f=m.files[0];
     const t=mkTrack({id,title:m.title,artist:m.artist,album:m.album,genre:m.genre,bpm:m.bpm,keyRaw:m.key,dur:m.duration,size:f.size,rating:RATING_VAL[m.rating]||0,
@@ -147,7 +149,15 @@ async function loadUsb(files,volHint){
   loadTree(L.playlists);
   addFiles(files,true);
   afterLoad();
+  const oneF=get('PIONEER/rekordbox/exportLibrary.db');state.oneLib=null;if(oneF)checkOneLib(pdbBuf,oneF);
 }
+/* Zweite Library auf dem Stick (OneLibrary, exportLibrary.db, rekordbox 7): nur lesen und mit export.pdb abgleichen (Stufe 3, Schritt 1).
+   Läuft im Hintergrund und ändert nichts. Das Ergebnis steht in state.oneLib und in der Statuszeile. */
+async function checkOneLib(pdbBuf,f){
+  try{const one=readOneLibrary(await decryptOneLibrary(await f.arrayBuffer())),c=compareLibraries(RB.parse(pdbBuf),one);state.oneLib={...c,device:one.property?.deviceName||''};
+    if(c.same)toast(`Stick hat zwei Libraries (export.pdb und OneLibrary). Beide stimmen überein: ${c.tracks[1]} Tracks, ${c.playlists[1]} Playlists.`);
+    else toast(`Die zwei Libraries auf dem Stick weichen voneinander ab: ${c.diffs.slice(0,2).join('; ')}${c.diffs.length>2?` und ${c.diffs.length-2} weitere`:''}. Am besten in rekordbox neu exportieren.`,1)}
+  catch(e){state.oneLib={error:e.message||String(e)};toast('Die neue Library auf dem Stick (OneLibrary) ließ sich nicht lesen: '+state.oneLib.error,1)}}
 const META=[['title','Titel'],['artist','Artist'],['album','Album'],['genre','Genre'],['keyRaw','Key'],['comments','Kommentar']];
 function applyMeta(t){LIB.ver++;if(!t.orig)t.orig=Object.fromEntries(META.map(([k])=>[k,t[k]]));const me=(t.manual&&t.manual.meta)||{};for(const[k]of META)t[k]=me[k]!=null?me[k]:t.orig[k];
   t.key=parseKey(t.keyRaw);t.cam=t.key?t.key.n+t.key.l:'';t.keyName=t.key?(CAM2KEY[t.cam]||t.keyRaw):t.keyRaw}
@@ -1148,7 +1158,7 @@ const STKSET={
     const fh=await ACT.file(pio,'rekordbox/export.pdb');if(!fh)throw new Error('Kein rekordbox-Stick: export.pdb fehlt');
     const ab=await(await fh.getFile()).arrayBuffer(),lib=RB.parse(ab),ts=PLAN.ids.map(id=>state.tracks.get(id)).filter(Boolean),m=matchSetToStick(ts,lib.tracks);
     const taken=new Set(lib.tree.map(x=>nfc(x.name).toLowerCase())),base=planName().slice(0,120);let name=base;for(let i=2;taken.has(nfc(name).toLowerCase());i++)name=`${base} (${i})`;
-    return{fh,old:new Uint8Array(ab),name,ids:m.ids,missing:m.missing.map(t=>t.title||t.fname||'?'),total:ts.length,lists:lib.tree.filter(x=>!x.folder).length}},
+    return{fh,old:new Uint8Array(ab),name,ids:m.ids,missing:m.missing.map(t=>t.title||t.fname||'?'),total:ts.length,lists:lib.tree.filter(x=>!x.folder).length,one:!!(await ACT.file(pio,'rekordbox/exportLibrary.db'))}},
   async write(root,P){
     const now=new Uint8Array(await(await P.fh.getFile()).arrayBuffer());if(!STK.same(now,P.old))throw new Error('export.pdb hat sich seit der Vorschau geändert. Bitte noch mal.');
     const lists=[{name:P.name,tracks:P.ids}],out=addPlaylists(P.old.slice().buffer,lists),nb=new Uint8Array(out.buf);
@@ -1767,6 +1777,7 @@ function openModal(kind,ctx){
     <div class="sum"><div><b>${P.ids.length}</b><span>Tracks in der Playlist</span></div><div><b>${miss}</b><span>nicht auf dem Stick</span></div></div>
     ${!P.ids.length?'<div class="note warn">Kein Track des Sets liegt auf diesem Stick. Erst die Tracks mit rekordbox auf den Stick exportieren.</div>':''}
     ${miss?`<details${P.ids.length?'':' open'}><summary>${miss} Track${miss>1?'s fehlen':' fehlt'} in der Playlist</summary><ul class="pnote">${P.missing.slice(0,50).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}
+    ${P.one?'<div class="note warn">Auf diesem Stick liegt auch die neue Library (OneLibrary, für CDJ-3000X und neuere). In die kommt die Playlist noch nicht, das ist der nächste Schritt.</div>':''}
     <div class="note">Beta. Vorher wird die export.pdb gesichert, danach zurückgelesen und geprüft. Vorhandene Playlists und Tracks bleiben, wie sie sind. CDJ-3000 und ältere Player lesen die Playlist. CDJ-3000X und neuere lesen vermutlich nur die neue Datenbank (OneLibrary), dort fehlt sie. Exportiert rekordbox später wieder auf den Stick, kann die Playlist verschwinden.</div>
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkSetGo" ${P.ids.length?'':'disabled'}>Playlist schreiben</button></div>`;
   }else if(kind==='stickrestore'){const{B}=ctx,b=B[0];

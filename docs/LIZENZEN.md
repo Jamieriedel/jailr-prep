@@ -44,6 +44,9 @@
 | Was | Lizenz | Hinweis |
 |---|---|---|
 | Space Grotesk (Schrift) | SIL Open Font License | Lizenztext liegt in `src/FONT-LICENSE-OFL.txt`. |
+| pyrekordbox (Dylan Jones) | MIT | Nur ein Wert übernommen: das feste Passwort der OneLibrary (`exportLibrary.db`), verschleiert in `src/core/formats/onelibrary.js`. Kein Code übernommen. Hinweis mit Lizenz gehört bei der Veröffentlichung in die Drittanbieter-Hinweise der App. |
+| SQLCipher-Dateiformat (Zetetic) | BSD-3-Clause (Bibliothek) | Nicht eingebunden. `src/core/formats/sqlcipher.js` ist eine eigene Umsetzung des öffentlich beschriebenen Formats mit WebCrypto. |
+| SQLite-Dateiformat | Public Domain | Nicht eingebunden. `src/core/formats/sqlite-read.js` ist ein eigener Leser nach sqlite.org/fileformat2.html. |
 | Capacitor (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`, Ionic) | MIT | Hülle fürs iPad (ADR-001). **Vorerst nur im Spike** `spikes/ipad-capacitor`, nicht in der Web-App. Kommt es in die App, Lizenztext mitliefern. Das Swift-Plugin im Spike ist eigener Code und nutzt nur Apple-APIs. |
 
 ## Werkzeuge für Entwicklung und Tests (nicht in der App)

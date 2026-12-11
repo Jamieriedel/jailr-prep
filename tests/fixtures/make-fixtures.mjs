@@ -14,12 +14,13 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { renderClickTrack, wavBytes } from './lib/audio.mjs';
 import { buildPdb, buildAnlzDat, buildAnlzExt } from './lib/pioneer.mjs';
+import { buildOneLibrary } from './lib/onelibrary.mjs';
 import { TRACKS, PLAYLISTS, MUSIC_ROOT, STICK } from './spec.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(HERE, 'generated');
 const SPEC_HASH = (() => { // neu bauen, wenn sich Generator oder Spec ändern
-  let s = ''; for (const f of ['make-fixtures.mjs', 'spec.mjs', 'lib/audio.mjs', 'lib/pioneer.mjs']) s += fs.readFileSync(path.join(HERE, f), 'utf8');
+  let s = ''; for (const f of ['make-fixtures.mjs', 'spec.mjs', 'lib/audio.mjs', 'lib/pioneer.mjs', 'lib/onelibrary.mjs', 'lib/sqlite-mini.mjs', '../../src/core/formats/sqlcipher.js']) s += fs.readFileSync(path.join(HERE, f), 'utf8');
   let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return (h >>> 0).toString(16);
 })();
 
@@ -29,7 +30,7 @@ const write = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true });
 
 function beatsOf(bpm, first, dur) { const out = []; let n = 1; for (let t = first; t < dur - 0.01; t += 60 / bpm) { out.push({ n, bpm, t }); n = (n % 4) + 1; } return out; }
 
-export function main() {
+export async function main() {
   const manifestFile = path.join(OUT, 'manifest.json');
   if (fs.existsSync(manifestFile)) {
     try { if (JSON.parse(fs.readFileSync(manifestFile, 'utf8')).specHash === SPEC_HASH) { console.log('Fixtures aktuell:', OUT); return; } } catch {}
@@ -81,6 +82,10 @@ export function main() {
   });
   const stick = path.join(OUT, 'stick', STICK.volume);
   write(path.join(stick, 'PIONEER/rekordbox/export.pdb'), pdb);
+  // Zweite Library (OneLibrary, verschlüsselt) mit demselben Inhalt, wie rekordbox sie seit Version 7 dazu schreibt
+  const one = await buildOneLibrary(stickTracks.map((s) => ({ id: s.id, title: s.src.title, artist: s.src.artist, bpm: s.src.audio.bpm, dur: s.src._dur, size: s.src._size,
+    path: '/Contents/' + s.dir + '/' + s.src.file, anlz: `/PIONEER/USBANLZ/P0${s.id}/0000000${s.id}/ANLZ0000.DAT` })), STICK.playlists, STICK.volume);
+  write(path.join(stick, 'PIONEER/rekordbox/exportLibrary.db'), one.enc);
   for (const s of stickTracks) {
     const t = s.src, cues = (t.marks || []).map((m) => ({ hot: m.num >= 0 ? m.num + 1 : 0, start: m.start, end: m.end ?? undefined }));
     const beats = beatsOf(t.audio.bpm, t.grid.start, t._dur);
@@ -97,6 +102,7 @@ export function main() {
   {
     const act = path.join(OUT, 'stick-active', STICK.volume);
     write(path.join(act, 'PIONEER/rekordbox/export.pdb'), pdb);
+    write(path.join(act, 'PIONEER/rekordbox/exportLibrary.db'), one.enc);
     const extra = { 1: { start: 108.8, end: 112.55, status: 1 }, 3: { start: 108.8, end: 112.609, status: 4 } };
     manifest.stickActive = { dir: 'stick-active/' + STICK.volume, loops: {} };
     for (const s of stickTracks) {
@@ -140,4 +146,4 @@ export function main() {
   console.log('Fixtures erzeugt:', OUT);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

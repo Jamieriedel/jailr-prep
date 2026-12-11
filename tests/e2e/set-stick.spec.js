@@ -43,6 +43,7 @@ test('Set auf den Stick: Vorschau, Sicherung, Rücklesen, alte Playlists bleiben
   await expect(page.locator('#modal .sub')).toContainText('„Stick Set (2)“');
   expect((await page.locator('#modal .sum b').allTextContents()).map(Number)).toEqual([3, 3]);
   await expect(page.locator('#modal details summary')).toHaveText('3 Tracks fehlen in der Playlist');
+  await expect(page.locator('#modal .note.warn')).toContainText('In die kommt die Playlist noch nicht');
   await page.locator('#modal [data-act="stkSetGo"]').click();
   await toast(page, /Playlist „Stick Set \(2\)“ mit 3 Tracks ist auf dem Stick\. Sicherung/);
 

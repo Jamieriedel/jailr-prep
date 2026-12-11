@@ -9,6 +9,9 @@ test('Mini-Stick laden: Playlists, Grid und Cues aus export.pdb und ANLZ', async
   const errors = await openApp(page);
   await page.setInputFiles('#inDir', STICK);
   await page.waitForFunction(() => window.APP.source === 'usb' && window.APP.tracks.size === 3);
+  // zweite Library (OneLibrary, verschlüsselt) wird gelesen und mit export.pdb verglichen
+  await expect(page.locator('#toasts .toast').filter({ hasText: 'Beide stimmen überein: 3 Tracks, 2 Playlists' })).toHaveCount(1);
+  expect(await page.evaluate(() => window.APP.oneLib)).toMatchObject({ same: true, tracks: [3, 3], playlists: [2, 2], device: 'JAILRSTICK' });
   const s = await page.evaluate(() => {
     const A = window.APP;
     return {

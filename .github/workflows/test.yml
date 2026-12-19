@@ -37,6 +37,21 @@ jobs:
         run: |
           test "$(grep -c '<script' dist/index.html)" = 1
           grep -q "connect-src 'none'" dist/index.html
+      - name: WAVR.html für den Rechner bereitlegen
+        run: mkdir -p wavr-html && cp dist/index.html wavr-html/WAVR.html
+      - name: WAVR.html als Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAVR.html
+          path: wavr-html/WAVR.html
+          retention-days: 30
+      - name: dist/ für die Testadresse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
       - name: Bericht bei Fehlern
         if: failure()
         uses: actions/upload-artifact@v4
@@ -46,3 +61,36 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Testadresse für iPad und Handy: Cloudflare Pages, geschützt mit Cloudflare Access (Login per Code an die E-Mail).
+  # Nur nach grünen Tests auf main. Ohne die Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID wird der Schritt übersprungen.
+  # Einrichtung: docs/TESTADRESSE.md
+  testadresse:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: testadresse
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Auf Cloudflare Pages veröffentlichen
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJEKT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'wavr' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Keine Cloudflare-Secrets gesetzt, Testadresse wird nicht aktualisiert (siehe docs/TESTADRESSE.md)."
+            exit 0
+          fi
+          test "$(grep -c '<script' dist/index.html)" = 1
+          npx --yes wrangler@4 pages project list | grep -qw "$PROJEKT" || npx --yes wrangler@4 pages project create "$PROJEKT" --production-branch=main
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJEKT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true

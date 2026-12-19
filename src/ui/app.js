@@ -2015,6 +2015,6 @@ window.addEventListener('unhandledrejection',e=>{toast('Unerwarteter Fehler: '+(
 window.addEventListener('beforeunload',e=>{if(state.busy||SM.step==='render'){e.preventDefault();e.returnValue=''}});
 renderAll();
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#btnInst').hidden=false});addEventListener('appinstalled',()=>{$('#btnInst').hidden=true;toast('Installiert. WAVR startet jetzt auch offline.')});$('#btnInst').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#btnInst').hidden=true};
-if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:'&&/\/(WAVR|JAILR-Prep)\//i.test(location.pathname))navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+if('serviceWorker'in navigator&&isSecureContext&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 const isShare=location.hash.startsWith('#set=');SHARE.init();ACC.init();Promise.all([XMLF.init(),DIRS.init()]).then(()=>{if(!state.source&&DIRS.list.length)renderMain()});
 // Kein Tutorial von selbst: die Startseite erklärt die drei Wege, die Tour gibt es per Knopf.

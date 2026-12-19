@@ -233,6 +233,9 @@ test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bl
     // genau ein Emergency Loop in der Memory-Liste
     expect(now[1].entries.filter((e) => e.loop && e.name.startsWith('Emergency Loop')).length).toBe(1);
     expect(now[0].entries.length).toBeGreaterThan(old[0].entries.length);
+    // Player laden auf den ersten Memory Cue: der darf nicht der Emergency Loop am Ende sein (EXT und DAT)
+    for (const L of [now[1], readCueLists(dat)[1]]) expect(L.entries.slice().sort((a, b) => a.start - b.start)[0].loop, `Track ${id}: erster Memory Cue`).toBe(false);
+    expect(now[1].entries.filter((e) => !e.loop && e.name === 'Load Start').length, `Track ${id}: genau ein Ladepunkt`).toBeLessThanOrEqual(1);
   }
   // Track 3 hatte einen aktiven Emergency Loop: bleibt aktiv
   expect(readCueLists(fake.read(f(3)))[1].entries.find((e) => e.loop).status).toBe(4);

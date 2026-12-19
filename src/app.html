@@ -176,8 +176,9 @@ svg.spark{display:block}
 /* detail: the deck */
 .detail{grid-area:detail;border-top:1px solid var(--line);background:var(--surface);min-height:0;position:relative}
 .detail.hidden{display:none}
-.grab,.dclose{display:none}
-.dh{display:flex;align-items:center;gap:14px;padding:14px 18px 8px;flex-wrap:wrap}
+.grab{display:none}
+.dclose{position:absolute;right:10px;top:10px;z-index:2}
+.dh{display:flex;align-items:center;gap:14px;padding:14px 58px 8px 18px;flex-wrap:wrap}
 #btnPlay{width:46px;height:46px;border-radius:50%;background:var(--bone);color:var(--night);border:0}
 #btnPlay svg{fill:currentColor;stroke:none;width:18px;height:18px}
 .dh .tn{font-weight:600;font-size:var(--fs-xl);letter-spacing:-.01em;line-height:1.2;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

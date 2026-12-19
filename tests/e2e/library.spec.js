@@ -70,3 +70,18 @@ test('Farbe, Tags, Notiz, Suche und Smart Playlist', async ({ page }) => {
   await expect(page.locator('#curPl')).toContainText('Collection');
   await expectNoErrors(page, errors);
 });
+
+test('Track-Detail lässt sich am Rechner schließen: X-Knopf und Escape', async ({ page }) => {
+  await openApp(page);
+  await loadCollection(page);
+  const row = page.locator('tbody tr.r').first();
+  await row.click();
+  await expect(page.locator('#detail')).toBeVisible();
+  await expect(page.locator('#dClose')).toBeVisible();
+  await page.locator('#dClose').click();
+  await expect(page.locator('#detail')).toBeHidden();
+  await row.click();
+  await expect(page.locator('#detail')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#detail')).toBeHidden();
+});

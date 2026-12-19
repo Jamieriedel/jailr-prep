@@ -4,10 +4,10 @@
 // Quantize, Scratch. Hier: Mixer (Auto-Gain, Trim, EQ, Filter, Fader, Crossfader), Kopfhörer-Vorhören (4 Kanäle oder Split),
 // Beat-FX (Echo, Hall), Limiter, Aufnahme mit Trackliste (weiter in Set Master), Browser mit „Was passt“.
 // Die App gibt ihre Helfer über initDecks() herein, dieses Modul greift nicht selbst auf state & Co. zu.
-import { beatPos, beatTime, snapBeat, bpmAt, jumpBeats, loopBeats, syncRate, alignPhase, tempoPct, waveBands } from '../core/play/deck.js';
+import { beatPos, beatTime, snapBeat, bpmAt, jumpBeats, loopBeats, syncRate, alignPhase, tempoPct, waveBands, heardPos } from '../core/play/deck.js';
 import { wavFromChunks, cueSheet } from '../core/play/engine.js';
 import { matchScore, shiftKey } from '../core/play/match.js';
-import { audioContext, loadWorklet, workletNode, outputChannels, setOutputChannels, keepAwake, download } from '../platform/index.js';
+import { audioContext, loadWorklet, workletNode, outputChannels, setOutputChannels, outputDelay, keepAwake, download } from '../platform/index.js';
 import DECK_WORKLET from 'virtual:deck-worklet';
 
 let A = null; // Helfer der App
@@ -15,17 +15,18 @@ const JUMPS = [1, 2, 4, 8, 16, 32], RANGES = [0.06, 0.08, 0.16, 0.5], ZOOMS = [4
 const COL = { lo: [61, 125, 255], mi: [255, 154, 31], hi: [240, 240, 236] };
 const PREF_KEY = 'jailr-decks';
 const DK = { on: false, zoom: 8, jump: 4, sel: null, xf: 0.5, raf: 0, ui: false, match: false, played: new Set(),
-  q: true, ag: true, out: 'auto', cm: 0, fx: { type: 'echo', beats: 0.75, lvl: 0.5, on: false }, rec: null, last: null };
-try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); for (const k of ['zoom', 'jump', 'q', 'ag', 'out', 'cm']) if (k in p) DK[k] = p[k]; if (p.fx) Object.assign(DK.fx, p.fx, { on: false }); } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: DK.zoom, jump: DK.jump, q: DK.q, ag: DK.ag, out: DK.out, cm: DK.cm, fx: { type: DK.fx.type, beats: DK.fx.beats, lvl: DK.fx.lvl } })); } catch (e) {} };
+  q: true, ag: true, out: 'auto', cm: 0, lat: 0, fx: { type: 'echo', beats: 0.75, lvl: 0.5, on: false }, rec: null, last: null };
+try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); for (const k of ['zoom', 'jump', 'q', 'ag', 'out', 'cm', 'lat']) if (k in p) DK[k] = p[k]; if (p.fx) Object.assign(DK.fx, p.fx, { on: false }); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: DK.zoom, jump: DK.jump, q: DK.q, ag: DK.ag, out: DK.out, cm: DK.cm, lat: DK.lat, fx: { type: DK.fx.type, beats: DK.fx.beats, lvl: DK.fx.lvl } })); } catch (e) {} };
 const mkDeck = (n) => ({ n, id: null, t: null, a: null, ct: null, buf: null, wave: null, ov: null, off: 0, rate: 1, bend: 0, range: 0.08, keylock: true, slip: false,
-  tempo: 0.5, cue: 0, hold: false, loop: null, sync: false, on: false, rep: { p: 0, at: 0 }, cmdAt: 0, vol: 1, trim: 0.5, eq: { hi: 0.5, mid: 0.5, low: 0.5 }, filt: 0.5, pfl: false,
+  tempo: 0.5, cue: 0, hold: false, loop: null, sync: false, on: false, rep: { p: 0, at: 0 }, cmdAt: 0, hAt: 0, vol: 1, trim: 0.5, eq: { hi: 0.5, mid: 0.5, low: 0.5 }, filt: 0.5, pfl: false,
   loading: false, bendT: 0, jogTouch: false, shift: false, playedFor: 0, recLogged: false, n2: null });
 const D = [mkDeck(1), mkDeck(2)];
 export const DECKS = D; // für Tests (window.DECKS) 
 const G = { ready: null, node: null, rec: null }; // Audio-Graph
 Object.defineProperty(D, 'dk', { value: DK }); // für Tests: window.DECKS.dk
 for (const d of D) Object.defineProperty(d, 'at', { get: () => pos(d) }); // aktuelle Position (rekordbox-Zeit), auch für Tests
+for (const d of D) Object.defineProperty(d, 'heard', { get: () => shown(d) }); // gehörte Position (Anzeige, mit Latenz-Ausgleich), für Tests
 
 export function initDecks(deps) { A = deps; }
 export const decksOn = () => DK.on;
@@ -131,8 +132,15 @@ function pos(d) {
   return Math.max(0, d.a ? Math.min(p, d.a.dur) : p);
 }
 const mark = (d) => { d.cmdAt = performance.now(); };
-function setPos(d, p) { d.rep = { p: p + d.off, at: now() }; mark(d); }
-function play(d) { if (!d.buf || d.on) return; if (ctx().state === 'suspended') ctx().resume(); setPos(d, pos(d)); d.on = true; mark(d); send({ t: 'on', d: d.n - 1, on: true }); started(d); awake(); }
+function setPos(d, p) { if (Math.abs(p - pos(d)) > 0.05) d.hAt = now(); d.rep = { p: p + d.off, at: now() }; mark(d); }
+/** Ausgabe-Latenz in Sekunden: was der Browser meldet plus die eigene Korrektur (DK.lat, ms). Gilt für Decks und Vorschau. */
+export const heardLag = () => Math.max(0, outputDelay() + (+DK.lat || 0) / 1000);
+/** Position, die gerade aus der Box kommt (nur Anzeige). Nach Start oder Sprung höchstens so weit zurück, wie seitdem vergangen ist. */
+function shown(d) {
+  const p = pos(d); if (!d.on) return p;
+  return Math.min(p, heardPos(p, Math.min(heardLag(), Math.max(0, now() - d.hAt)), speed(d), d.loop));
+}
+function play(d) { if (!d.buf || d.on) return; if (ctx().state === 'suspended') ctx().resume(); setPos(d, pos(d)); d.hAt = now(); d.on = true; mark(d); send({ t: 'on', d: d.n - 1, on: true }); started(d); awake(); }
 function pause(d) { if (!d.on) return; setPos(d, pos(d)); d.on = false; mark(d); send({ t: 'on', d: d.n - 1, on: false }); awake(); }
 function seek(d, p) { p = Math.max(0, Math.min(p, d.a ? d.a.dur - 0.05 : d.buf ? d.buf.duration : 0)); setPos(d, p); send({ t: 'jump', d: d.n - 1, p: p + d.off }); }
 function setRate(d, r) { d.rate = r; setPos(d, pos(d)); send({ t: 'rate', d: d.n - 1, r }); fxApply(); }
@@ -328,6 +336,7 @@ function topHtml() {
   <button class="tb sm ${DK.ag ? 'on' : ''}" data-agt title="Auto-Gain: alle Tracks gleich laut (aus der Analyse)">Auto-Gain</button>
   <label class="dkout">Kopfhörer <select data-out><option value="auto" ${DK.out === 'auto' ? 'selected' : ''}>Automatisch (${outputChannels() >= 4 ? '4 Kanäle erkannt' : 'Stereo'})</option><option value="split" ${DK.out === 'split' ? 'selected' : ''}>Split: links Master, rechts Kopfhörer</option><option value="off" ${DK.out === 'off' ? 'selected' : ''}>Aus (nur Master)</option></select></label>
   <label class="dkout">Cue-Mix <input type="range" min="0" max="1" step="0.05" value="${DK.cm}" data-cm aria-label="Kopfhörer: Vorhören bis Master" ${om === 'off' ? 'disabled' : ''}></label>
+  <label class="dkout" title="Ausgleich für die Verzögerung bis zur Box (z. B. Bluetooth): Wellenform und Zeit laufen mit dem Ton. Der Browser meldet ${Math.round(outputDelay() * 1000)} ms, hier kommt deine Korrektur dazu.">Latenz ${Math.round(outputDelay() * 1000)} ms + <input type="number" min="-100" max="500" step="5" value="${DK.lat}" data-lat aria-label="Latenz-Korrektur in Millisekunden"> ms</label>
   <span class="sp"></span>
   ${rd ? `<span class="pnote">Aufnahme: ${rd.sec < 60 ? Math.round(rd.sec) + ' s' : Math.round(rd.sec / 60) + ' min'}, ${rd.n} Tracks${rd.sec < 5 ? ', zu kurz für Set Master' : ''}</span>${rd.sec < 5 ? '' : '<button class="btn sm" data-rec-sm>In Set Master öffnen</button>'}<button class="btn sm ghost" data-rec-dl>Speichern</button>` : ''}
   <button class="tb sm rec ${r ? 'on' : ''}" data-rec title="Mix aufnehmen (WAV mit Trackliste)">● ${r ? '<span class="dkrt">0:00</span>' : 'REC'}</button></div>`;
@@ -372,7 +381,7 @@ const rgb = (v, a) => `rgba(${v[0]},${v[1]},${v[2]},${a})`;
 /** Mitlaufende Waveform einer Spur: Abspielposition in der Mitte, Beat-Raster, Cues, Loop. */
 function lane(c, d, y, w, h) {
   c.fillStyle = A.TH.surface; c.fillRect(0, y, w, h);
-  const mid = y + h / 2, W = DK.zoom, p = pos(d), t0 = p - W / 2, px = w / W;
+  const mid = y + h / 2, W = DK.zoom, p = shown(d), t0 = p - W / 2, px = w / W;
   if (!d.wave) { c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : `Deck ${d.n}: leer. Unten im Browser bei einem Track auf „${d.n}“ tippen.`, 14, mid + 4); return; }
   if (d.loop) { c.fillStyle = 'rgba(61,155,255,.16)'; c.fillRect((d.loop[0] - t0) * px, y, (d.loop[1] - d.loop[0]) * px, h); }
   const wv = d.wave, pps = wv.pps, hh = h / 2 - 3;
@@ -406,7 +415,7 @@ function overview(d, cv) {
     d.ov = o; d.ovDur = dur;
   }
   c.clearRect(0, 0, w, h); c.drawImage(d.ov, 0, 0, w, h);
-  const x = (pos(d) / d.ovDur) * w; c.fillStyle = 'rgba(11,12,14,.55)'; c.fillRect(0, 0, x, h); c.fillStyle = '#fff'; c.fillRect(Math.round(x) - 1, 0, 2, h);
+  const x = (shown(d) / d.ovDur) * w; c.fillStyle = 'rgba(11,12,14,.55)'; c.fillRect(0, 0, x, h); c.fillStyle = '#fff'; c.fillRect(Math.round(x) - 1, 0, 2, h);
   if (d.loop) { c.fillStyle = 'rgba(61,155,255,.35)'; c.fillRect((d.loop[0] / d.ovDur) * w, 0, Math.max(2, ((d.loop[1] - d.loop[0]) / d.ovDur) * w), h); }
 }
 const fm = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; };
@@ -416,7 +425,7 @@ function draw() {
   for (const d of D) {
     const el = $(`.dk[data-d="${d.n}"]`); if (!el) continue;
     overview(d, $('.dkov', el));
-    const p = pos(d), dur = d.a ? d.a.dur : d.buf ? d.buf.duration : 0, sp = speed(d);
+    const p = shown(d), dur = d.a ? d.a.dur : d.buf ? d.buf.duration : 0, sp = speed(d);
     const rem = dur - p; $('.dkrem', el).textContent = d.buf ? '-' + fm(rem) : '–'; $('.dkrem', el).classList.toggle('end', !!d.buf && d.on && rem < 30);
     $('.dkel', el).textContent = d.buf ? fm(p) : '';
     $('.dkb', el).textContent = d.buf && bpm(d) ? (bpm(d) * sp).toFixed(1) : '–';
@@ -468,6 +477,7 @@ function bindUi() {
     if (x.dataset.vol) { const dd = D[+x.dataset.vol - 1]; dd.vol = +x.value; mixApply(dd); }
     if (x.dataset.flt) { const dd = D[+x.dataset.flt - 1]; dd.filt = +x.value; mixApply(dd); }
     if (x.dataset.eq) { const [n, k] = x.dataset.eq.split(':'), dd = D[+n - 1]; dd.eq[k] = +x.value; mixApply(dd); }
+    if (x.matches('[data-lat]')) { const v = Math.round(+x.value); DK.lat = Number.isFinite(v) ? Math.max(-100, Math.min(500, v)) : 0; savePrefs(); }
     if (x.matches('[data-cm]')) { DK.cm = +x.value; if (G.cueA) { G.cueA.gain.value = 1 - DK.cm; G.cueB.gain.value = DK.cm; } savePrefs(); }
     if (x.matches('[data-fxl]')) { DK.fx.lvl = +x.value; fxApply(); savePrefs(); }
   });

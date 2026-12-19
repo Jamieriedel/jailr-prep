@@ -18,3 +18,5 @@ export const workletNode = (name, opts) => new AudioWorkletNode(audioContext(), 
 export const outputChannels = () => audioContext().destination.maxChannelCount || 2;
 /** Den Ausgang auf n Kanäle stellen, einzeln (nicht heruntergemischt). */
 export function setOutputChannels(n) { const d = audioContext().destination; d.channelCount = n; d.channelCountMode = 'explicit'; d.channelInterpretation = 'discrete'; }
+/** Wie lange der Ton vom Audio-Thread bis zur Box braucht, wie der Browser es meldet (Sekunden). Safari meldet outputLatency nicht, dann zählt nur baseLatency. */
+export function outputDelay() { const c = ctx; if (!c) return 0; const v = (c.outputLatency || 0) + (c.baseLatency || 0); return v > 0 && v < 2 ? v : 0; }

@@ -92,3 +92,15 @@ export function waveBands(x, sr, pps = 150) {
   if (x.length % hop) flush(n - 1);
   return { pps: sr / hop, lo, mi, hi };
 }
+
+/**
+ * Gehörte Position: was gerade aus der Box kommt, wenn der Ausgang lag Sekunden hinterherhängt (z. B. Bluetooth).
+ * p = Position im Audio-Thread (Sekunden), speed = Abspielgeschwindigkeit, loop = [Start, Ende] oder null.
+ * Steht p in einem Loop, wird hinter dem Loop-Anfang ans Ende umgebrochen. Nur für die Anzeige, nie für Seek oder Sync.
+ */
+export function heardPos(p, lag, speed = 1, loop = null) {
+  if (!(lag > 0)) return p;
+  let x = p - lag * speed;
+  if (loop && loop[1] > loop[0] && p >= loop[0] && p <= loop[1] && x < loop[0]) x = loop[1] - ((loop[0] - x) % (loop[1] - loop[0]));
+  return Math.max(0, x);
+}

@@ -34,7 +34,8 @@ import { addPlaylists, checkPlaylists } from '../core/formats/pdb-write.js';
 import { decryptOneLibrary, readOneLibrary, compareLibraries } from '../core/formats/onelibrary.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
-import { initDecks, showDecks, deckAction, decksOn, deckLeds, render as renderDecks, DECKS } from './decks.js';
+import { initDecks, showDecks, deckAction, decksOn, deckLeds, render as renderDecks, DECKS, heardLag } from './decks.js';
+import { heardPos } from '../core/play/deck.js';
 import { parseMidi, msgKey, keyText, ACTIONS, PRESETS as CTL_PRESETS, okMapping, makeDecoder, guessControl, learn as ctlLearn, confirm as ctlConfirm, ledTargets, ledDiff } from '../core/control/midi.js';
 
 /* ================= utils ================= */
@@ -563,7 +564,7 @@ function drawTL(){
     if(on){c.fillRect(X,TOP,1,BOT-TOP);c.font=`600 10.5px ${F}`;const tw=c.measureText(an.name).width;c.fillText(an.name,Math.min(Math.max(2,X-tw/2),w-tw-2),BOT-8)}}} // anchors: small marks on the base line, the one the selected cue hangs on is labelled
   c.globalAlpha=cuesOn(t)?1:.5;mk('L',ct.L0,CUE.L.col);for(const k of HLC)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);for(const k of HOT)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);c.globalAlpha=1;
   if(TL.hover>=0){c.fillStyle='rgba(233,232,228,.4)';c.fillRect(x(barT(a,TL.hover)),TOP,1,BOT-TOP)}
-  if(PB.id===t.id&&PB.src){const X=x(PB.pos());c.fillStyle='#fff';c.fillRect(X-0.75,TOP-2,1.5,BOT-TOP+2);c.beginPath();c.moveTo(X-5,TOP-6);c.lineTo(X+5,TOP-6);c.lineTo(X,TOP);c.fill()}
+  if(PB.id===t.id&&PB.src){const X=x(PB.heard());c.fillStyle='#fff';c.fillRect(X-0.75,TOP-2,1.5,BOT-TOP+2);c.beginPath();c.moveTo(X-5,TOP-6);c.lineTo(X+5,TOP-6);c.lineTo(X,TOP);c.fill()}
   drawZoom();
 }
 function nearestBar(a,s){return nearestPos(a,s,1)}
@@ -577,9 +578,9 @@ const RDEF={A:'kick',B:'drop1',H1:'drop1',D:'X',H2:'drop2',X:'break',F:'G',G:'ou
 const bTxt=o=>`${o>0?'+':o<0?'−':'±'}${Math.abs(o)} Beats`+(o&&Math.abs(o)%4===0?` (${Math.abs(o)/4} Takt${Math.abs(o)===4?'':'e'})`:'');
 const aName=(c,id)=>MK.includes(id)?'Cue '+LBL[id]:(c.anchors.find(x=>x.id===id)||{name:id==='own'?'Eigener Anker':id}).name;
 function setRule(t,k,r,ex){const rule={...(t.manual?.rule||computeCues(t).rule||{})};if(r)rule[k]=r;else delete rule[k];const p={...phPatch(t),...(ex||{}),rule:Object.keys(rule).length?rule:null,ok:true};if(r)p[k]=null;if(t.manual?.cue==null)p.cue=true;setManual(t,p);previewMarker(t,k)}
-function ruleAnchor(t,k,a){const c=computeCues(t),old=c.rule?.[k];let ex=null;if(a==='own'&&!c.anchors.some(x=>x.id==='own')){const nb=t.analysis.rms.length,here=PB.id===t.id&&PB.src?nearestBar(t.analysis,PB.pos()):c[k]??0,p=phPatch(t);ex={anc:{...(p.anc||t.manual?.anc||{}),own:clamp(here,0,nb)}}}setRule(t,k,{a,o:old?old.o:0},ex)}
+function ruleAnchor(t,k,a){const c=computeCues(t),old=c.rule?.[k];let ex=null;if(a==='own'&&!c.anchors.some(x=>x.id==='own')){const nb=t.analysis.rms.length,here=PB.id===t.id&&PB.src?nearestBar(t.analysis,PB.heard()):c[k]??0,p=phPatch(t);ex={anc:{...(p.anc||t.manual?.anc||{}),own:clamp(here,0,nb)}}}setRule(t,k,{a,o:old?old.o:0},ex)}
 function moveAnchor(t,id,how){const c=computeCues(t),an=c.anchors.find(x=>x.id===id);if(!an)return;const a=t.analysis,nb=a.rms.length,p=phPatch(t),anc={...(p.anc||t.manual?.anc||{})};
-  if(how==='reset')delete anc[id];else if(how==='here'){if(PB.id!==t.id||!PB.src){toast('Erst den Track abspielen, dann an der Stelle „Hierher“ drücken');return}anc[id]=nearestBar(a,PB.pos())}else anc[id]=clamp(beatNo(an.b+ +how),0,nb);
+  if(how==='reset')delete anc[id];else if(how==='here'){if(PB.id!==t.id||!PB.src){toast('Erst den Track abspielen, dann an der Stelle „Hierher“ drücken');return}anc[id]=nearestBar(a,PB.heard())}else anc[id]=clamp(beatNo(an.b+ +how),0,nb);
   setManual(t,{...p,anc:Object.keys(anc).length?anc:null});toast(`${an.name}: ${how==='reset'?'wieder wie erkannt':posTxt(anc[id])}`,0,1)}
 function saveRecipe(t){const name=($('#rcpName')?.value||'').trim().slice(0,40);if(!name){toast('Gib dem Rezept einen Namen');$('#rcpName')?.focus();return}const rule=okRules(computeCues(t).rule);if(!rule||!Object.keys(rule).length)return;
   if((S.recipes||[]).length>=20){toast('Höchstens 20 eigene Rezepte. Lösche eins in den Einstellungen.',1);return}S.recipes=[...(S.recipes||[]),{id:'u'+Date.now().toString(36),name,rule}];saveS();TL.rsave=false;relCache=null;renderDetail();toast(`Rezept „${name}“ gespeichert`)}
@@ -615,14 +616,15 @@ function drawZoom(){
     x.fillStyle=a.kk&&a.kk[q]>=50&&u<2?TH.bone:rgba(TH.bone,.5);x.fillRect(X,mid-hu,Math.max(1,cw-0.4),hu);x.fillStyle=a.kk&&a.kk[q]>=50&&u<3?TH.smoke:rgba(TH.smoke,.4);x.fillRect(X,mid+1,Math.max(1,cw-0.4),hd)}
   for(const b of c.bnd)if(b>g.b0&&b<g.b0+2*ZB){x.fillStyle='rgba(47,212,78,.55)';x.fillRect(Math.round(g.x(b))-1,BOT-5,3,5)}
   const on=cuesOn(t);for(const[k,b,col]of['L',...HLC,...HOT].filter(k=>c[k]!=null).map(k=>[k,c[k],CUE[k].col])){if(b<g.b0-.1||b>g.b0+2*ZB+.1)continue;const X=Math.round(g.x(b));x.globalAlpha=on?1:.45;x.fillStyle=col;x.fillRect(X-1,TOP-2,TL.sel===k?3:2,BOT-TOP+2);const lw=k==='L'?34:20,lx=clamp(X-lw/2,0,w-lw);x.beginPath();x.roundRect?x.roundRect(lx,1,lw,18,5):x.rect(lx,1,lw,18);x.fill();if(TL.sel===k){x.strokeStyle=TH.bone;x.lineWidth=1.5;x.stroke()}x.fillStyle=TH.night;x.font=`700 11px ${F}`;x.fillText(LBL[k],lx+(k==='L'?5:6),14);x.globalAlpha=1}
-  if(PB.id===t.id&&PB.src){const s=PB.pos();let b=0;while(b+1<a.db.length&&a.db[b+1]<=s)b++;const f=(s-a.db[b])/((a.db[b+1]??a.db[b]+1.5)-a.db[b]);const X=g.x(b+f);if(X>=0&&X<=w){x.fillStyle='#fff';x.fillRect(X-.75,TOP-2,1.5,BOT-TOP+2)}}
+  if(PB.id===t.id&&PB.src){const s=PB.heard();let b=0;while(b+1<a.db.length&&a.db[b+1]<=s)b++;const f=(s-a.db[b])/((a.db[b+1]??a.db[b]+1.5)-a.db[b]);const X=g.x(b+f);if(X>=0&&X<=w){x.fillStyle='#fff';x.fillRect(X-.75,TOP-2,1.5,BOT-TOP+2)}}
 }
 const zTopC=new WeakMap();function zTop(a){let v=zTopC.get(a);if(v)return v;const B=bRows(a),lo=[],hi=[];for(let q=0;q<B.length;q+=3){let l=-128,h=-128;for(let j=0;j<8;j++)l=Math.max(l,B[q][FD+j]);for(let j=8;j<NBD;j++)h=Math.max(h,B[q][FD+j]);lo.push(l);hi.push(h)}v={lo:pct(lo,0.95),hi:pct(hi,0.95)};zTopC.set(a,v);return v}
 
 /* ================= playback: exactly one track at a time ================= */
 const PB={src:null,gain:null,id:null,buf:new Map(),t0:0,off:0,loop:null,raf:0,req:0,st:'stop',last:null,aoff:0,
   raw(){if(!this.src)return 0;const el=getCtx().currentTime-this.t0+this.off;if(this.loop){const[ls,le]=this.loop;if(el>le)return ls+((el-ls)%(le-ls))}return el},
-  pos(){return this.src?Math.max(0,this.raw()-this.aoff):(this.last&&this.last.id===this.id?this.last.at:0)}}; // position in rekordbox time
+  pos(){return this.src?Math.max(0,this.raw()-this.aoff):(this.last&&this.last.id===this.id?this.last.at:0)}, // position in rekordbox time
+  heard(){const p=this.pos();if(!this.src)return p;const L=this.loop?[this.loop[0]-this.aoff,this.loop[1]-this.aoff]:null;return Math.min(p,heardPos(p,Math.min(heardLag(),Math.max(0,getCtx().currentTime-this.t0)),1,L))}}; // was gerade aus der Box kommt (Ausgabe-Latenz)
 const CLICK={on:false,next:0,tick(t){if(!this.on||!PB.src)return;const c=getCtx(),pos=PB.pos();if(!t._gb||t._gbk!==gridOn(t)){t._gbk=gridOn(t);t._gb=gridBeats(t,t.analysis?t.analysis.dur:t.dur).map(b=>[gridFix(t,b[0]),((b[1]-1-(gridOn(t)&&t.analysis.phase||0)+8)%4)+1])}const B=t._gb;let lo=0,hi=B.length;while(lo<hi){const m=(lo+hi)>>1;B[m][0]<pos+0.02?lo=m+1:hi=m}for(let i=lo;i<B.length&&B[i][0]<pos+0.16;i++){if(B[i][0]<=this.next)continue;this.next=B[i][0];const at=c.currentTime+(B[i][0]-pos),o=c.createOscillator(),g=c.createGain();o.frequency.value=B[i][1]===1?1900:1300;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.55,at+0.001);g.gain.exponentialRampToValueAtTime(0.001,at+0.035);o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+0.04)}}};
 const offOf=t=>t&&t.analysis&&t.analysis.off||0;
 async function getPreview(t){if(PB.buf.has(t.id))return PB.buf.get(t.id);const b=await decodeFile(t.file,0);PB.buf.set(t.id,b);if(PB.buf.size>3)PB.buf.delete(PB.buf.keys().next().value);return b}
@@ -649,7 +651,7 @@ function togglePlay(){
   play(PB.last&&PB.last.id===id?PB.last.at:ct?ct.A:0,null,id)}
 function playId(id){if(PB.id===id&&PB.st!=='stop'){stop();return}const t=state.tracks.get(id);if(!t)return;const ct=t.analysis?cueTimes(t):null;play(PB.last&&PB.last.id===id?PB.last.at:ct?ct.A:0,null,id)}
 const ICO_PLAY='<path d="M8 5.5v13l11-6.5z"/>',ICO_STOP='<path d="M7 7h10v10H7z"/>';
-function playerTime(){const t=state.tracks.get(PB.id||'');if(!t)return;const d=t.analysis?t.analysis.dur:t.dur||1;$('#plTime').textContent=`${fmtT(PB.pos())} / ${fmtT(d)}`;$('#plBar').style.width=clamp(PB.pos()/d)*100+'%'}
+function playerTime(){const t=state.tracks.get(PB.id||'');if(!t)return;const d=t.analysis?t.analysis.dur:t.dur||1;$('#plTime').textContent=`${fmtT(PB.heard())} / ${fmtT(d)}`;$('#plBar').style.width=clamp(PB.heard()/d)*100+'%'}
 function renderPlayer(){
   const on=PB.st!=='stop',t=state.tracks.get(PB.id||''),cur=state.tracks.get((PLAN.on?PLAN.sel:state.focus)||'')||t;
   document.body.classList.toggle('playing',on);document.body.classList.toggle('haslib',!!state.source);
@@ -660,7 +662,7 @@ function renderPlayer(){
   for(const tr of $$('[data-id].isplay'))tr.classList.remove('isplay');if(on&&PB.id)for(const tr of $$(`[data-id="${CSS.escape(PB.id)}"]`))tr.classList.add('isplay');
   drawTL()}
 function jump(k,id){const t=state.tracks.get(id||state.focus);if(!t||!t.analysis)return;TL.sel=k;TL.editId=t.id;let ct=cueTimes(t);
-  if(k!=='L'&&ct[k]==null){if(PB.st==='play'&&PB.id===t.id){setManual(t,markerPatch(t,k,nearestBar(t.analysis,PB.pos())));toast(`${LBL[k]} gesetzt`,0,1);return}toast(HLC.includes(k)?`${LBL[k]} ist frei für einen Highlight-Loop. Track abspielen und an der Stelle Pad ${LBL[k]} antippen, oder unten an einen Anker hängen.`:`Für ${LBL[k]} gibt es keinen Vorschlag. Track abspielen und an der gewünschten Stelle ${LBL[k]} drücken.`);renderDetail();return}
+  if(k!=='L'&&ct[k]==null){if(PB.st==='play'&&PB.id===t.id){setManual(t,markerPatch(t,k,nearestBar(t.analysis,PB.heard())));toast(`${LBL[k]} gesetzt`,0,1);return}toast(HLC.includes(k)?`${LBL[k]} ist frei für einen Highlight-Loop. Track abspielen und an der Stelle Pad ${LBL[k]} antippen, oder unten an einen Anker hängen.`:`Für ${LBL[k]} gibt es keinen Vorschlag. Track abspielen und an der gewünschten Stelle ${LBL[k]} drücken.`);renderDetail();return}
   if(k==='L')play(ct.L0,[ct.L0,ct.L1]);else if(HLC.includes(k))play(ct[k],[ct[k],ct[k+'e']]);else play(ct[k]);renderDetail()}
 
 /* ================= batch analysis ================= */

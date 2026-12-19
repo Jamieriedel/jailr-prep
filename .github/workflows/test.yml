@@ -6,6 +6,7 @@ name: Tests
 on:
   push:
   pull_request:
+  workflow_dispatch: # „Run workflow“ in GitHub: Tests und Testadresse von Hand neu starten
 
 permissions:
   contents: read
@@ -46,7 +47,7 @@ jobs:
           path: wavr-html/WAVR.html
           retention-days: 30
       - name: dist/ für die Testadresse
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -67,7 +68,7 @@ jobs:
   # Einrichtung: docs/TESTADRESSE.md
   testadresse:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
@@ -91,6 +92,23 @@ jobs:
             echo "::notice::Keine Cloudflare-Secrets gesetzt, Testadresse wird nicht aktualisiert (siehe docs/TESTADRESSE.md)."
             exit 0
           fi
+          echo "HAT_SECRETS=ja" >> "$GITHUB_ENV"
           test "$(grep -c '<script' dist/index.html)" = 1
           npx --yes wrangler@4 pages project list | grep -qw "$PROJEKT" || npx --yes wrangler@4 pages project create "$PROJEKT" --production-branch=main
-          npx --yes wrangler@4 pages deploy dist --project-name="$PROJEKT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJEKT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true | tee deploy.log
+      # Sicherheitsnetz: Die Testadresse darf ohne Login nichts von WAVR zeigen. Sonst wird der Lauf rot.
+      - name: Prüfen, ob der Login davor sitzt
+        if: env.HAT_SECRETS == 'ja'
+        env:
+          PROJEKT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'wavr' }}
+        run: |
+          urls="https://$PROJEKT.pages.dev/ $(grep -o 'https://[a-z0-9.-]*\.pages\.dev' deploy.log | sort -u | sed 's#$#/#' | tr '\n' ' ')"
+          offen=0
+          for u in $urls; do
+            for p in "" sw.js; do
+              code=$(curl -s -o body.txt -w '%{http_code}' "$u$p" || echo 000)
+              if [ "$code" = 200 ] && grep -qi 'wavr' body.txt; then echo "::error::$u$p ist ohne Login erreichbar. Cloudflare Access einrichten (docs/TESTADRESSE.md, Schritt 2)."; offen=1
+              else echo "$u$p geschützt (HTTP $code)"; fi
+            done
+          done
+          exit $offen

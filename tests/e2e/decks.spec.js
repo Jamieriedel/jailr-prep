@@ -134,3 +134,34 @@ test('Performance: Keylock, Hot Cue setzen, Was passt, Aufnahme in Set Master', 
   await expect(page.locator('#master')).toContainText('WAVR Mix', { timeout: 60_000 }); // Set Master liest und analysiert die Aufnahme erst
   await expectNoErrors(page, errors);
 });
+
+test('Latenz-Ausgleich: Anzeige läuft dem Audio-Thread um die eingestellte Latenz hinterher', async ({ page }) => {
+  const errors = await openApp(page);
+  await page.locator('#main [data-act="demo"]').click();
+  await page.waitForFunction(() => window.APP.tracks.size === 6 && [...window.APP.tracks.values()].every((t) => t.status === 'done'), null, { timeout: 120_000 });
+  await page.locator('[data-view="decks"]').click();
+  await page.locator('.dkr', { hasText: 'Treppenhaus' }).locator('[data-ld="1"]').click();
+  await page.waitForFunction(() => window.DECKS[0].buf && window.DECKS[0].wave);
+  const D = (fn) => page.evaluate(fn);
+
+  // ohne Korrektur: Anzeige = Audio-Thread minus das, was der Browser meldet (headless meist 0)
+  await page.locator('[data-lat]').fill('300');
+  expect(await D(() => JSON.parse(localStorage.getItem('jailr-decks')).lat)).toBe(300);
+  await page.locator('.dk[data-d="1"] [data-play]').click();
+  // direkt nach dem Start steht die Anzeige noch (der Ton ist noch unterwegs)
+  const s = await D(() => [window.DECKS[0].at, window.DECKS[0].heard]);
+  expect(s[0] - s[1]).toBeLessThanOrEqual(0.31);
+  await page.waitForTimeout(800);
+  const [at, heard] = await D(() => [window.DECKS[0].at, window.DECKS[0].heard]);
+  expect(at - heard).toBeGreaterThan(0.29);
+  expect(at - heard).toBeLessThan(0.6);
+  // gestoppt: keine Verschiebung
+  await page.locator('.dk[data-d="1"] [data-play]').click();
+  await page.waitForFunction(() => !window.DECKS[0].on);
+  expect(await D(() => window.DECKS[0].at - window.DECKS[0].heard)).toBe(0);
+  // Wert bleibt nach Neuladen
+  await page.reload();
+  await page.waitForFunction(() => window.DECKS);
+  expect(await D(() => window.DECKS.dk.lat)).toBe(300);
+  await expectNoErrors(page, errors);
+});

@@ -1,7 +1,7 @@
 // Deck-Logik: Beat-Positionen, Sync, Phase, Beat Jump, Loop, Uhr, Waveform.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beatPos, beatTime, snapBeat, bpmAt, jumpBeats, loopBeats, syncRate, alignPhase, tempoPct, deckClock, waveBands } from '../../src/core/play/deck.js';
+import { beatPos, beatTime, snapBeat, bpmAt, jumpBeats, loopBeats, syncRate, alignPhase, tempoPct, deckClock, waveBands, heardPos } from '../../src/core/play/deck.js';
 
 const grid = (bpm, first = 0.1, bars = 64) => ({ db: Array.from({ length: bars }, (_, i) => first + (i * 240) / bpm) });
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
@@ -67,4 +67,17 @@ test('Waveform in drei Bändern: Bass, Mitten, Höhen getrennt', () => {
   const avg = (v, s, e) => v.slice(s, e).reduce((p, q) => p + q, 0) / (e - s);
   assert.ok(avg(w.lo, 10, 40) > 3 * avg(w.hi, 10, 40), 'Bass vorn');
   assert.ok(avg(w.hi, 60, 90) > 3 * avg(w.lo, 60, 90), 'Höhen hinten');
+});
+
+test('heardPos: Anzeige um die Ausgabe-Latenz zurück', () => {
+  assert.equal(heardPos(10, 0), 10);
+  assert.equal(heardPos(10, -0.1), 10);
+  assert.ok(Math.abs(heardPos(10, 0.2) - 9.8) < 1e-9);
+  assert.ok(Math.abs(heardPos(10, 0.2, 1.08) - 9.784) < 1e-9); // schneller gespielt: mehr Track-Zeit in der Leitung
+  assert.equal(heardPos(0.1, 0.25), 0); // nie vor den Anfang
+  // im Loop 8–10: kurz nach dem Rücksprung hört man noch das Loop-Ende
+  assert.ok(Math.abs(heardPos(8.05, 0.2, 1, [8, 10]) - 9.85) < 1e-9);
+  assert.ok(Math.abs(heardPos(9, 0.2, 1, [8, 10]) - 8.8) < 1e-9);
+  // Position außerhalb des Loops: kein Umbruch
+  assert.ok(Math.abs(heardPos(7.1, 0.2, 1, [8, 10]) - 6.9) < 1e-9);
 });

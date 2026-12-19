@@ -100,14 +100,14 @@ jobs:
       - name: Prüfen, ob der Login davor sitzt
         if: env.HAT_SECRETS == 'ja'
         env:
-          PROJEKT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'wavr' }}
+          HOST: ${{ vars.CLOUDFLARE_PAGES_HOST || 'wavr-35n.pages.dev' }}
         run: |
-          urls="https://$PROJEKT.pages.dev/ $(grep -o 'https://[a-z0-9.-]*\.pages\.dev' deploy.log | sort -u | sed 's#$#/#' | tr '\n' ' ')"
+          urls="https://$HOST/ $(grep -o 'https://[a-z0-9.-]*\.pages\.dev' deploy.log | sort -u | sed 's#$#/#' | tr '\n' ' ')"
           offen=0
           for u in $urls; do
             for p in "" sw.js; do
               code=$(curl -s -o body.txt -w '%{http_code}' "$u$p" || echo 000)
-              if [ "$code" = 200 ] && grep -qi 'wavr' body.txt; then echo "::error::$u$p ist ohne Login erreichbar. Cloudflare Access einrichten (docs/TESTADRESSE.md, Schritt 2)."; offen=1
+              if [ "$code" = 200 ] && grep -qi 'wavr' body.txt; then echo "::error::$u$p ist ohne Login erreichbar. Cloudflare Access einrichten (docs/TESTADRESSE.md, Abschnitt Testadresse)."; offen=1
               else echo "$u$p geschützt (HTTP $code)"; fi
             done
           done

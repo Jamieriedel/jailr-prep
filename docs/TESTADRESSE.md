@@ -20,27 +20,19 @@ Jeder Lauf des Workflows „Tests“ legt `WAVR.html` als Download ab (30 Tage):
 
 ## Testadresse: Cloudflare Pages mit Login
 
-Nach jedem Merge auf `main` (und grünen Tests) lädt der Workflow `dist/` zu Cloudflare Pages hoch. Davor sitzt Cloudflare Access: Nur eingetragene E-Mail-Adressen kommen rein, per Code an die E-Mail. Beides ist im kostenlosen Tarif.
+**Live seit 19.12.2026: https://wavr-35n.pages.dev** (`wavr.pages.dev` war vergeben, Cloudflare hat `-35n` angehängt).
 
-### Einmal einrichten (ca. 15 Minuten, nur du kannst das)
+Eingerichtet über den Cloudflare-Connector in Jamies Konto:
+- Pages-Projekt `wavr` (Direkt-Upload, Produktionszweig `main`).
+- Zero Trust: Team-Domain `wavr-test.cloudflareaccess.com`, Login per Code an die E-Mail (One-time PIN), Sitzung 1 Monat.
+- Access-Application „WAVR Testadresse“ für `wavr-35n.pages.dev` und `*.wavr-35n.pages.dev`, Policy „WAVR: nur Jamie“ (nur Jamies Adresse). Tester: in Zero Trust → Access → Policies → „WAVR: nur Jamie“ weitere E-Mail-Adressen eintragen.
+- Ohne Login offen sind nur `manifest.webmanifest`, `icon-192.png` und `icon-512.png` (Browser laden sie ohne Cookie, sonst geht „Installieren“ nicht).
 
-Reihenfolge ist wichtig: **erst den Login, dann die Secrets.** Sonst wäre die Seite ein paar Minuten offen. Die CI prüft nach jedem Hochladen, ob der Login davor sitzt, und wird rot, wenn nicht.
+### Neue Version hochladen
 
-1. **Konto:** [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up), kostenlos.
-2. **Login einrichten:** [one.dash.cloudflare.com](https://one.dash.cloudflare.com/) öffnen. Beim ersten Mal einen Teamnamen wählen (egal welchen) und den Free-Tarif. Cloudflare fragt dabei eventuell nach einem Zahlungsmittel, es kostet trotzdem 0 €.
-   - Access → Applications → „Add an application“ → *Self-hosted*.
-   - Name `WAVR`. Als Domains `wavr.pages.dev` **und** `*.wavr.pages.dev` eintragen (jede Veröffentlichung bekommt zusätzlich eine eigene Unteradresse, die sonst offen wäre).
-   - Session Duration: 1 Monat, damit das iPad nicht ständig nach dem Code fragt.
-   - Policy: Action *Allow*, Include → *Emails* → deine Adresse (und die von Testern). Login-Methode: *One-time PIN*.
-3. **Manifest und Icons freigeben**, sonst kann Chrome die App nicht installieren (der Browser lädt sie ohne Login-Cookie): zweite Application, *Self-hosted*, Domain `wavr.pages.dev` mit den Pfaden `manifest.webmanifest`, `icon-192.png` und `icon-512.png`, Policy Action *Bypass*, Include *Everyone*. Die drei Dateien enthalten nur Name und Logo.
-4. **Token:** [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens) → „Create Token“ → „Custom token“. Berechtigung: *Account* · *Cloudflare Pages* · *Edit*, nur dein Konto. Token kopieren.
-5. **Account-ID:** steht im Dashboard rechts unter „Account details“ (oder in der Adresszeile nach `dash.cloudflare.com/`).
-6. **In GitHub eintragen:** [Secrets des Repos](https://github.com/Jamieriedel/jailr-prep/settings/secrets/actions/new), zweimal „New repository secret“:
-   - `CLOUDFLARE_API_TOKEN` = Token aus Schritt 4
-   - `CLOUDFLARE_ACCOUNT_ID` = ID aus Schritt 5
-7. **Starten:** [Workflow „Tests“](https://github.com/Jamieriedel/jailr-prep/actions/workflows/test.yml) → „Run workflow“ → Branch `main`. Nach ca. 3 Minuten ist die Testadresse da. Danach passiert das bei jedem Merge von selbst.
+Heute von Hand aus einer Claude-Session (die Umgebung erlaubt `api.cloudflare.com`): über den Connector einen Token mit *Pages Write* und 1 Stunde Laufzeit anlegen, `python3 src/build.py`, dann `npx wrangler@4 pages deploy dist --project-name=wavr --branch=main`, Token danach löschen, mit `curl` prüfen, dass `/` und `/sw.js` mit 302 zum Login umleiten.
 
-Ist `wavr.pages.dev` schon vergeben, hängt Cloudflare etwas an den Namen an (steht unter Workers & Pages → `wavr`). Dann die Domains in Schritt 2 und 3 anpassen. Wer einen anderen Projektnamen will: unter Settings → Secrets and variables → Actions → *Variables* `CLOUDFLARE_PAGES_PROJECT` setzen.
+Automatisch bei jedem Merge geht es, sobald in GitHub die Secrets `CLOUDFLARE_API_TOKEN` (Token mit *Account · Cloudflare Pages · Edit*) und `CLOUDFLARE_ACCOUNT_ID` eingetragen sind. Der Job „testadresse“ im Workflow „Tests“ lädt dann hoch und prüft danach, dass ohne Login nichts zu sehen ist. Das Eintragen der Secrets kann nur Jamie.
 
 ### So prüfst du es
 

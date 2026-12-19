@@ -57,7 +57,8 @@
 | Playwright (`@playwright/test`), E2E-Tests | Apache-2.0 |
 | Chromium (von Playwright geladen, nur zum Testen) | BSD-3-Clause und weitere |
 | ffmpeg mit libmp3lame (optional, nur zum Erzeugen der MP3-Fixture, wird nicht mitgeliefert) | LGPL/GPL |
-| GitHub Actions: `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` (nur CI) | MIT |
+| GitHub Actions: `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `actions/download-artifact` (nur CI) | MIT |
+| Wrangler (Cloudflare, nur CI: lädt `dist/` auf die Testadresse, per `npx`, nicht in `package.json`) | MIT OR Apache-2.0 |
 
 ## Marken
 

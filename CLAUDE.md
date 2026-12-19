@@ -4,7 +4,7 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 
 ## Worum es geht
 
-- **Heute:** WAVR, eine Browser-App zur Track-Vorbereitung für rekordbox und Serato (Cues, Energie, Set-Planer, Set Master). Live unter https://jamieriedel.com/JAILR-Prep/ (laut README: Ordner `JAILR-Prep/` im Repo `jamieriedel-website`). Die alte GitHub-Pages-Adresse zeigt nur noch eine Umzugsseite.
+- **Heute:** WAVR, eine Browser-App zur Track-Vorbereitung für rekordbox und Serato (Cues, Energie, Set-Planer, Set Master). Getestet wird über eine geschützte Testadresse (Cloudflare Pages mit Login) und `WAVR.html` aus der CI, siehe `docs/TESTADRESSE.md`. Die öffentliche Seite jamieriedel.com/JAILR-Prep/ wird abgeschaltet. Die alte GitHub-Pages-Adresse zeigt nur noch eine Umzugsseite.
 - **Ziel:** die WAVR-Plattform mit Library, Prep, Play und Connect. Langfassung: `docs/VISION.md`.
 - **Plan:** `docs/ROADMAP.md`. Oben steht **„Jetzt dran“**. Arbeite nur an dieser Stufe, außer Jamie sagt ausdrücklich etwas anderes.
 - **Technische Entscheidungen:** `docs/ARCHITEKTUR.md`. Lizenzen: `docs/LIZENZEN.md`. Fertige Prompts: `docs/PROMPTS.md`.

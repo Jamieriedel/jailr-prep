@@ -22,24 +22,25 @@ Jeder Lauf des Workflows „Tests“ legt `WAVR.html` als Download ab (30 Tage):
 
 Nach jedem Merge auf `main` (und grünen Tests) lädt der Workflow `dist/` zu Cloudflare Pages hoch. Davor sitzt Cloudflare Access: Nur eingetragene E-Mail-Adressen kommen rein, per Code an die E-Mail. Beides ist im kostenlosen Tarif.
 
-### Einmal einrichten
+### Einmal einrichten (ca. 15 Minuten, nur du kannst das)
 
-1. **Cloudflare-Konto** anlegen (kostenlos), dash.cloudflare.com.
-2. **Account-ID** kopieren: im Dashboard rechts unter „Account details“ (oder in der Adresszeile nach `dash.cloudflare.com/`).
-3. **API-Token** anlegen: Profil → „API Tokens“ → „Create Token“ → „Custom token“. Berechtigung: *Account* · *Cloudflare Pages* · *Edit*. Nur dein Konto auswählen. Token kopieren.
-4. **In GitHub eintragen:** Repo → Settings → Secrets and variables → Actions → „New repository secret“:
-   - `CLOUDFLARE_API_TOKEN` = Token aus Schritt 3
-   - `CLOUDFLARE_ACCOUNT_ID` = ID aus Schritt 2
-5. **Ersten Lauf starten:** den nächsten PR mergen oder in Actions den letzten Lauf auf `main` mit „Re-run all jobs“ neu starten. Der Workflow legt das Pages-Projekt `wavr` selbst an. Die Adresse steht danach unter Workers & Pages → `wavr`, meist `https://wavr.pages.dev` (ist der Name vergeben, hängt Cloudflare etwas an).
-6. **Login davorsetzen**, sofort nach dem ersten Lauf: Dashboard → Zero Trust (beim ersten Mal den Free-Tarif wählen; Cloudflare fragt dabei eventuell nach einem Zahlungsmittel, es kostet trotzdem 0 €).
+Reihenfolge ist wichtig: **erst den Login, dann die Secrets.** Sonst wäre die Seite ein paar Minuten offen. Die CI prüft nach jedem Hochladen, ob der Login davor sitzt, und wird rot, wenn nicht.
+
+1. **Konto:** [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up), kostenlos.
+2. **Login einrichten:** [one.dash.cloudflare.com](https://one.dash.cloudflare.com/) öffnen. Beim ersten Mal einen Teamnamen wählen (egal welchen) und den Free-Tarif. Cloudflare fragt dabei eventuell nach einem Zahlungsmittel, es kostet trotzdem 0 €.
    - Access → Applications → „Add an application“ → *Self-hosted*.
-   - Name `WAVR`, Domains: `wavr.pages.dev` **und** `*.wavr.pages.dev` (jede Veröffentlichung bekommt zusätzlich eine eigene Unteradresse, die sonst offen wäre).
+   - Name `WAVR`. Als Domains `wavr.pages.dev` **und** `*.wavr.pages.dev` eintragen (jede Veröffentlichung bekommt zusätzlich eine eigene Unteradresse, die sonst offen wäre).
    - Session Duration: 1 Monat, damit das iPad nicht ständig nach dem Code fragt.
-   - Policy: Action *Allow*, Include → *Emails* → deine Adresse (und die von Testern).
-   - Login-Methode: *One-time PIN*.
-7. **Manifest und Icons freigeben**, sonst kann Chrome die App nicht installieren (der Browser lädt sie ohne Login-Cookie): zweite Application, *Self-hosted*, Domain `wavr.pages.dev` mit den Pfaden `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, Policy Action *Bypass*, Include *Everyone*. Die drei Dateien enthalten nichts außer Name und Logo.
+   - Policy: Action *Allow*, Include → *Emails* → deine Adresse (und die von Testern). Login-Methode: *One-time PIN*.
+3. **Manifest und Icons freigeben**, sonst kann Chrome die App nicht installieren (der Browser lädt sie ohne Login-Cookie): zweite Application, *Self-hosted*, Domain `wavr.pages.dev` mit den Pfaden `manifest.webmanifest`, `icon-192.png` und `icon-512.png`, Policy Action *Bypass*, Include *Everyone*. Die drei Dateien enthalten nur Name und Logo.
+4. **Token:** [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens) → „Create Token“ → „Custom token“. Berechtigung: *Account* · *Cloudflare Pages* · *Edit*, nur dein Konto. Token kopieren.
+5. **Account-ID:** steht im Dashboard rechts unter „Account details“ (oder in der Adresszeile nach `dash.cloudflare.com/`).
+6. **In GitHub eintragen:** [Secrets des Repos](https://github.com/Jamieriedel/jailr-prep/settings/secrets/actions/new), zweimal „New repository secret“:
+   - `CLOUDFLARE_API_TOKEN` = Token aus Schritt 4
+   - `CLOUDFLARE_ACCOUNT_ID` = ID aus Schritt 5
+7. **Starten:** [Workflow „Tests“](https://github.com/Jamieriedel/jailr-prep/actions/workflows/test.yml) → „Run workflow“ → Branch `main`. Nach ca. 3 Minuten ist die Testadresse da. Danach passiert das bei jedem Merge von selbst.
 
-Wer einen anderen Projektnamen will: in GitHub unter Settings → Secrets and variables → Actions → *Variables* `CLOUDFLARE_PAGES_PROJECT` setzen und die Domains in Schritt 6 und 7 anpassen.
+Ist `wavr.pages.dev` schon vergeben, hängt Cloudflare etwas an den Namen an (steht unter Workers & Pages → `wavr`). Dann die Domains in Schritt 2 und 3 anpassen. Wer einen anderen Projektnamen will: unter Settings → Secrets and variables → Actions → *Variables* `CLOUDFLARE_PAGES_PROJECT` setzen.
 
 ### So prüfst du es
 

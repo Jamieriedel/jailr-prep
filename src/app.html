@@ -269,7 +269,22 @@ table.ctl .ok{color:var(--ok)}table.ctl .drf{color:var(--dim)}table.ctl tr.lrn t
 /* Deck-Modus: eigenes Design im Geist moderner Club-Player */
 body.decking #bar,body.decking #main,body.decking #detail,body.decking #player,body.decking #btnAnalyze,body.decking header .menu-wrap:has(#btnExport){display:none}
 .pick3{display:flex;flex-direction:column;gap:10px;margin-top:22px;max-width:460px}.pick{display:flex;flex-direction:column;gap:3px;text-align:left;padding:14px 16px;border-radius:var(--r2);border:1px solid var(--line2);background:var(--surface);color:var(--bone);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}.pick:hover,.pick:focus-visible{border-color:var(--bone);background:var(--raised)}.pick b{font-size:16px}.pick span{color:var(--smoke,#a9a8a3);font-size:13px;line-height:1.45}.pick.demo{border-color:rgba(76,208,125,.55)}.pick.demo b::after{content:' →';color:#4CD07D}
-.sub2{margin-top:12px}.modal .pick3{max-width:none;margin-top:4px}
+.sub2{margin-top:12px}.modal .pick3,.modal .paths{max-width:none;margin-top:4px}
+.paths{display:grid;gap:10px;margin-top:22px;max-width:520px}
+.path{display:grid;gap:12px;padding:16px;border:1px solid var(--line2);background:var(--surface);border-radius:var(--r2)}
+.path-h{display:grid;gap:3px}.path-h b{font-size:16px}.path-h span{color:var(--smoke);font-size:13px;line-height:1.45}.path>.btn{justify-self:start}
+.rbsteps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rbsteps li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center}
+.rbsteps i{font-style:normal;width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:12px;font-weight:600}
+.rbsteps li div{display:grid;gap:2px;min-width:0}.rbsteps b{font-size:14px;font-weight:600}.rbsteps small{color:var(--smoke);font-size:12.5px;line-height:1.4}.rbsteps li.later{opacity:.55}
+.paths .pick.demo{padding:11px 16px}
+.srcs{display:grid;gap:2px;padding:0 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.src-row{display:grid;grid-template-columns:7px 1fr auto;gap:10px;align-items:center;padding:6px 10px}
+.src-row .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}.src-row.ok .dot{background:var(--ok)}.src-row.warn .dot{background:var(--warn)}
+.src-row .t{display:grid;gap:1px;min-width:0}.src-row small{font-size:11px;color:var(--dim)}.src-row .t span{font-size:13px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.src-row.warn .t span{color:var(--warn)}
+.srcs .re{display:flex;flex-wrap:wrap;gap:6px;padding:2px 10px 2px 27px}.srcs .note2{margin:4px 10px 0;font-size:12px;line-height:1.45;color:var(--dim)}
+.need{flex-basis:100%;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid rgba(255,178,36,.45);background:rgba(255,178,36,.07);border-radius:var(--r2)}.need[hidden]{display:none}
+.need .t{flex:1 1 320px;font-size:13.5px;line-height:1.5;color:var(--smoke)}.need .t b{display:block;color:var(--bone);font-size:14.5px}.need .acts{display:flex;gap:8px;flex-wrap:wrap}
 .decks[hidden]{display:none}
 .dkload{margin-top:4px;align-self:flex-start}.dk .dkt .dkload{font-size:12px}
 .decks{grid-area:main;display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;overflow:auto;min-height:0;background:#060708}
@@ -531,7 +546,7 @@ body.planning aside{display:block}
 </head>
 <body>
 <nav id="rail" aria-label="Bereiche"><div class="viewsw" id="viewSw" role="group" aria-label="Ansicht">
-  <button data-view="prep" class="on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Tracks</span></button>
+  <button data-view="prep" class="on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Tracks</span></button>
   <button data-view="plan" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 21h18"/></svg><span>Set-Planer</span></button>
   <button data-view="decks" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><circle cx="7.5" cy="12" r="4.5"/><circle cx="16.5" cy="12" r="4.5"/><path d="M7.5 12h.01M16.5 12h.01"/></svg><span>Decks</span></button>
   <button data-view="master" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Set Master</span></button>
@@ -539,8 +554,8 @@ body.planning aside{display:block}
 <header>
   <button class="btn ghost icon" id="btnSide" title="Playlists ein/aus" aria-label="Playlists ein- oder ausblenden"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="logo"><div class="mark"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M6 17V8M10 17V11M14 17V6M18 17V12" stroke="#0B0C0E" stroke-width="2.6" stroke-linecap="round"/></svg></div>WAVR <small>Cue &amp; Energy Lab</small></div>
-  <div class="menu-wrap no-m"><button class="pill" id="btnSrc" data-menu="srcMenu" aria-haspopup="true"><span class="dot"></span><span id="srcTxt">Quelle wählen</span></button>
-    <div class="menu left" id="srcMenu" role="menu"><button id="pillLib" role="menuitem"><span class="dot"></span><div><span class="mt">Library laden</span><small>Collection als XML aus rekordbox</small></div></button><button id="pillMusic" role="menuitem"><span class="dot"></span><div><span class="mt">Musik verbinden</span><small>Musikordner oder Stick</small></div></button><button id="btnShared" role="menuitem"><span class="dot"></span><div>Geteiltes Set öffnen<small>Link oder Datei von anderen</small></div></button><div id="srcRe"></div></div></div>
+  <div class="menu-wrap no-m"><button class="pill" id="btnSrc" data-menu="srcMenu" aria-haspopup="true"><span class="dot"></span><span id="srcTxt">Quellen</span></button>
+    <div class="menu left" id="srcMenu" role="menu"><button id="pillLib" role="menuitem"><span class="dot"></span><div><span class="mt">Library laden</span><small>Collection als XML aus rekordbox</small></div></button><button id="pillMusic" role="menuitem"><span class="dot"></span><div><span class="mt">Musik verbinden</span><small>Ordner mit deinen Tracks oder rekordbox-Stick</small></div></button><button id="btnShared" role="menuitem"><span class="dot"></span><div>Geteiltes Set öffnen<small>Link oder Datei von anderen</small></div></button><div id="srcRe"></div></div></div>
   <div class="spacer"></div>
   <div class="player" id="player" aria-label="Wiedergabe"><button class="plbtn" id="plBtn" title="Abspielen / Stopp (Leertaste)" aria-label="Abspielen" disabled><svg class="i" viewBox="0 0 24 24" id="plIco"><path d="M8 5.5v13l11-6.5z"/></svg></button><div class="plx"><div class="plt"><b id="plTitle">Nichts ausgewählt</b></div><div class="pls"><span id="plState">gestoppt</span><span id="plTime"></span></div><div class="plbar"><i id="plBar"></i></div></div></div>
   <div class="progress" id="progress" role="status"><span id="progTxt"></span><div class="pbar"><i id="progBar"></i></div><button class="btn ghost" id="btnCancel">Stopp</button></div>
@@ -568,6 +583,7 @@ body.planning aside{display:block}
   <div class="tools"><div class="seg" id="filt" role="group" aria-label="Filter"></div><div class="wk" id="warnK"></div>
   <div class="cuebar" id="cueBar"></div>
   <div class="seg" id="mapSw" role="group" aria-label="Darstellung"><button data-map="0" class="on">Liste</button><button data-map="1">Karte</button></div><div class="menu-wrap"><button class="btn sm ghost" data-menu="viewMenu" id="btnView" aria-haspopup="true">Ansicht</button><div class="menu keep" id="viewMenu"><div class="vm"><b>Sortieren</b><div class="vmp" id="presets"><button class="pchip" data-ps="idx">Reihenfolge</button><button class="pchip" data-ps="harm">Harmonisch</button><button class="pchip" data-ps="build">Energie aufbauen</button><button class="pchip" data-ps="peak">Peak zuerst</button></div><div class="sorts" id="sorts"></div><label class="pchk"><input type="checkbox" id="vmCols"> Alle Spalten zeigen (LUFS, kbps, Länge)</label></div></div></div></div>
+<div class="need" id="need" role="status" hidden></div>
 </div>
 <main id="main"></main>
 <section class="plan" id="plan" hidden aria-label="Set-Planer"></section>

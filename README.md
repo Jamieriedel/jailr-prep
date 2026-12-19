@@ -2,7 +2,7 @@
 
 Kostenloses Browser-Tool zur Track-Vorbereitung für rekordbox (und Serato).
 
-**→ App öffnen: https://jamieriedel.github.io/jailr-prep/**
+**Zurzeit nicht öffentlich.** Getestet wird über eine geschützte Testadresse und `WAVR.html` aus der CI, siehe `docs/TESTADRESSE.md`.
 
 Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist per Content-Security-Policy so gesperrt, dass sie technisch keine Daten senden kann. Keine externen Schriften, kein Tracking, keine Abhängigkeiten.
 
@@ -63,7 +63,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 
 ## Entwicklung
 
-Testen auf iPad, Handy und Rechner: `docs/TESTADRESSE.md` (geschützte Testadresse auf Cloudflare Pages, `WAVR.html` als Download aus der CI). Die alte Seite jamieriedel.com/JAILR-Prep/ wird abgeschaltet. `npm install` (einmalig), dann `python3 src/build.py`: esbuild bündelt `src/ui/app.js` und `src/core/` zu einem Skript, `build.py` baut daraus mit `src/app.html` nach `dist/index.html` und die Umzugsseite der alten Adresse nach `index.html`: bettet die Schrift ein und setzt den CSP-Hash des Skripts.
+Testen auf iPad, Handy und Rechner: `docs/TESTADRESSE.md` (geschützte Testadresse auf Cloudflare Pages, `WAVR.html` als Download aus der CI). Die alte Seite jamieriedel.com/JAILR-Prep/ ist abgeschaltet und bietet nur noch an, alte Daten als Sicherung zu speichern. `npm install` (einmalig), dann `python3 src/build.py`: esbuild bündelt `src/ui/app.js` und `src/core/` zu einem Skript, `build.py` baut daraus mit `src/app.html` nach `dist/index.html` und die Umzugsseite der alten Adresse nach `index.html`: bettet die Schrift ein und setzt den CSP-Hash des Skripts.
 Tests: `npm test` (Unit-Tests in Node und E2E-Tests mit Playwright, siehe `tests/README.md`). Auf GitHub laufen sie bei jedem Push und Pull Request (`.github/workflows/test.yml`).
 Schrift: Space Grotesk (SIL Open Font License).
 

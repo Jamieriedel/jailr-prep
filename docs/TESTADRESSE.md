@@ -47,6 +47,12 @@ Wer einen anderen Projektnamen will: in GitHub unter Settings → Secrets and va
 - Anmelden, WAVR startet. Am iPad: Teilen → „Zum Home-Bildschirm“, App öffnen, Flugmodus an, App neu starten: WAVR startet trotzdem.
 - Android: Chrome bietet „App installieren“ an.
 
-## Die alte Seite abschalten
+## Die alte Seite (abgeschaltet)
 
-Die liegt im Repo `jamieriedel-website` (Ordner `JAILR-Prep/`), nicht hier. Vorher auf jedem Gerät, das sie benutzt, eine Sicherung exportieren. Danach den Ordner löschen oder durch eine kurze Seite ohne Link ersetzen. Wer die alte Seite als App installiert hat, behält die letzte Fassung offline, bis er sie löscht.
+Die App unter `jamieriedel.com/JAILR-Prep/` ist seit dem 11.12.2026 weg (Repo `jamieriedel-website`). Die Daten von damals liegen aber noch im Browser jedes Geräts, das die Seite benutzt hat. Seit dem 19.12.2026 bietet `jamieriedel.com/JAILR-Prep/` an, sie als Sicherung zu speichern (`WAVR Sicherung (alte Seite).json`), die man in WAVR unter Einstellungen → Sicherung laden einspielt. Ohne alte Daten leitet die Seite zu `jamieriedel.com/links/#wavr` weiter. Dasselbe macht die Umzugsseite der GitHub-Pages-Adresse (`src/umzug.html`).
+
+Achtung Safari (iPad, iPhone): Safari löscht Website-Daten von Seiten, die man 7 Tage nicht besucht hat. Was dort lag, ist eventuell schon weg. War die alte Seite auf dem Home-Bildschirm, gilt diese Regel nicht.
+
+Datenschutz und Nutzungsbedingungen von WAVR liegen unter `jamieriedel.com/wavr/datenschutz.html` und `…/wavr/nutzungsbedingungen.html` (Repo `jamieriedel-website`).
+
+Set-Links („Set teilen“) zeigen auf die Adresse, unter der WAVR gerade läuft. In `WAVR.html` (Datei) gibt es keine eigene Adresse, dort zeigt der Link auf `home` aus `src/config.json`.

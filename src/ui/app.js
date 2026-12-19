@@ -18,7 +18,7 @@ import { DRIFT_T, GRID_T, fixedTempos, gridErr, gridFix, gridOn, gridState } fro
 import { LOOP_LENS, LOOP_T, bRows, barD, barI, barT, beatD, beatNo, beatT, computeCues, cueCache, findA, findB, findH, findT1, loopAt, loopErr, pickLoop, rowsCache, structCache, structure, uniq, uniqCache, vocalIn } from '../core/cues/cues.js';
 import { DEMO_TRACKS, renderDemo, demoWav, demoXml, demoFile } from '../core/demo/demo.js';
 import { RECIPES, STEPS, recipeOf, okRules, okAnchors, okRecipes, allRecipes } from '../core/cues/anchors.js';
-import { blocked, cueTimes, isOurLoop, needsConfirm, ownAt, slotState, validate, cuesOn } from '../core/cues/plan.js';
+import { blocked, cueTimes, isOurLoop, isOurLoad, loadAt, LOAD_NAME, needsConfirm, ownAt, slotState, validate, cuesOn } from '../core/cues/plan.js';
 import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share, openStore, canMidi, openMidi } from '../platform/index.js';
 import { zip } from '../core/formats/zip.js';
 import { seratoLoc, crateBytes, dbBytes, writeSeratoMp3 } from '../core/formats/serato.js';
@@ -696,7 +696,7 @@ function planTrack(t){
   if(p.cues){const ct=cueTimes(t);p.ct=ct;
     for(const k of HOT){const st=slotState(t,k),old=t.marks.find(m=>m.num===CUE[k].num),why=st==='kept'||st==='none'?'':blocked(t,ct,k);p.rows.push({k,why,act:st==='kept'?'bleibt':st==='none'?'keine':why?'übersprungen':st==='set'?'neu':'ersetzt',old:old?old.start:null,nw:st==='kept'||st==='none'||why?null:ct[k]})}
     for(const k of HLC)if(ct[k]!=null){const st=slotState(t,k),old=t.marks.find(m=>m.num===CUE[k].num),why=st==='kept'?'':blocked(t,ct,k);p.rows.push({k,why,act:st==='kept'?'bleibt':why?'übersprungen':st==='set'?'neu':'ersetzt',old:old?old.start:null,nw:st==='kept'||why?null:ct[k]})}
-    p.rows.push({k:'L',act:slotState(t,'L')==='repl'?'ersetzt':'neu',nw:ct.L0})}
+    p.rows.push({k:'L',act:slotState(t,'L')==='repl'?'ersetzt':'neu',nw:ct.L0});p.load=loadAt(t.marks,ct,p.rows)}
   if(S.writeRating)p.ratingNew=stars(t);return p;
 }
 /* comment: short and readable, e.g. "Energie 4/5 · Gain +3 dB". Own text stays in front, older tags of this app are replaced. */
@@ -718,10 +718,11 @@ function buildTrackEl(doc,t,plan,locOverride){
   if(hasMeta(t)){const map={title:'Name',artist:'Artist',album:'Album',genre:'Genre',keyRaw:'Tonality',comments:'Comments'};for(const[k,attr]of Object.entries(map))if(t.manual.meta[k]!=null)el.setAttribute(attr,t.manual.meta[k])}
   if(Number.isInteger(t.manual?.col)&&COLORS[t.manual.col])el.setAttribute('Colour',COLORS[t.manual.col].hex);
   if(plan&&plan.changed){const ct=plan.ct;if(plan.cues){
-    for(const pm of[...el.querySelectorAll('POSITION_MARK')]){const num=+pm.getAttribute('Num'),nm=pm.getAttribute('Name')||'';if((num===-1&&isOurLoop(nm))||replNums(plan).has(num))pm.remove()}
+    for(const pm of[...el.querySelectorAll('POSITION_MARK')]){const num=+pm.getAttribute('Num'),nm=pm.getAttribute('Name')||'';if((num===-1&&(isOurLoop(nm)||(isOurLoad(nm)&&!pm.hasAttribute('End'))))||replNums(plan).has(num))pm.remove()}
     const add=attrs=>{const pm=doc.createElement('POSITION_MARK');for(const[k,v]of Object.entries(attrs))pm.setAttribute(k,String(v));el.appendChild(pm)};
     for(const r of plan.rows)if(r.k!=='L'&&(r.act==='neu'||r.act==='ersetzt')){const C=CUE[r.k];add(HLC.includes(r.k)?{Name:`${C.name} ${ct.c.HB[r.k]} Beats`,Type:4,Start:ct[r.k].toFixed(3),End:ct[r.k+'e'].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]}:{Name:C.name,Type:0,Start:ct[r.k].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]})}
-    add({Name:`${CUE.L.name} ${ct.c.LB} Beats`,Type:4,Start:ct.L0.toFixed(3),End:ct.L1.toFixed(3),Num:-1})}
+    add({Name:`${CUE.L.name} ${ct.c.LB} Beats`,Type:4,Start:ct.L0.toFixed(3),End:ct.L1.toFixed(3),Num:-1})
+    if(plan.load!=null)add({Name:LOAD_NAME,Type:0,Start:plan.load.toFixed(3),Num:-1})}
     const st=stars(t);if(S.writeRating)el.setAttribute('Rating',String(RATING_VAL[st]));
     if(S.writeComment)el.setAttribute('Comments',withTag(el.getAttribute('Comments'),commentTag(t)))}
   return el;
@@ -762,8 +763,9 @@ function selfCheckXml(xml,cx){ // parse what we produced and verify it before it
     if(locs.has(loc))e.push(`${nm}: Location doppelt`);locs.add(loc);
     if(!state.forceStick&&!state.locSet.has(loc))e.push(`${nm}: Pfad steht nicht in deiner Collection`);
     tr.querySelectorAll('POSITION_MARK').forEach(x=>{const st=+x.getAttribute('Start');if(!(st>=0&&st<=dur+1.5))e.push(`${nm}: Cue außerhalb`);if(x.hasAttribute('End')&&!(+x.getAttribute('End')>st))e.push(`${nm}: Loop ohne Länge`);m[x.getAttribute('Num')+'|'+(x.getAttribute('Name')||'')]=st});
-    for(const o of p.t.marks){if((o.num===-1&&isOurLoop(o.name))||(p.cues&&replNums(p).has(o.num)))continue; // every existing cue must survive: the import replaces all cues of a track
+    for(const o of p.t.marks){if((o.num===-1&&(isOurLoop(o.name)||(isOurLoad(o.name)&&o.end==null)))||(p.cues&&replNums(p).has(o.num)))continue; // every existing cue must survive: the import replaces all cues of a track
       if(![...tr.querySelectorAll('POSITION_MARK')].some(x=>+x.getAttribute('Num')===o.num&&Math.abs(+x.getAttribute('Start')-o.start)<0.002&&(+x.getAttribute('Type'))===o.type))e.push(`${nm}: vorhandener Cue fehlt`)}
+    if(p.cues&&p.load!=null){const mem=[...tr.querySelectorAll('POSITION_MARK')].filter(x=>x.getAttribute('Num')==='-1').sort((x,y)=>+x.getAttribute('Start')-+y.getAttribute('Start'));if(!mem.length||isOurLoop(mem[0].getAttribute('Name')))e.push(`${nm}: Track würde am Emergency Loop laden`)}
     const ti=[...tr.querySelectorAll('TEMPO')].map(x=>+x.getAttribute('Inizio'));if(p.t.tempos.length&&!ti.length)e.push(`${nm}: Beatgrid fehlt`);if(ti.some((x,i)=>!(x>=0)||i&&x<=ti[i-1]))e.push(`${nm}: Beatgrid unplausibel`);
     const g=m['6|Mix-Out Start'],h=m['7|Mix-Out Ende'];if(g!=null&&h!=null&&!(g<h))e.push(`${nm}: Reihenfolge G/H`);{const d=m['3|Transition 1 Start'],f=m['5|Transition 1 Ende'];if((d==null)!==(f==null)&&p.cues&&p.rows.some(r=>r.k==='D'&&r.nw!=null))e.push(`${nm}: D und F nicht als Paar`);if(d!=null&&f!=null&&!(d<f))e.push(`${nm}: Reihenfolge D/F`)}
     const hot=[...tr.querySelectorAll('POSITION_MARK')].map(x=>+x.getAttribute('Num')).filter(n=>n>=0);if(new Set(hot).size!==hot.length&&new Set(p.t.marks.filter(o=>o.num>=0).map(o=>o.num)).size===p.t.marks.filter(o=>o.num>=0).length)e.push(`${nm}: Hot Cue doppelt belegt`)});
@@ -1118,12 +1120,14 @@ const STK={
         const ours=e=>!e.hot&&e.loop&&(e.name?isOurLoop(e.name):named.some(o=>Math.abs(o.start-e.start)<=3&&Math.abs(o.end-e.end)<=3));
         const act=lists.flatMap(l=>l.entries).some(e=>ours(e)&&e.status===4);
         add.push({k:'L',hot:0,loop:true,start:ms(ct.L0),end:ms(ct.L1),beats:ct.c.LB,name:`${CUE.L.name} ${ct.c.LB} Beats`,status:act?4:1});
-        const remove=e=>(e.hot>0&&repl.has(e.hot-1))||ours(e);
+        const namedLoad=lists.flatMap(l=>l.entries).filter(e=>!e.hot&&!e.loop&&isOurLoad(e.name)),oursLoad=(e,L)=>!e.hot&&!e.loop&&(L&&L.tag==='PCO2'?isOurLoad(e.name):namedLoad.some(o=>Math.abs(o.start-e.start)<=3));
+        const ld=loadAt(marks.filter(m=>!(m.num===-1&&m.type===0&&isOurLoad(m.name))),ct,p.rows);if(ld!=null)add.push({k:'M',hot:0,loop:false,start:ms(ld),end:null,beats:0,name:LOAD_NAME});
+        const remove=(e,L)=>(e.hot>0&&repl.has(e.hot-1))||ours(e)||oursLoad(e,L);
         const dh=readCueLists(dat).some(l=>l.hot&&l.entries.some(e=>e.hot>3)),addDat=add.filter(c=>!c.hot||c.hot<=3||dh); // ältere Player lesen in der DAT nur A–C
         for(const[b,a]of[[dat,addDat],[ext,add]])if(b){const kept=readCueLists(b).flatMap(l=>l.entries).filter(e=>e.hot&&!remove(e));const hit=a.find(c=>c.hot&&kept.some(e=>e.hot===c.hot));if(hit)throw new Error(`Hot Cue ${LBL[hit.k]} ist auf dem Stick schon belegt`)}
         const nd=editCues(dat,{remove,add:addDat}),ne=ext?editCues(ext,{remove,add}):null;
         if(this.sig(nd.buf)===this.sig(dat)&&(!ext||this.sig(ne.buf)===this.sig(ext))){R.same++;continue}
-        R.jobs.push({t,title:s.title,rel,fd,fe,dat,ext,nd,ne,add:add.filter(c=>c.k!=='L').map(c=>LBL[c.k]),repl:p.rows.filter(r=>r.act==='ersetzt'&&r.k!=='L').map(r=>LBL[r.k]),keep:p.rows.filter(r=>r.act==='bleibt'||r.act==='übersprungen').map(r=>LBL[r.k])})
+        R.jobs.push({t,title:s.title,rel,fd,fe,dat,ext,nd,ne,add:add.filter(c=>c.k!=='L'&&c.k!=='M').map(c=>LBL[c.k]),repl:p.rows.filter(r=>r.act==='ersetzt'&&r.k!=='L').map(r=>LBL[r.k]),keep:p.rows.filter(r=>r.act==='bleibt'||r.act==='übersprungen').map(r=>LBL[r.k])})
       }catch(e){R.err.push(`${s.title}: ${e.message||e}`)}}
     return R},
   async write(root,R){

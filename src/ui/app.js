@@ -383,16 +383,27 @@ function renderTop(){
   const pl=$('#pillLib'),pm=$('#pillMusic'),all=[...state.tracks.values()],found=all.filter(t=>t.file).length,lw=state.source==='usb'&&!state.lib;
   pl.className=lw?'warn':state.source?'ok':'';pl.querySelector('.mt').textContent=state.source==='usb'?(state.lib?`${state.volName}, Collection verknüpft`:`${state.volName}, Collection fehlt`):state.source?`${state.libName}, ${state.tracks.size} Tracks`:'Library laden';
   pm.className=state.fileCount&&found?'ok':state.source?'warn':'';pm.querySelector('.mt').textContent=state.fileCount?(all.length?`Musik: ${found} von ${all.length} gefunden`:`${state.fileCount} Dateien`):'Musik verbinden';
-  $('#btnSrc').className='pill'+(state.source?(lw||!found?' warn':' ok'):'');$('#srcTxt').textContent=!state.source?'Quelle wählen':lw?'Collection fehlt':!found?'Musik verbinden':state.source==='usb'?state.volName:`${state.tracks.size} Tracks`;
+  $('#btnSrc').className='pill'+(state.source?(lw||!found?' warn':' ok'):'');$('#srcTxt').textContent=!state.source?'Quellen':lw?'Collection fehlt':!found?'Musik verbinden':state.source==='usb'?state.volName:`${state.tracks.size} Tracks`;
   $('#srcRe').innerHTML=DIRS.list.slice(0,2).map((d,i)=>`<button data-re="${i}" role="menuitem"><span class="dot"></span><div>„${esc(d.name)}“ wieder verbinden</div></button>`).join('');
   $('#btnAnalyze').disabled=!state.source||state.busy;$('#btnExport').disabled=!state.source;$('#btnAnalyze').style.display=state.source?'':'none';$('#btnExport').closest('.menu-wrap').style.display=state.source?'':'none';
   const n=state.sel.size>1?state.sel.size:0;$('#btnAnalyzeTxt').textContent=n?`${n} analysieren`:'Playlist analysieren';
 }
+/** Quellen-Kasten in der Seitenleiste: Library und Musik, je mit Status und Knopf. */
+function srcCard(){
+  const all=[...state.tracks.values()],found=all.filter(t=>t.file).length,usb=state.source==='usb',lw=usb&&!state.lib,coarse=matchMedia('(pointer:coarse)').matches;
+  const lib=!state.source?['','Nicht geladen','XML laden',0]:lw?['warn',`${state.volName}, Collection fehlt`,'XML laden',0]:['ok',usb?`Stick „${state.volName}“`:`${state.libName} · ${all.length} Tracks`,'Wechseln',0];
+  const mus=!state.fileCount?[state.source?'warn':'',state.source?'Nicht verbunden':'Nicht verbunden',coarse?'Wählen':'Verbinden',!!state.source]:all.length?[found===all.length?'ok':'warn',found===all.length?(usb?'Vom Stick, alle da':`Alle ${found} gefunden`):`${found} von ${all.length} gefunden`,'Ändern',!found]:['ok',`${state.fileCount} Dateien`,'Ändern',0];
+  const row=(k,l,[c,t,b,pr])=>`<div class="src-row ${c}"><span class="dot"></span><div class="t"><small>${l}</small><span title="${esc(t)}">${esc(t)}</span></div><button class="btn sm${pr?' primary':''}" data-src="${k}">${b}</button></div>`;
+  const re=!musicOk()&&DIRS.list.length?`<div class="re">${DIRS.list.slice(0,2).map((d,i)=>`<button class="btn sm" data-re="${i}" title="Gemerkten Ordner wieder verbinden">„${esc(d.name)}“ verbinden</button>`).join('')}</div>`:'';
+  return`<div class="srcs" aria-label="Quellen"><div class="side-h">Quellen</div>${row('lib','Library',lib)}${row('music','Musik',mus)}${re}${state.source?'':`<p class="note2">${coarse?'Erst die XML, dann die Audiodateien.':'Ein rekordbox-Stick bringt beides mit: unter Musik den Stick wählen.'}</p>`}</div>`}
+/** Hinweis über der Trackliste, solange die Library ohne Musik geladen ist. */
+function needMusic(){const all=[...state.tracks.values()];if(!state.source||!all.length||all.some(t=>t.file))return'';const coarse=matchMedia('(pointer:coarse)').matches;
+  return`<div class="t"><b>Noch ein Schritt: Musik verbinden</b>${state.source==='usb'?'Playlists und Cues vom Stick sind da, die Audiodateien noch nicht. Wähl den Stick selbst (oberste Ebene).':`Die Library ist geladen, aber WAVR hat die Audiodateien noch nicht. Ohne sie gibt es keine Analyse und kein Abspielen. ${coarse?'Wähl die Tracks aus der Library aus.':'Wähl den Ordner, in dem deine Tracks liegen. Eine Ebene höher schadet nicht.'}`}</div><div class="acts">${DIRS.list.slice(0,2).map((d,i)=>`<button class="btn sm" data-re="${i}">„${esc(d.name)}“ wieder verbinden</button>`).join('')}<button class="btn sm primary" data-src="music">${coarse?'Audiodateien wählen':state.source==='usb'?'Stick wählen':'Musikordner wählen'}</button></div>`}
 const musicOk=()=>state.fileCount>0&&[...state.tracks.values()].some(t=>t.file);
 function renderSide(){
-  const el=$('#side');if(!state.source){el.innerHTML='<div class="srcbox only-m"><button class="btn sm primary" data-src="lib">rekordbox XML laden</button><button class="btn sm" data-src="music">Musik oder Stick wählen</button><button class="btn sm ghost" data-src="shared">Geteiltes Set öffnen</button><button class="btn sm ghost" data-src="tour">Tutorial</button></div><div class="side-h">Playlists</div><div class="pl" style="color:var(--fg3)">Noch keine Library geladen</div>';return}
+  const el=$('#side'),extra='<div class="srcbox only-m"><button class="btn sm ghost" data-src="shared">Geteiltes Set öffnen</button><button class="btn sm ghost" data-src="tour">Tutorial</button></div>';if(!state.source){el.innerHTML=srcCard()+extra+'<div class="side-h">Playlists</div><div class="pl" style="color:var(--fg3)">Erscheinen hier, sobald eine Library geladen ist</div>';return}
   const prog=ids=>{const n=ids.length,d=ids.filter(id=>state.tracks.get(id)?.analysis).length;return`<span class="prog" title="${d}/${n} analysiert"><i style="width:${n?d/n*100:0}%"></i></span>`};
-  let h=`<div class="srcbox only-m"><button class="btn sm" data-src="lib">${esc(state.libName)} · ${state.tracks.size} Tracks</button><button class="btn sm" data-src="music">${musicLabel()}</button><button class="btn sm ghost" data-src="shared">Geteiltes Set öffnen</button><button class="btn sm ghost" data-src="tour">Tutorial</button>${!musicOk()&&DIRS.list.length?DIRS.list.slice(0,2).map((d,i)=>`<button class="btn sm" data-re="${i}">„${esc(d.name)}“ verbinden</button>`).join(''):''}</div>${!musicOk()&&DIRS.list.length?`<div class="srcbox no-m" style="padding:8px 4px">${DIRS.list.slice(0,2).map((d,i)=>`<button class="btn sm" data-re="${i}" title="Gemerkten Ordner wieder verbinden">„${esc(d.name)}“ verbinden</button>`).join('')}</div>`:''}<div class="side-h">Library</div><div class="pl ${state.cur<0&&state.smart<0?'active':''}" data-pl="-1" tabindex="0"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span class="nm">Collection</span>${prog(state.order)}<span class="ct">${state.order.length}</span></div><div class="side-h">Playlists</div>`;
+  let h=`${srcCard()}${extra}<div class="side-h">Library</div><div class="pl ${state.cur<0&&state.smart<0?'active':''}" data-pl="-1" tabindex="0"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span class="nm">Collection</span>${prog(state.order)}<span class="ct">${state.order.length}</span></div><div class="side-h">Playlists</div>`;
   const hidden=p=>{for(const c of state.collapsed)if(p===c||p.startsWith(c+'/'))return true;return false};
   for(const n of state.tree){
     if(n.type==='folder'){const par=n.key.split('/').slice(0,-1).join('/');if(par&&hidden(par))continue;
@@ -404,7 +415,7 @@ function renderSide(){
 }
 function qUi(){$('#qSave').hidden=!state.q.trim()||!!state.qErr.length;$('#qErr').textContent=state.qErr.length?state.qErr[0]:'';const d=state.tracks.size?LIB.dups().size:0,b=$('#qDup');b.hidden=!d||!!state.q.trim();b.textContent=`Duplikate (${d})`}
 function renderBar(){
-  const bar=$('#bar');bar.style.display=state.source?'':'none';if(!state.source)return;
+  const bar=$('#bar');bar.style.display=state.source?'':'none';if(!state.source)return;{const n=needMusic(),el=$('#need');el.hidden=!n;if(el.innerHTML!==n)el.innerHTML=n}
   const pl=state.cur>=0?state.playlists[state.cur]:null;
   const ids=listIds().map(id=>state.tracks.get(id)).filter(Boolean),cnt={all:ids.length,open:0,done:0,warn:0,err:0};
   {const sec=ids.reduce((s,t)=>s+(t.dur||0),0),h=Math.floor(sec/3600),mi=Math.round(sec%3600/60),an=ids.filter(t=>t.analysis).length;
@@ -454,8 +465,12 @@ function heroDeck(){
     <div class="deck-head"><span class="art big"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg></span><div><b>Hermès</b><span>Vermeer</span></div><span class="chip-k">6A</span><span class="chip-b">150 BPM</span></div>
     <div class="padgrid">${pads.map(([l,c,o])=>`<i class="${o?'lit':''}" style="${c?`--c:${c};`:''}--d:${o*0.45}s">${o?l:''}</i>`).join('')}</div>
     <svg class="wave" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="${F*W}" y="0" width="${(G-F)*W}" height="${H}" fill="rgba(255,154,31,.08)"/>${svg}${mk(0.012,CUE.A.col,'A')}${mk(F,'#FF9A1F','G')}${mk(L0,'#3D9BFF','Loop')}${mk(G,'#F0443A','H')}<rect class="ph" x="0" y="4" width="1.5" height="${H-4}" fill="#fff"/></svg></div></div>`}
-/** Die drei Wege zu Tracks, auf der Startseite und im Dialog „Erst Tracks laden“. */
-function choices(coarse){return`<div class="pick3"><button class="pick" data-act="dir"><b>${coarse?'Audiodateien vom Gerät':'Mein USB-Stick'}</b><span>${coarse?'Einzelne Tracks auswählen.':'rekordbox-Stick einstecken und hier auswählen. Playlists und Cues kommen mit.'}</span></button><button class="pick" data-act="xml"><b>Meine rekordbox-Library</b><span>In rekordbox: Datei → Collection im xml-Format exportieren. Die Datei hier öffnen.</span></button><button class="pick demo" data-act="demo"><b>Erst mal ausprobieren</b><span>6 Demo-Tracks, keine eigene Musik nötig.</span></button></div>`}
+/** Die Wege zu Tracks, auf der Startseite und im Dialog „Erst Tracks laden“: Stick (ein Schritt) oder rekordbox-XML plus Musik (zwei Schritte), dazu die Demo. */
+function choices(coarse){
+  const one=coarse?`<div class="path"><div class="path-h"><b>Nur ein paar Tracks</b><span>Audiodateien vom Gerät wählen. Ganze Ordner und USB-Sticks gehen nur am Rechner.</span></div><button class="btn" data-act="dir">Audiodateien wählen</button></div>`
+    :`<div class="path"><div class="path-h"><b>USB-Stick</b><span>Mit rekordbox exportiert. Playlists, Beatgrids, Cues und Musik kommen in einem Schritt mit.</span></div><button class="btn primary" data-act="dir">Stick auswählen</button></div>`;
+  const rb=`<div class="path"><div class="path-h"><b>rekordbox-Library</b><span>Deine Collection ${coarse?'als XML':'am Rechner'}, in zwei Schritten:</span></div><ol class="rbsteps"><li><i>1</i><div><b>Collection-XML öffnen</b><small>In rekordbox: Datei → Collection im xml-Format exportieren</small></div><button class="btn sm${coarse?' primary':''}" data-act="xml">XML öffnen</button></li><li class="later"><i>2</i><div><b>${coarse?'Audiodateien wählen':'Musikordner verbinden'}</b><small>Kommt direkt danach dran: ${coarse?'die Tracks aus der Library auswählen':'der Ordner, in dem deine Tracks liegen'}.</small></div></li></ol></div>`;
+  return`<div class="paths">${coarse?rb+one:one+rb}<button class="pick demo" data-act="demo"><b>Erst mal ausprobieren</b><span>6 Demo-Tracks, keine eigene Musik nötig.</span></button></div>`}
 function renderMain(){
   const m=$('#main');
   if(!state.source){
@@ -1872,6 +1887,7 @@ $('#inXml').addEventListener('change',e=>{const f=e.target.files[0];if(f)readXml
 $('#inDir').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';await handleFiles(fs)});
 $('#btnShared').onclick=()=>openModal('shareopen');
 $('#srcRe').addEventListener('click',e=>{const re=e.target.closest('[data-re]');if(re)reconnect(+re.dataset.re)});
+$('#need').addEventListener('click',e=>{const re=e.target.closest('[data-re]');if(re){reconnect(+re.dataset.re);return}if(e.target.closest('[data-src="music"]'))pickMusic()});
 $('#pillLib').onclick=()=>$('#inXml').click();$('#pillMusic').onclick=pickMusic;
 $('#btnSide').onclick=()=>{if(isM())document.body.classList.toggle('showside');else document.body.classList.toggle('noside');setTimeout(()=>{drawTL();renderRows()},50)};
 $('#scrim').onclick=()=>document.body.classList.remove('showside');

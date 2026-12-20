@@ -160,3 +160,39 @@ test('Cue-Paare koppeln: A liegt 8 Takte vor B, B verschieben zieht A mit, für 
   for (const i of ids.slice(0, 2)) expect((await manual(i)).rule?.F).toEqual({ a: 'G', o: -64 });
   await expectNoErrors(page, errors);
 });
+
+test('Mein Cue-Stil in den Einstellungen: wird Standard-Rezept, ohne D/F, zurück auf Automatik', async ({ page }) => {
+  const errors = await prepared(page, 'Warm-up');
+  const S = () => page.evaluate(() => JSON.parse(localStorage.getItem('jailr-prep-settings') || '{}'));
+  await page.locator('#btnSettings').click();
+  await page.locator('#yA').selectOption('16');
+  await page.locator('#yG').selectOption('32');
+  await page.locator('label.switch:has(#yTr)').click();
+  await expect(page.locator('#yTr')).not.toBeChecked();
+  await expect(page.locator('#modal h3', { hasText: 'Mein Cue-Stil' })).toContainText('aktiv');
+  let s = await S();
+  expect(s.recipe).toBe('ustil');
+  expect(s.recipes.find((x) => x.id === 'ustil').rule).toEqual({ A: { a: 'B', o: -64 }, F: { a: 'G', o: -128 } });
+  expect(s.skip).toEqual(['D', 'X']);
+  await page.keyboard.press('Escape');
+
+  // im Track: A hängt an B, D ist nicht gesetzt
+  const id = await page.evaluate(() => [...window.APP.tracks.values()].find((t) => t.analysis).id);
+  await page.locator(`#main tr.r[data-id="${id}"]`).click();
+  await expect(page.locator(`#main tr.r[data-id="${id}"] .cb.D`)).toHaveClass(/none/);
+  await page.locator('[data-act="adj"]').first().click();
+  await page.locator('[data-jump="A"]').click();
+  await expect(page.locator('#dAdj [data-cp="16"]')).toHaveClass(/on/);
+
+  // alles zurück auf Automatik: kein eigenes Rezept mehr
+  await page.locator('#btnSettings').click();
+  await page.locator('#yA').selectOption('auto');
+  await page.locator('#yG').selectOption('auto');
+  await page.locator('label.switch:has(#yTr)').click();
+  await expect(page.locator('#yTr')).toBeChecked();
+  s = await S();
+  expect(s.recipe).toBe('auto');
+  expect(s.recipes).toEqual([]);
+  expect(s.skip).toEqual([]);
+  await expectNoErrors(page, errors);
+});

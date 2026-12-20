@@ -17,7 +17,7 @@ import { S, setSettings } from '../core/settings.js';
 import { DRIFT_T, GRID_T, fixedTempos, gridErr, gridFix, gridOn, gridState } from '../core/cues/quantize.js';
 import { LOOP_LENS, LOOP_T, bRows, barD, barI, barT, beatD, beatNo, beatT, computeCues, cueCache, findA, findB, findH, findT1, loopAt, loopErr, pickLoop, rowsCache, structCache, structure, uniq, uniqCache, vocalIn } from '../core/cues/cues.js';
 import { DEMO_TRACKS, renderDemo, demoWav, demoXml, demoFile } from '../core/demo/demo.js';
-import { RECIPES, STEPS, recipeOf, okRules, okAnchors, okRecipes, allRecipes, COUPLE, COUPLE_BARS, coupledBars, withCouple } from '../core/cues/anchors.js';
+import { RECIPES, STEPS, recipeOf, okRules, okAnchors, okRecipes, allRecipes, COUPLE, COUPLE_BARS, coupledBars, withCouple, okStyle, styleRecipe, okSkip, STYLE_ID } from '../core/cues/anchors.js';
 import { blocked, cueTimes, isOurLoop, isOurLoad, loadAt, LOAD_NAME, needsConfirm, ownAt, slotState, validate, cuesOn } from '../core/cues/plan.js';
 import { hasDirectoryPicker, canPickDirectory, canSaveFile, pickDirectory, pickSaveFile, hasPermission, ensurePermission, openWritable, writeFile, childDir, writeFileAt, readFileAt, walkDir, download, audioContext, offlineContext, canShare, share, openStore, canMidi, openMidi } from '../platform/index.js';
 import { zip } from '../core/formats/zip.js';
@@ -1227,7 +1227,7 @@ async function backupData(){const man=Object.fromEntries(await IDB.all('manual')
 async function backupSave(){const d=await backupData();download(`WAVR Sicherung ${today()}.json`,JSON.stringify(d),'application/json');toast(`${Object.keys(d.tracks).length} Tracks gesichert`)}
 const okPairs=o=>{const r={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const[k,x]of Object.entries(o).slice(0,5000))if(k.length<1200&&k.includes('>')&&x&&typeof x==='object'){const v=x.r===1||x.r===-1?x.r:0,n=typeof x.n==='string'?x.n.slice(0,200):'';if(v||n)r[k]={r:v,n}}return r};
 const okSmart=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x.n==='string'&&typeof x.q==='string'&&x.n.trim()&&x.q.trim()).slice(0,30).map(x=>({n:x.n.trim().slice(0,40),q:x.q.trim().slice(0,200)}));
-const okSettings=o=>{const r={};for(const k of Object.keys(DEFAULTS).concat('allCols'))if(o&&k in o&&(typeof o[k]===typeof DEFAULTS[k]||k==='allCols'))r[k]=o[k];if('recipes'in r)r.recipes=okRecipes(r.recipes);if('smart'in r)r.smart=okSmart(r.smart);if('pairs'in r)r.pairs=okPairs(r.pairs);if('recipe'in r&&!allRecipes(r.recipes||S.recipes)[r.recipe])r.recipe='auto';return r};
+const okSettings=o=>{const r={};for(const k of Object.keys(DEFAULTS).concat('allCols'))if(o&&k in o&&(typeof o[k]===typeof DEFAULTS[k]||k==='allCols'))r[k]=o[k];if('recipes'in r)r.recipes=okRecipes(r.recipes);if('style'in r)r.style=r.style?okStyle(r.style):null;if('skip'in r)r.skip=okSkip(r.skip);if('smart'in r)r.smart=okSmart(r.smart);if('pairs'in r)r.pairs=okPairs(r.pairs);if('recipe'in r&&!allRecipes(r.recipes||S.recipes)[r.recipe])r.recipe='auto';return r};
 const okManual=m=>{if(!m||typeof m!=='object'||Array.isArray(m))return null;const r={};for(const k of[...MK,'LB','H1B','H2B','E','ph'])if(Number.isFinite(m[k])&&m[k]>=0&&m[k]<1e5)r[k]=m[k];for(const k of['ok','cue','grid'])if(typeof m[k]==='boolean')r[k]=m[k];{const ru=okRules(m.rule),an=okAnchors(m.anc);if(ru)r.rule=ru;if(an)r.anc=an}if(m.ack&&typeof m.ack==='object'){r.ack={};for(const k of Object.keys(HL))if(m.ack[k])r.ack[k]=1}{const tg=cleanTags(Array.isArray(m.tags)?m.tags:[]);if(tg.length)r.tags=tg}if(Number.isInteger(m.col)&&m.col>=0&&m.col<COLORS.length)r.col=m.col;if(typeof m.note==='string'&&m.note.trim())r.note=m.note.slice(0,1000);if(m.meta&&typeof m.meta==='object'){r.meta={};for(const k of['title','artist','album','genre','keyRaw','comments'])if(typeof m.meta[k]==='string')r.meta[k]=m.meta[k].slice(0,500)}return Object.keys(r).length?r:null};
 const okSet=(d,top=true)=>{if(!(d&&typeof d==='object'&&Array.isArray(d.tracks)&&d.tracks.every(x=>typeof x==='string')))return null;const{vers,...r}=d;if(top&&Array.isArray(vers))r.vers=vers.map(v=>okSet(v,false)).filter(Boolean).slice(0,SET_VERS);return r};
 async function backupLoad(file){
@@ -1724,12 +1724,24 @@ const TOUR=[
 function fileBox(){
   if(!xmlApi())return`<div class="note warn">Dieser Browser kann keine feste Datei überschreiben. Die XML landet als <b>WAVR.xml</b> im Download-Ordner. Damit rekordbox sie findet: <b>alte „WAVR.xml“ vorher löschen</b> oder die neue Datei („WAVR (1).xml“) so umbenennen und die alte ersetzen. Mit Chrome oder Edge geht das automatisch.</div>`;
   return`<div class="note" id="xFile">${XMLF.handle?`Überschreibt <b>${esc(XMLF.handle.name)}</b>. <button class="lnk" data-act="xmlOther">Andere Datei wählen</button>`:'Du wählst gleich einmal den Speicherort. Danach wird immer diese Datei überschrieben.'}</div>`}
+/* Mein Cue-Stil: ein paar Fragen statt vieler Regeln. Wird zum eigenen Rezept „Mein Cue-Stil“ und zur Liste der Cues, die du nicht willst. */
+function styleHtml(){const y=okStyle(S.style),sel=(id,v,opts)=>`<select id="${id}">${opts.map(([k,t])=>`<option value="${k}" ${v===k?'selected':''}>${t}</option>`).join('')}</select>`,sw=(id,on)=>`<label class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></label>`;
+  const bars=f=>COUPLE_BARS.map(n=>[String(n),`${n} Takte vor ${f}`]),act=S.style&&(S.recipe===STYLE_ID||!Object.keys(styleRecipe(y).rule).length);
+  return`<h3>Mein Cue-Stil${act?' <span class="rst rule">aktiv</span>':S.style?' <span class="rst" title="Gerade gilt ein anderes Standard-Rezept">nicht aktiv</span>':''}</h3><p class="sub">Gilt für alle Tracks ohne eigene Regeln. Einzelne Tracks änderst du weiter im Anpassen-Bereich.</p>
+    <div class="field"><label>A – Start<small>Wo soll der Track für dich anfangen?</small></label>${sel('yA',y.a,[['auto','Automatik'],['kick','Groove-Start (Kick setzt ein)'],['first','Erster Downbeat'],...bars('B')])}</div>
+    <div class="field"><label>B – Bass Swap</label>${sel('yB',y.b,[['auto','Automatik'],['drop1','Erster Drop'],['off','Keinen B setzen']])}</div>
+    <div class="field"><label>G – Mix-Out beginnt<small>H (Energieabfall) sucht die App, G hängt davor.</small></label>${sel('yG',y.g,[['auto','Automatik'],...bars('H')])}</div>
+    <div class="field"><label>D und F – erste Transition</label>${sw('yTr',y.tr)}</div>
+    <div class="field"><label>C und E – Highlight-Loops auf den Drops</label>${sw('yHl',y.hl)}</div>`}
+function setStyle(y){y=okStyle(y);const{rule,skip}=styleRecipe(y),own=(S.recipes||[]).filter(x=>x.id!==STYLE_ID);S.style=y;S.skip=skip;
+  if(Object.keys(rule).length){S.recipes=[...own,{id:STYLE_ID,name:'Mein Cue-Stil',rule}];S.recipe=STYLE_ID}else{S.recipes=own;if(S.recipe===STYLE_ID)S.recipe='auto'}}
 let modalCtx=null;
 function openModal(kind,ctx){
   modalCtx=ctx;lastFocus=document.activeElement;const m=$('#modal');let h='';const pl=state.cur>=0?state.playlists[state.cur]:null;
   const sw=(id,on)=>`<label class="switch"><input type="checkbox" id="${id}" ${on?'checked':''}><span></span></label>`;
   if(kind==='settings'){
     h=`<h2>Einstellungen</h2><div class="body">
+    ${styleHtml()}
     <div class="field"><label>Standard-Rezept für Cues<small>Gilt für alle Tracks ohne eigene Regeln. Ob ein Track Cues bekommt, entscheidest du weiter pro Track.</small></label><select id="sRcp">${Object.entries(allRecipes(S.recipes)).map(([id,x])=>`<option value="${id}" ${S.recipe===id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
     ${(S.recipes||[]).length?`<div class="field"><label>Deine Rezepte</label><div class="rlist">${S.recipes.map(x=>`<span class="rst">${esc(x.name)} <button class="lnk" data-rdel="${esc(x.id)}" aria-label="Rezept ${esc(x.name)} löschen">löschen</button></span>`).join(' ')}</div></div>`:''}
     <div class="field"><label>Wo soll der Mix-Out liegen?<small>Outro: am letzten Energieabfall. Breakdown: am deutlichsten Break, wenn du früher rausmischst.</small></label><select id="sTgt"><option value="outro" ${S.mixTarget!=='break'?'selected':''}>Outro (letzter Abfall)</option><option value="break" ${S.mixTarget==='break'?'selected':''}>Haupt-Breakdown</option></select></div>
@@ -1873,7 +1885,7 @@ function openModal(kind,ctx){
   }
   m.innerHTML=h;m.onchange=null;m.oninput=null;m.onclick=null;m.classList.remove('wide');$('#modalBg').classList.add('on');m.scrollTop=0;
   if(kind==='settings'){const on=(id,fn)=>$('#'+id).addEventListener('change',e=>{fn(e.target);saveS();relCache=null;renderMain();renderBar();renderDetail()});
-    on('sMix',e=>S.mixBars=+e.value);on('sLoop',e=>S.loopMax=+e.value);on('sSens',e=>S.sens=+e.value);on('sTgt',e=>S.mixTarget=e.value);on('sRcp',e=>S.recipe=e.value);on('sDrop',e=>S.playOnDrop=e.checked);on('sMode',e=>S.energyMode=e.value);on('sConf',e=>S.requireConfirm=e.checked);
+    on('sMix',e=>S.mixBars=+e.value);on('sLoop',e=>S.loopMax=+e.value);on('sSens',e=>S.sens=+e.value);on('sTgt',e=>S.mixTarget=e.value);on('sRcp',e=>S.recipe=e.value);for(const[id,k,b]of[['yA','a'],['yB','b'],['yG','g'],['yTr','tr',1],['yHl','hl',1]])on(id,e=>{setStyle({...okStyle(S.style),[k]:b?e.checked:e.value});openModal('settings')});on('sDrop',e=>S.playOnDrop=e.checked);on('sMode',e=>S.energyMode=e.value);on('sConf',e=>S.requireConfirm=e.checked);
     on('sOver',e=>S.overwrite=e.checked);on('sRate',e=>S.writeRating=e.checked);on('sCom',e=>S.writeComment=e.checked);on('sWLoop',e=>S.writeLoop=e.checked);on('sMax',e=>S.maxMin=+e.value)}
   if(kind==='tour'){m.onclick=e=>{if(e.target.closest('[data-tdemo]')){closeModal();loadDemo();return}const b=e.target.closest('[data-tour]');if(b){openModal('tour',{i:+b.dataset.tour});return}const d=e.target.closest('[data-dj]');if(d){tourDj=d.dataset.dj;openModal('tour',{i:TOUR.cur})}};
   }else{m.onclick=null}

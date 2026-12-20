@@ -172,3 +172,35 @@ export function withCouple(rule, f, bars) {
   else if (coupledBars(r, f)) delete r[f];
   return r;
 }
+
+/* ----- Mein Cue-Stil (20.12.2026) -----
+ * Ein paar Fragen in den Einstellungen statt vieler Regeln pro Track. Daraus wird ein eigenes Rezept („ustil“)
+ * und die Liste der Cues, die du gar nicht willst (skip). Der Standard-Stil ändert nichts an der Automatik.
+ */
+export const STYLE_ID = 'ustil';
+export const STYLE_DEFAULT = { a: 'auto', b: 'auto', g: 'auto', tr: true, hl: false };
+export const SKIPPABLE = ['B', 'D', 'X', 'H1', 'H2'];
+const STYLE_OPT = { a: ['auto', 'kick', 'first', ...COUPLE_BARS.map(String)], b: ['auto', 'drop1', 'off'], g: ['auto', ...COUPLE_BARS.map(String)] };
+/** Gespeicherten Stil prüfen, Unbekanntes wird zum Standard. */
+export function okStyle(s) {
+  const o = { ...STYLE_DEFAULT };
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return o;
+  for (const k of ['a', 'b', 'g']) if (STYLE_OPT[k].includes(s[k])) o[k] = s[k];
+  for (const k of ['tr', 'hl']) if (typeof s[k] === 'boolean') o[k] = s[k];
+  return o;
+}
+/** Stil → {rule, skip}. rule ist leer, wenn alles auf Automatik steht. */
+export function styleRecipe(s) {
+  s = okStyle(s);
+  const rule = {}, skip = [];
+  if (s.a === 'kick' || s.a === 'first') rule.A = { a: s.a, o: 0 };
+  else if (s.a !== 'auto') Object.assign(rule, withCouple({}, 'A', +s.a));
+  if (s.b === 'drop1') rule.B = { a: 'drop1', o: 0 };
+  if (s.b === 'off') skip.push('B');
+  if (s.g !== 'auto') Object.assign(rule, withCouple({}, 'F', +s.g));
+  if (!s.tr) skip.push('D', 'X');
+  if (s.hl) { rule.H1 = { a: 'drop1', o: 0 }; rule.H2 = { a: 'drop2', o: 0 }; }
+  return { rule, skip };
+}
+/** Gespeicherte Liste übersprungener Cues prüfen. */
+export const okSkip = (x) => Array.isArray(x) ? SKIPPABLE.filter((k) => x.includes(k)) : [];

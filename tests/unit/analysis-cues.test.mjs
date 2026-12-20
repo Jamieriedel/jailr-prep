@@ -115,3 +115,13 @@ test('Prüfung: Cues außerhalb des Tracks werden gemeldet', async () => {
   assert.ok(v.length > 0, 'keine Meldung');
   assert.ok(v.some((x) => /G liegt vor A|außerhalb/.test(x)), v.join(', '));
 });
+
+test('Emergency Loop: standardmäßig aus, die Prüfung meldet dann keine Loop-Fehler', async () => {
+  assert.equal(DEFAULTS.writeLoop, false);
+  const t = await analysedTrack({ bpm: 128 });
+  t.manual = { ok: true, L: 1e6 }; // Loop weit hinter dem Trackende
+  try {
+    setSettings({ ...DEFAULTS });
+    assert.ok(!validate(t).some((x) => /Emergency Loop/.test(x)), validate(t).join(', '));
+  } finally { setSettings({ ...DEFAULTS }); t.manual = null; }
+});

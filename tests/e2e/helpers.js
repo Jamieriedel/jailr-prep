@@ -12,7 +12,7 @@ export const manifest = () => JSON.parse(fs.readFileSync(path.join(FX, 'manifest
  * App öffnen wie am Desktop, aber ohne Dateidialoge des Systems (außer mit pickers: true und fake-fs.js): Ohne showSaveFilePicker/showDirectoryPicker nimmt die App
  * die Wege über <input> und Download, die Playwright bedienen kann. Fehler auf der Seite werden gesammelt.
  */
-export async function openApp(page, { pickers = false } = {}) {
+export async function openApp(page, { pickers = false, settings = null } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
@@ -23,6 +23,8 @@ export async function openApp(page, { pickers = false } = {}) {
     }
     try { localStorage.setItem('jailr-tour', 'seen'); } catch (e) {}
   }, pickers);
+  // settings: Starteinstellungen, nur beim ersten Laden (danach gilt, was die App gespeichert hat)
+  if (settings) await page.addInitScript((s) => { try { if (!localStorage.getItem('jailr-prep-settings')) localStorage.setItem('jailr-prep-settings', JSON.stringify(s)); } catch (e) {} }, settings);
   await page.clock.setFixedTime(new Date('2026-12-06T12:00:00')); // Datum in Dateinamen und LIESMICH fest
   await page.goto('index.html?notour');
   await expect(page.locator('#btnSrc')).toBeVisible();

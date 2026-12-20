@@ -64,7 +64,7 @@ function parse(u) {
 const markers = (u) => { const f = parse(u).frames.find((x) => x.id === 'GEOB' && isM2Frame(u, x.body, x.len)); return f ? readM2(m2Payload(u, f.body, f.len)) : null; };
 
 test('Serato-Cues in MP3: Ton bitgenau, Tag erhalten, Cues lesbar, zweimal schreiben = gleich', async () => {
-  setSettings({ ...DEFAULTS });
+  setSettings({ ...DEFAULTS, writeLoop: true });
   const t = await analysedTrack({ bpm: 128 });
   t.manual = { ok: true }; t.marks = [];
   for (const withTag of [true, false]) {
@@ -95,7 +95,7 @@ test('Serato-Cues: ohne bestätigte Cues nur die vorhandenen rekordbox-Hot-Cues,
 });
 
 test('Serato-Cues: Highlight-Loops C und E kommen als gespeicherte Loops dazu, zweimal schreiben = gleich', async () => {
-  setSettings({ ...DEFAULTS });
+  setSettings({ ...DEFAULTS, writeLoop: true });
   const t = await analysedTrack({ bpm: 128 });
   t.manual = { ok: true, rule: RECIPES.standard.rule, H2B: 8 }; t.marks = [];
   const r = writeSeratoMp3(mp3(false), t);
@@ -104,4 +104,20 @@ test('Serato-Cues: Highlight-Loops C und E kommen als gespeicherte Loops dazu, z
   assert.deepEqual(loops, ['Emergency Loop 16 Beats', 'Highlight 1 16 Beats', 'Highlight 2 8 Beats']);
   const again = writeSeratoMp3(r.bytes.slice().buffer, t);
   assert.deepEqual([...again.bytes], [...r.bytes]);
+  setSettings({ ...DEFAULTS });
+});
+
+test('Serato-Cues: Emergency Loop standardmäßig aus, alter eigener Loop fliegt raus, fremder Loop bleibt', async () => {
+  setSettings({ ...DEFAULTS, writeLoop: true });
+  const t = await analysedTrack({ bpm: 128 });
+  t.manual = { ok: true }; t.marks = [];
+  const alt = writeSeratoMp3(mp3(false), t); // Stand vorher: mit Emergency Loop
+  assert.deepEqual(markers(alt.bytes).filter((e) => e.name === 'LOOP').length, 1);
+  setSettings({ ...DEFAULTS });
+  const r = writeSeratoMp3(alt.bytes.slice().buffer, t);
+  assert.equal(r.count, 6); // nur die sechs Hot Cues
+  assert.deepEqual(markers(r.bytes).map((e) => e.name), ['COLOR', 'CUE', 'CUE', 'CUE', 'CUE', 'CUE', 'CUE']);
+  const neu = writeSeratoMp3(mp3(false), t);
+  assert.equal(neu.wrote, 6);
+  assert.ok(!markers(neu.bytes).some((e) => e.name === 'LOOP'));
 });

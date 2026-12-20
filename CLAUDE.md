@@ -72,7 +72,8 @@ Fixtures und Golden Files: siehe `tests/README.md`. Ändert sich eine Golden Fil
 
 - **MP3-Versatz:** rekordbox zählt das Encoder-Delay mit, der Browser schneidet es ab (25 oder 51 ms). Die App misst das pro Track. Geschriebene Cues stehen immer in rekordbox-Zeit.
 - **Hot Cues:** A–H entsprechen `Num` 0–7 im rekordbox-XML. Memory Cues haben `Num="-1"`. Loops haben ein `End`.
-- **Ladepunkt:** rekordbox und die Player laden einen Track auf den ersten Memory Cue. Deshalb schreibt der Export neben dem Emergency Loop einen Memory Cue „Load Start“ auf die Position von A (`loadAt` in `src/core/cues/plan.js`), außer der Track hat schon einen eigenen Memory Cue davor. Ohne ihn springt der Track beim Laden ans Ende (Fehler vom 19.12.2026).
+- **Emergency Loop:** nur mit Einstellung `writeLoop` (Standard aus seit 20.12.2026, Jamies Wunsch nach dem ersten Auflegen). Ist sie aus, entfernt der Export den alten eigenen Loop (XML, Stick, Serato), fremde Loops bleiben.
+- **Ladepunkt:** rekordbox und die Player laden einen Track auf den ersten Memory Cue. Deshalb schreibt der Export (auch neben dem Emergency Loop) einen Memory Cue „Load Start“ auf die Position von A (`loadAt` in `src/core/cues/plan.js`), außer der Track hat schon einen eigenen Memory Cue davor. Ohne ihn springt der Track beim Laden ans Ende (Fehler vom 19.12.2026).
 - **Active Loop** gibt es im XML nicht. Nur auf dem Stick über die ANLZ-Dateien, immer mit Sicherung und Rücklesen.
 - **Serato-Cues** werden nur in MP3s geschrieben, als ID3-GEOB. Der Ton bleibt bitgenau.
 - **CSP:** `build.py` verlangt genau ein `<script>`-Tag und hasht dessen Inhalt. Wer Inline-Skripte oder `eval` einführt, macht die App kaputt. `script-src` hat zusätzlich `'strict-dynamic'`, damit das Deck-Worklet als Blob laden darf (ADR-007).

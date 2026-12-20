@@ -38,7 +38,8 @@ export function seratoEntries(t,existing){
   let wrote=0;
   if(ct){for(const k of HOT){const idx=CUE[k].num,ss=slotState(t,k);if(ss==='kept'||ss==='none'||blocked(t,ct,k))continue;if(cues.has(idx)&&!S.overwrite&&!t.marks.some(m=>m.num===idx))continue;cues.set(idx,cueEntry(idx,ct[k]*1000,SER_COL[k],CUE[k].name));wrote++}
     let li=[...loops.entries()].find(([,e])=>isOurLoop(new TextDecoder().decode(e.data.subarray(20))));li=li?li[0]:0;while(loops.has(li)&&!isOurLoop(new TextDecoder().decode(loops.get(li).data.subarray(20))))li++;
-    if(li<8){loops.set(li,loopEntry(li,ct.L0*1000,ct.L1*1000,`${CUE.L.name} ${ct.c.LB} Beats`));wrote++}
+    if(!S.writeLoop){if(li<8&&loops.has(li)&&isOurLoop(new TextDecoder().decode(loops.get(li).data.subarray(20))))loops.delete(li)} // Loop aus: eigenen alten Emergency Loop entfernen, fremde Loops bleiben
+    else if(li<8){loops.set(li,loopEntry(li,ct.L0*1000,ct.L1*1000,`${CUE.L.name} ${ct.c.LB} Beats`));wrote++}
     // highlight loops C/E: Serato keeps loops apart from hot cues, so they become saved loops next to the emergency loop
     const lname=e=>new TextDecoder().decode(e.data.subarray(20));
     for(const k of HLC){if(ct[k]==null||slotState(t,k)==='kept'||blocked(t,ct,k))continue;let j=[...loops.entries()].find(([,e])=>lname(e).startsWith(CUE[k].name));j=j?j[0]:0;while(j<8&&loops.has(j)&&!lname(loops.get(j)).startsWith(CUE[k].name))j++;

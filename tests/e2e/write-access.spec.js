@@ -8,6 +8,8 @@ import { FX, manifest, openApp, expectNoErrors, loadCollection, connectMusic, se
 import { sandbox, installFakeFs } from './fake-fs.js';
 
 // Meldungen bleiben im Verlauf der Statuszeile stehen: gezählt wird, wie oft eine passende Meldung schon kam.
+// Diese Tests prüfen auch den Emergency Loop. Der ist seit 20.12.2026 standardmäßig aus, hier also einschalten.
+const LOOP_ON = { writeLoop: true };
 const toast = (page, re, n = 1) => expect(page.locator('#toasts .toast').filter({ hasText: re })).toHaveCount(n, { timeout: 60_000 });
 
 async function pickStickOrMusic(page) {
@@ -93,7 +95,7 @@ test('Serato-Cues in MP3: als Kopie und in die Originaldatei, Ton bitgenau', asy
   const xml = fs.readFileSync(path.join(FX, m.mp3.xml), 'utf8').replace(/file:\/\/localhost\/Users\/dj\/Music\/JAILR%20Fixtures\/mp3\//g, 'file://localhost/Volumes/JAILRUSB/Music/');
   fs.writeFileSync(path.join(root, 'collection-usb.xml'), xml);
   const fake = await installFakeFs(page, root);
-  const errors = await openApp(page, { pickers: true });
+  const errors = await openApp(page, { pickers: true, settings: LOOP_ON });
   await loadCollection(page, path.join(root, 'collection-usb.xml'));
   // Warnung „Library liegt unter /Volumes“ – hier gewollt, also weiter
   await expect(page.locator('#modal')).toContainText('Das sieht nicht nach deiner Collection aus');
@@ -148,7 +150,7 @@ function loops(buf) {
 test('Active Loops: setzen mit Sicherung und Rücklesen, Abbruch bei geänderter Datei, wieder ausschalten', async ({ page }) => {
   const m = manifest();
   const fake = await installFakeFs(page, sandbox({ JAILRSTICK: path.join(FX, m.stickActive.dir) }));
-  const errors = await openApp(page, { pickers: true });
+  const errors = await openApp(page, { pickers: true, settings: LOOP_ON });
   const dat = (id) => `JAILRSTICK/PIONEER/USBANLZ/P0${id}/0000000${id}/ANLZ0000.DAT`;
   const before = { 1: fake.read(dat(1)), 2: fake.read(dat(2)), 3: fake.read(dat(3)) };
   expect(loops(before[1])).toEqual([{ start: 108800, status: 1 }]);
@@ -201,7 +203,7 @@ test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bl
   const m = manifest();
   const { readCueLists, checkCueEdit } = await import('../../src/core/formats/anlz-cues.js');
   const fake = await installFakeFs(page, sandbox({ JAILRSTICK: path.join(FX, m.stickActive.dir) }));
-  const errors = await openApp(page, { pickers: true });
+  const errors = await openApp(page, { pickers: true, settings: LOOP_ON });
   const f = (id, x = 'DAT') => `JAILRSTICK/PIONEER/USBANLZ/P0${id}/0000000${id}/ANLZ0000.${x}`;
   const before = {}; for (const id of [1, 2, 3]) for (const x of ['DAT', 'EXT']) before[f(id, x)] = fake.read(f(id, x));
   await loadCollection(page);
@@ -265,7 +267,7 @@ test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bl
 test('Cues auf den Stick: Datei ändert sich nach der Vorschau → dieser Track wird nicht angefasst', async ({ page }) => {
   const m = manifest();
   const fake = await installFakeFs(page, sandbox({ JAILRSTICK: path.join(FX, m.stickActive.dir) }));
-  const errors = await openApp(page, { pickers: true });
+  const errors = await openApp(page, { pickers: true, settings: LOOP_ON });
   const dat = 'JAILRSTICK/PIONEER/USBANLZ/P01/00000001/ANLZ0000.DAT', ext = dat.replace('.DAT', '.EXT');
   await loadCollection(page); await connectMusic(page); await selectPlaylist(page, 'Alle'); await analyze(page); await enableAndConfirmCues(page);
   await page.locator('#btnExport').click();

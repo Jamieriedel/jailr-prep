@@ -441,14 +441,14 @@ function rowHtml(t,pos){
   <td>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span><span class="kn">${esc(t.keyName)}</span>`:`<span class="kn">${esc(t.keyRaw)||'–'}</span>`}</td>
   <td>${a?`<span class="meter" data-s="${s}"><i></i><i></i><i></i><i></i><i></i></span>${t.manual&&t.manual.E?'<span class="man" title="manuell gesetzt">●</span>':''}<span class="esc">${a.score}</span>`:'<span class="meter"><i></i><i></i><i></i><i></i><i></i></span>'}</td>
   <td class="r lu">${a?a.lufs.toFixed(1):'–'}</td><td class="r">${gainCell(t)}</td><td class="r lu">${t.kbps?`<span class="kb ${t.kbps<128?'bad':t.kbps<160?'mid':''}">${t.kbps}</span>`:'–'}</td><td class="r du">${fmtT(t.dur)}</td>
-  <td>${a&&!con?`<button class="ctog" data-cue="${esc(t.id)}" title="Vorschlag ansehen und Cues für diesen Track aktivieren">+ Cues</button>`:`<span class="cues" ${a?`data-cue="${esc(t.id)}" role="button" style="cursor:pointer" title="Klick: Cues für diesen Track ausschalten"`:''}>${MK.map(cb).join('')}</span>`}</td>
+  <td>${a&&!con?`<button class="ctog" data-cue="${esc(t.id)}" title="Vorschlag ansehen und Cues für diesen Track aktivieren">+ Cues</button>`:`<span class="cues" ${a?`data-cue="${esc(t.id)}" role="button" style="cursor:pointer" title="Klick: Cues für diesen Track ausschalten"`:''}>${MK.filter(k=>k!=='L'||S.writeLoop).map(cb).join('')}</span>`}</td>
   <td class="sp">${a?spark(t,con?ct:null):t.pwav?pspark(t):''}</td><td>${statusHtml(t)}</td></tr>`;
 }
 function pspark(t){const v=t.pwav,W=120,H=22,n=v.length;let d='M0 '+H;for(let i=0;i<n;i++)d+=` L${(i/n*W).toFixed(1)} ${(H-1-v[i]/31*(H-3)).toFixed(1)}`;d+=` L${W} ${H}Z`;return`<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><title>Vorschau aus rekordbox – noch nicht analysiert</title><path d="${d}" fill="${TH.dim}" opacity=".55"/></svg>`}
 function spark(t,c){
   const a=t.analysis,W=120,H=22,n=a.rms.length;if(n<2)return'';const top=pct(a.rms,0.95),lo=top-24;const x=i=>i/n*W,y=v=>H-1-clamp((v-lo)/24)*(H-3);
   let d='M0 '+H;for(let i=0;i<n;i++)d+=` L${x(i).toFixed(1)} ${y(a.rms[i]).toFixed(1)} L${x(i+1).toFixed(1)} ${y(a.rms[i]).toFixed(1)}`;d+=` L${W} ${H}Z`;
-  return`<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${c?`<rect x="${x(c.F)}" y="0" width="${Math.max(1,x(c.G)-x(c.F))}" height="${H}" fill="#FF9A1F" opacity=".16"/><rect x="${x(c.L)}" y="0" width="${Math.max(1,x(c.L+c.LB/4)-x(c.L))}" height="${H}" fill="#3D9BFF" opacity=".28"/>`:''}<path d="${d}" fill="#BDBEC4" opacity=".55"/>${c?`${['B','D','X'].filter(k=>c[k]!=null).map(k=>`<rect x="${x(c[k])}" y="0" width="1.5" height="${H}" fill="${CUE[k].col}"/>`).join('')}<rect x="${x(c.A)}" y="0" width="1.5" height="${H}" fill="#28E214"/><rect x="${x(c.F)}" y="0" width="1.5" height="${H}" fill="#FF9A1F"/><rect x="${x(c.G)}" y="0" width="1.5" height="${H}" fill="#F0443A"/>`:''}</svg>`;
+  return`<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${c?`<rect x="${x(c.F)}" y="0" width="${Math.max(1,x(c.G)-x(c.F))}" height="${H}" fill="#FF9A1F" opacity=".16"/>${S.writeLoop?`<rect x="${x(c.L)}" y="0" width="${Math.max(1,x(c.L+c.LB/4)-x(c.L))}" height="${H}" fill="#3D9BFF" opacity=".28"/>`:''}`:''}<path d="${d}" fill="#BDBEC4" opacity=".55"/>${c?`${['B','D','X'].filter(k=>c[k]!=null).map(k=>`<rect x="${x(c[k])}" y="0" width="1.5" height="${H}" fill="${CUE[k].col}"/>`).join('')}<rect x="${x(c.A)}" y="0" width="1.5" height="${H}" fill="#28E214"/><rect x="${x(c.F)}" y="0" width="1.5" height="${H}" fill="#FF9A1F"/><rect x="${x(c.G)}" y="0" width="1.5" height="${H}" fill="#F0443A"/>`:''}</svg>`;
 }
 const isM=()=>matchMedia('(max-width:760px)').matches;let ROWH=52,HEADH=36;const rowDims=()=>{ROWH=isM()?66:52;HEADH=isM()?0:36};
 const ASSETS={hero:false,usb:false}; // set true once the Higgsfield images are in /assets
@@ -510,7 +510,7 @@ function renderDetail(){
   const es=stars(t);
   $('#dFacts').innerHTML=`<span><small>BPM</small><b>${t.bpm?t.bpm.toFixed(1):'–'}</b></span><span><small>Key</small><b>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span>`:'–'} <span class="kname">${esc(t.keyName||'')}</span></b></span>`
     +(a?`<span title="Klick auf die Balken = eigene Bewertung"><small>Energie</small><b><span class="estars">${[1,2,3,4,5].map(i=>`<button data-e="${i}" class="${i<=es?'on':''}" aria-label="Energie ${i}"></button>`).join('')}</span>${es}${t.manual&&t.manual.E?`<button class="lnk" data-e="0">auto ${autoStars(t)}</button>`:''}</b></span><span title="So weit am Gain drehen, damit der Track so laut ist wie die Playlist"><small>Gain</small><b>${gainCell(t)}</b></span>`:'');
-  const con=cuesOn(t);$('#dJumps').innerHTML=ct?MK.map(k=>[k,k==='L'?ct.L0:ct[k],CUE[k].col]).map(([k,tm,col])=>`<button class="jb ${TL.sel===k?'sel':''} ${con&&tm!=null?'':'off'}" style="--c:${col}" data-jump="${k}" title="${k==='L'?'Emergency Loop anspielen (loopt)':CUE[k].name+' anspielen'} – Taste ${LBL[k]}, dann ←/→ verschieben">${LBL[k]}<span class="t">${tm==null?'–':fmtT(tm)}</span></button>`).join(''):'';
+  const con=cuesOn(t);$('#dJumps').innerHTML=ct?MK.filter(k=>k!=='L'||S.writeLoop).map(k=>[k,k==='L'?ct.L0:ct[k],CUE[k].col]).map(([k,tm,col])=>`<button class="jb ${TL.sel===k?'sel':''} ${con&&tm!=null?'':'off'}" style="--c:${col}" data-jump="${k}" title="${k==='L'?'Emergency Loop anspielen (loopt)':CUE[k].name+' anspielen'} – Taste ${LBL[k]}, dann ←/→ verschieben">${LBL[k]}<span class="t">${tm==null?'–':fmtT(tm)}</span></button>`).join(''):'';
   let acts='';
   if(ct)acts+=`<button class="cuesw ${con?'on':''}" data-act="cues" title="Nur wenn Cues an sind, schreibt der Export A, G, H und Loop"><span class="kn"></span>${con?'Cues an':'Cues aus'}</button>`;
       
@@ -564,9 +564,9 @@ function drawTL(){
   c.globalAlpha=cuesOn(t)?1:.45;
   c.fillStyle='rgba(255,154,31,.10)';c.fillRect(x(ct.F),TOP,x(ct.G)-x(ct.F),BOT-TOP);
   if(ct.D!=null){c.fillStyle='rgba(80,220,205,.10)';c.fillRect(x(ct.D),TOP,x(ct.X)-x(ct.D),BOT-TOP)}
-  c.fillStyle='rgba(61,155,255,.16)';c.fillRect(x(ct.L0),TOP,x(ct.L1)-x(ct.L0),BOT-TOP);for(const k of HLC)if(ct[k]!=null){c.fillStyle=rgba(CUE[k].col,.14);c.fillRect(x(ct[k]),TOP,x(ct[k+'e'])-x(ct[k]),BOT-TOP)}c.globalAlpha=1;
+  if(S.writeLoop){c.fillStyle='rgba(61,155,255,.16)';c.fillRect(x(ct.L0),TOP,x(ct.L1)-x(ct.L0),BOT-TOP);}for(const k of HLC)if(ct[k]!=null){c.fillStyle=rgba(CUE[k].col,.14);c.fillRect(x(ct[k]),TOP,x(ct[k+'e'])-x(ct[k]),BOT-TOP)}c.globalAlpha=1;
   for(let b=0;b<=n;b++){const rel=b-cc.p0;if(rel%S.phrase)continue;const X=Math.round(x(barT(a,b)));c.fillStyle=rel%32===0?TH.line2:TH.raised;c.fillRect(X,TOP,1,BOT-TOP)}
-  for(let b=0;b<n;b++){const x0=x(a.db[b]),bw=Math.max(1,x(a.db[b+1])-x0-0.8),inLoop=a.db[b]>=ct.L0-0.01&&a.db[b]<ct.L1-0.01,inFG=a.db[b]>=ct.F-0.01&&a.db[b]<ct.G-0.01;
+  for(let b=0;b<n;b++){const x0=x(a.db[b]),bw=Math.max(1,x(a.db[b+1])-x0-0.8),inLoop=S.writeLoop&&a.db[b]>=ct.L0-0.01&&a.db[b]<ct.L1-0.01,inFG=a.db[b]>=ct.F-0.01&&a.db[b]<ct.G-0.01;
     const hu=Math.max(1,nv(a.rms[b],rT)*up),hd=Math.max(1,nv(a.low[b],lT)*dn),mn=clamp((a.mid[b]-(m9-24))/24);
     c.fillStyle=inLoop?`rgba(120,182,255,${0.45+0.5*mn})`:inFG?`rgba(255,190,120,${0.4+0.55*mn})`:`rgba(233,232,228,${0.25+0.65*mn})`;
     c.beginPath();c.roundRect?c.roundRect(x0,mid-hu,bw,hu,[Math.min(2,bw/2),Math.min(2,bw/2),0,0]):c.rect(x0,mid-hu,bw,hu);c.fill();
@@ -577,7 +577,7 @@ function drawTL(){
     c.fillStyle=TH.night;c.font=`700 11px ${F}`;c.fillText(LBL[k],lx+(k==='L'?5:6),15)};
   {const ra=cc.rule?.[TL.sel]?.a;for(const an of cc.anchors||[]){if(an.id==='first')continue;const X=Math.round(x(barT(a,an.b))),on=an.id===ra;c.fillStyle=on?TH.bone:an.own?TH.smoke:TH.dim;c.beginPath();c.moveTo(X-4,BOT+1);c.lineTo(X+4,BOT+1);c.lineTo(X,BOT-5);c.fill();
     if(on){c.fillRect(X,TOP,1,BOT-TOP);c.font=`600 10.5px ${F}`;const tw=c.measureText(an.name).width;c.fillText(an.name,Math.min(Math.max(2,X-tw/2),w-tw-2),BOT-8)}}} // anchors: small marks on the base line, the one the selected cue hangs on is labelled
-  c.globalAlpha=cuesOn(t)?1:.5;mk('L',ct.L0,CUE.L.col);for(const k of HLC)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);for(const k of HOT)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);c.globalAlpha=1;
+  c.globalAlpha=cuesOn(t)?1:.5;if(S.writeLoop)mk('L',ct.L0,CUE.L.col);for(const k of HLC)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);for(const k of HOT)if(ct[k]!=null)mk(k,ct[k],CUE[k].col);c.globalAlpha=1;
   if(TL.hover>=0){c.fillStyle='rgba(233,232,228,.4)';c.fillRect(x(barT(a,TL.hover)),TOP,1,BOT-TOP)}
   if(PB.id===t.id&&PB.src){const X=x(PB.heard());c.fillStyle='#fff';c.fillRect(X-0.75,TOP-2,1.5,BOT-TOP+2);c.beginPath();c.moveTo(X-5,TOP-6);c.lineTo(X+5,TOP-6);c.lineTo(X,TOP);c.fill()}
   drawZoom();
@@ -623,14 +623,14 @@ function drawZoom(){
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);const F='"Space Grotesk",sans-serif',B=bRows(a),nb=a.rms.length,TOP=20,BOT=h-14,mid=TOP+(BOT-TOP)*0.6;
   if(!B)return;const peak=pct(a.rms,0.9);
   const q0=Math.max(0,Math.floor(g.b0*4)),q1=Math.min(nb*4,Math.ceil((g.b0+2*ZB)*4));
-  const L0=c.L,L1=c.L+c.LB/4;x.fillStyle='rgba(61,155,255,.14)';x.fillRect(g.x(L0),TOP,g.x(L1)-g.x(L0),BOT-TOP);if(c.D!=null){x.fillStyle='rgba(80,220,205,.10)';x.fillRect(g.x(c.D),TOP,g.x(c.X)-g.x(c.D),BOT-TOP)}x.fillStyle='rgba(255,154,31,.10)';x.fillRect(g.x(c.F),TOP,g.x(c.G)-g.x(c.F),BOT-TOP);
+  const L0=c.L,L1=c.L+c.LB/4;if(S.writeLoop){x.fillStyle='rgba(61,155,255,.14)';x.fillRect(g.x(L0),TOP,g.x(L1)-g.x(L0),BOT-TOP);}if(c.D!=null){x.fillStyle='rgba(80,220,205,.10)';x.fillRect(g.x(c.D),TOP,g.x(c.X)-g.x(c.D),BOT-TOP)}x.fillStyle='rgba(255,154,31,.10)';x.fillRect(g.x(c.F),TOP,g.x(c.G)-g.x(c.F),BOT-TOP);
   for(let q=q0;q<q1;q++){const X=Math.round(g.x(q/4));x.fillStyle=q%4===0?TH.line2:TH.line;x.fillRect(X,TOP,1,BOT-TOP);if(q%4===0){x.fillStyle=TH.dim;x.font=`10px ${F}`;x.fillText(String(q/4+1),X+3,h-3)}}
   const cw=g.w/(2*ZB*4*SUB);
   for(let q=q0;q<q1;q++)for(let u=0;u<SUB;u++){const r=B[q],o=u*FD;let lo=-128,hi=-128;for(let j=0;j<8;j++)if(r[o+j]>lo)lo=r[o+j];for(let j=8;j<NBD;j++)if(r[o+j]>hi)hi=r[o+j];
     const top=zTop(a),hu=Math.max(1,clamp((hi-(top.hi-36))/36)*(mid-TOP-2)),hd=Math.max(1,clamp((lo-(top.lo-30))/30)*(BOT-mid-2)),X=g.x(q/4+u/(4*SUB));
     x.fillStyle=a.kk&&a.kk[q]>=50&&u<2?TH.bone:rgba(TH.bone,.5);x.fillRect(X,mid-hu,Math.max(1,cw-0.4),hu);x.fillStyle=a.kk&&a.kk[q]>=50&&u<3?TH.smoke:rgba(TH.smoke,.4);x.fillRect(X,mid+1,Math.max(1,cw-0.4),hd)}
   for(const b of c.bnd)if(b>g.b0&&b<g.b0+2*ZB){x.fillStyle='rgba(47,212,78,.55)';x.fillRect(Math.round(g.x(b))-1,BOT-5,3,5)}
-  const on=cuesOn(t);for(const[k,b,col]of['L',...HLC,...HOT].filter(k=>c[k]!=null).map(k=>[k,c[k],CUE[k].col])){if(b<g.b0-.1||b>g.b0+2*ZB+.1)continue;const X=Math.round(g.x(b));x.globalAlpha=on?1:.45;x.fillStyle=col;x.fillRect(X-1,TOP-2,TL.sel===k?3:2,BOT-TOP+2);const lw=k==='L'?34:20,lx=clamp(X-lw/2,0,w-lw);x.beginPath();x.roundRect?x.roundRect(lx,1,lw,18,5):x.rect(lx,1,lw,18);x.fill();if(TL.sel===k){x.strokeStyle=TH.bone;x.lineWidth=1.5;x.stroke()}x.fillStyle=TH.night;x.font=`700 11px ${F}`;x.fillText(LBL[k],lx+(k==='L'?5:6),14);x.globalAlpha=1}
+  const on=cuesOn(t);for(const[k,b,col]of[...(S.writeLoop?['L']:[]),...HLC,...HOT].filter(k=>c[k]!=null).map(k=>[k,c[k],CUE[k].col])){if(b<g.b0-.1||b>g.b0+2*ZB+.1)continue;const X=Math.round(g.x(b));x.globalAlpha=on?1:.45;x.fillStyle=col;x.fillRect(X-1,TOP-2,TL.sel===k?3:2,BOT-TOP+2);const lw=k==='L'?34:20,lx=clamp(X-lw/2,0,w-lw);x.beginPath();x.roundRect?x.roundRect(lx,1,lw,18,5):x.rect(lx,1,lw,18);x.fill();if(TL.sel===k){x.strokeStyle=TH.bone;x.lineWidth=1.5;x.stroke()}x.fillStyle=TH.night;x.font=`700 11px ${F}`;x.fillText(LBL[k],lx+(k==='L'?5:6),14);x.globalAlpha=1}
   if(PB.id===t.id&&PB.src){const s=PB.heard();let b=0;while(b+1<a.db.length&&a.db[b+1]<=s)b++;const f=(s-a.db[b])/((a.db[b+1]??a.db[b]+1.5)-a.db[b]);const X=g.x(b+f);if(X>=0&&X<=w){x.fillStyle='#fff';x.fillRect(X-.75,TOP-2,1.5,BOT-TOP+2)}}
 }
 const zTopC=new WeakMap();function zTop(a){let v=zTopC.get(a);if(v)return v;const B=bRows(a),lo=[],hi=[];for(let q=0;q<B.length;q+=3){let l=-128,h=-128;for(let j=0;j<8;j++)l=Math.max(l,B[q][FD+j]);for(let j=8;j<NBD;j++)h=Math.max(h,B[q][FD+j]);lo.push(l);hi.push(h)}v={lo:pct(lo,0.95),hi:pct(hi,0.95)};zTopC.set(a,v);return v}
@@ -711,7 +711,7 @@ function planTrack(t){
   if(p.cues){const ct=cueTimes(t);p.ct=ct;
     for(const k of HOT){const st=slotState(t,k),old=t.marks.find(m=>m.num===CUE[k].num),why=st==='kept'||st==='none'?'':blocked(t,ct,k);p.rows.push({k,why,act:st==='kept'?'bleibt':st==='none'?'keine':why?'übersprungen':st==='set'?'neu':'ersetzt',old:old?old.start:null,nw:st==='kept'||st==='none'||why?null:ct[k]})}
     for(const k of HLC)if(ct[k]!=null){const st=slotState(t,k),old=t.marks.find(m=>m.num===CUE[k].num),why=st==='kept'?'':blocked(t,ct,k);p.rows.push({k,why,act:st==='kept'?'bleibt':why?'übersprungen':st==='set'?'neu':'ersetzt',old:old?old.start:null,nw:st==='kept'||why?null:ct[k]})}
-    p.rows.push({k:'L',act:slotState(t,'L')==='repl'?'ersetzt':'neu',nw:ct.L0});p.load=loadAt(t.marks,ct,p.rows)}
+    if(S.writeLoop)p.rows.push({k:'L',act:slotState(t,'L')==='repl'?'ersetzt':'neu',nw:ct.L0});else if(slotState(t,'L')==='repl')p.rows.push({k:'L',act:'entfernt',old:(t.marks.find(m=>m.num===-1&&isOurLoop(m.name))||{}).start??null,nw:null});p.load=loadAt(t.marks,ct,p.rows)}
   if(S.writeRating)p.ratingNew=stars(t);return p;
 }
 /* comment: short and readable, e.g. "Energie 4/5 · Gain +3 dB". Own text stays in front, older tags of this app are replaced. */
@@ -736,7 +736,7 @@ function buildTrackEl(doc,t,plan,locOverride){
     for(const pm of[...el.querySelectorAll('POSITION_MARK')]){const num=+pm.getAttribute('Num'),nm=pm.getAttribute('Name')||'';if((num===-1&&(isOurLoop(nm)||(isOurLoad(nm)&&!pm.hasAttribute('End'))))||replNums(plan).has(num))pm.remove()}
     const add=attrs=>{const pm=doc.createElement('POSITION_MARK');for(const[k,v]of Object.entries(attrs))pm.setAttribute(k,String(v));el.appendChild(pm)};
     for(const r of plan.rows)if(r.k!=='L'&&(r.act==='neu'||r.act==='ersetzt')){const C=CUE[r.k];add(HLC.includes(r.k)?{Name:`${C.name} ${ct.c.HB[r.k]} Beats`,Type:4,Start:ct[r.k].toFixed(3),End:ct[r.k+'e'].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]}:{Name:C.name,Type:0,Start:ct[r.k].toFixed(3),Num:C.num,Red:C.rgb[0],Green:C.rgb[1],Blue:C.rgb[2]})}
-    add({Name:`${CUE.L.name} ${ct.c.LB} Beats`,Type:4,Start:ct.L0.toFixed(3),End:ct.L1.toFixed(3),Num:-1})
+    if(S.writeLoop)add({Name:`${CUE.L.name} ${ct.c.LB} Beats`,Type:4,Start:ct.L0.toFixed(3),End:ct.L1.toFixed(3),Num:-1})
     if(plan.load!=null)add({Name:LOAD_NAME,Type:0,Start:plan.load.toFixed(3),Num:-1})}
     const st=stars(t);if(S.writeRating)el.setAttribute('Rating',String(RATING_VAL[st]));
     if(S.writeComment)el.setAttribute('Comments',withTag(el.getAttribute('Comments'),commentTag(t)))}
@@ -1134,7 +1134,7 @@ const STK={
         const named=lists.flatMap(l=>l.entries).filter(e=>!e.hot&&e.loop&&isOurLoop(e.name));
         const ours=e=>!e.hot&&e.loop&&(e.name?isOurLoop(e.name):named.some(o=>Math.abs(o.start-e.start)<=3&&Math.abs(o.end-e.end)<=3));
         const act=lists.flatMap(l=>l.entries).some(e=>ours(e)&&e.status===4);
-        add.push({k:'L',hot:0,loop:true,start:ms(ct.L0),end:ms(ct.L1),beats:ct.c.LB,name:`${CUE.L.name} ${ct.c.LB} Beats`,status:act?4:1});
+        if(S.writeLoop)add.push({k:'L',hot:0,loop:true,start:ms(ct.L0),end:ms(ct.L1),beats:ct.c.LB,name:`${CUE.L.name} ${ct.c.LB} Beats`,status:act?4:1});
         const namedLoad=lists.flatMap(l=>l.entries).filter(e=>!e.hot&&!e.loop&&isOurLoad(e.name)),oursLoad=(e,L)=>!e.hot&&!e.loop&&(L&&L.tag==='PCO2'?isOurLoad(e.name):namedLoad.some(o=>Math.abs(o.start-e.start)<=3));
         const ld=loadAt(marks.filter(m=>!(m.num===-1&&m.type===0&&isOurLoad(m.name))),ct,p.rows);if(ld!=null)add.push({k:'M',hot:0,loop:false,start:ms(ld),end:null,beats:0,name:LOAD_NAME});
         const remove=(e,L)=>(e.hot>0&&repl.has(e.hot-1))||ours(e)||oursLoad(e,L);
@@ -1682,7 +1682,7 @@ function diffHtml(cx){
   for(const p of cu)for(const r of p.rows){if(r.act==='neu')nNew++;else if(r.act==='ersetzt')nRep++;else if(r.act==='bleibt')nKeep++}
   const fmt=x=>x==null?'–':fmtT(x),old=cx.plans.reduce((n,p)=>n+p.t.marks.length,0);
   const rows=cx.plans.map(p=>{const rt=p.ratingNew!=null?`${p.ratingOld}★→${p.ratingNew}★`:'–',cm=p.changed&&S.writeComment?esc(withTag(p.t.comments,commentTag(p.t))):'–';
-    return p.cues?`<tr><td>${esc(p.t.title)}</td>${p.rows.map(r=>`<td><span class="${r.act==='neu'?'neu':r.act==='ersetzt'?'ers':'blb'}" ${r.act==='übersprungen'?`title="${esc(r.why||'')}"`:''}>${LBL[r.k]} ${r.act==='bleibt'?'bleibt '+fmt(r.old):r.act==='übersprungen'?'übersprungen':r.act==='keine'?'–':r.act==='ersetzt'&&r.old!=null?fmt(r.old)+'→'+fmt(r.nw):fmt(r.nw)}</span></td>`).join('')}<td>${rt}</td><td>${cm}</td></tr>`
+    return p.cues?`<tr><td>${esc(p.t.title)}</td>${p.rows.map(r=>`<td><span class="${r.act==='neu'?'neu':r.act==='ersetzt'||r.act==='entfernt'?'ers':'blb'}" ${r.act==='übersprungen'?`title="${esc(r.why||'')}"`:''}>${LBL[r.k]} ${r.act==='bleibt'?'bleibt '+fmt(r.old):r.act==='übersprungen'?'übersprungen':r.act==='keine'?'–':r.act==='entfernt'?'entfernt':r.act==='ersetzt'&&r.old!=null?fmt(r.old)+'→'+fmt(r.nw):fmt(r.nw)}</span></td>`).join('')}<td>${rt}</td><td>${cm}</td></tr>`
     :`<tr><td>${esc(p.t.title)}</td><td colspan="7">${hasMeta(p.t)?'<span class="ers">Infos geändert</span>, ':''}<span class="${p.cueReason==='Cues aus'?'blb':'skip'}">${esc(p.cueReason||p.reason)}</span></td><td>${rt}</td><td>${cm}</td></tr>`}).join('');
   return`<div class="sum"><div><b>${cu.length}</b><span>Tracks mit Cues</span></div><div><b>${nNew}</b><span>neue Cues</span></div><div><b>${nRep}</b><span>ersetzte Cues</span></div><div><b>${old}</b><span>eigene Cues bleiben</span></div></div>${cx.plans.some(p=>p.grid)?`<div class="note">${cx.plans.filter(p=>p.grid).length} Beatgrids werden korrigiert.</div>`:''}
     ${cx.excluded&&cx.excluded.length?`<div class="note err"><b>${cx.excluded.length} Tracks</b> stehen nicht in deiner Collection und kommen nicht in die XML, sonst würde rekordbox sie doppelt anlegen: ${esc(cx.excluded.slice(0,4).map(p=>p.t.title).join(', '))}${cx.excluded.length>4?' …':''}</div>`:''}
@@ -1728,6 +1728,7 @@ function openModal(kind,ctx){
     <div class="field"><label>Energie als Rating (1–5 ★) schreiben</label>${sw('sRate',S.writeRating)}</div>
     <div class="field"><label>Energie und Lautheit in den Kommentar<small>Zum Beispiel „Energie 4/5 · Gain +3 dB“. Dein eigener Kommentar bleibt davor stehen.</small></label>${sw('sCom',S.writeComment)}</div>
     <details class="mo"><summary>Erweitert</summary>
+    <div class="field"><label>Emergency Loop schreiben<small>Memory-Loop am Ende des Tracks für den Notfall. Aus: die App schreibt keinen und entfernt ihren alten beim nächsten Export. Deine eigenen Memory Cues bleiben.</small></label>${sw('sWLoop',S.writeLoop)}</div>
     <div class="field"><label>Emergency Loop: maximale Länge<small>Die App nimmt die längste Länge, die sauber loopt (16, 8 oder 4 Beats).</small></label><select id="sLoop">${[16,8,4].map(v=>`<option ${S.loopMax===v?'selected':''} value="${v}">${v} Beats</option>`).join('')}</select></div>
     <div class="field"><label>Empfindlichkeit für den Energieabfall<small>Fein: auch sanfte Outros zählen. Deutlich: nur klare Abfälle.</small></label><select id="sSens"><option value="1.5" ${S.sens<2.5?'selected':''}>Fein</option><option value="3" ${S.sens>=2.5&&S.sens<4.5?'selected':''}>Normal</option><option value="6" ${S.sens>=4.5?'selected':''}>Deutlich</option></select></div>
     <div class="field"><label>Nach dem Verschieben weiterspielen<small>Läuft der Track, springt die Wiedergabe beim Loslassen zum neuen Marker.</small></label>${sw('sDrop',S.playOnDrop)}</div>
@@ -1863,7 +1864,7 @@ function openModal(kind,ctx){
   m.innerHTML=h;m.onchange=null;m.oninput=null;m.onclick=null;m.classList.remove('wide');$('#modalBg').classList.add('on');m.scrollTop=0;
   if(kind==='settings'){const on=(id,fn)=>$('#'+id).addEventListener('change',e=>{fn(e.target);saveS();relCache=null;renderMain();renderBar();renderDetail()});
     on('sMix',e=>S.mixBars=+e.value);on('sLoop',e=>S.loopMax=+e.value);on('sSens',e=>S.sens=+e.value);on('sTgt',e=>S.mixTarget=e.value);on('sRcp',e=>S.recipe=e.value);on('sDrop',e=>S.playOnDrop=e.checked);on('sMode',e=>S.energyMode=e.value);on('sConf',e=>S.requireConfirm=e.checked);
-    on('sOver',e=>S.overwrite=e.checked);on('sRate',e=>S.writeRating=e.checked);on('sCom',e=>S.writeComment=e.checked);on('sMax',e=>S.maxMin=+e.value)}
+    on('sOver',e=>S.overwrite=e.checked);on('sRate',e=>S.writeRating=e.checked);on('sCom',e=>S.writeComment=e.checked);on('sWLoop',e=>S.writeLoop=e.checked);on('sMax',e=>S.maxMin=+e.value)}
   if(kind==='tour'){m.onclick=e=>{if(e.target.closest('[data-tdemo]')){closeModal();loadDemo();return}const b=e.target.closest('[data-tour]');if(b){openModal('tour',{i:+b.dataset.tour});return}const d=e.target.closest('[data-dj]');if(d){tourDj=d.dataset.dj;openModal('tour',{i:TOUR.cur})}};
   }else{m.onclick=null}
   if(kind==='serato')m.onchange=(e=>{if(e.target.name==='scue'){$('#scueWarn').hidden=e.target.value!=='inplace';$('#sGo').textContent=e.target.value==='none'?'ZIP herunterladen':'Stick wählen & schreiben'}});

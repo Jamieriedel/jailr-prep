@@ -30,8 +30,9 @@ export function validate(t){
   for(const k of HOT)if(ct[k]!=null&&!ok(ct[k]))e.push(`${LBL[k]} liegt außerhalb des Tracks`);
   if(ct.B!=null&&!(ct.A<ct.B))e.push('B liegt nicht nach A');if(ct.D!=null&&ct.X!=null&&!(ct.D<ct.X))e.push('F liegt nicht nach D');if(ct.D!=null&&ct.D<ct.A)e.push('D liegt vor A');
   for(const k of HLC)if(ct[k]!=null&&(!ok(ct[k])||!(ct[k+'e']>ct[k])||barT(a,c0(t)[k]+c0(t).HB[k]/4)>d+0.01))e.push(`Highlight ${LBL[k]} endet nach dem Track`);
-  if(!ok(ct.L0)||!ok(ct.L1))e.push('Emergency Loop endet nach dem Track');
-  if(!(ct.L1>ct.L0))e.push('Emergency Loop hat keine Länge');
+  if(S.writeLoop){ // Emergency Loop nur prüfen, wenn er auch geschrieben wird (Einstellung, seit 20.12.2026 standardmäßig aus)
+    if(!ok(ct.L0)||!ok(ct.L1))e.push('Emergency Loop endet nach dem Track');
+    if(!(ct.L1>ct.L0))e.push('Emergency Loop hat keine Länge');}
   if(!(ct.A<=ct.F))e.push('G liegt vor A');if(!(ct.F<ct.G))e.push('H liegt nicht nach G');
   return e;
 }

@@ -124,3 +124,39 @@ test('Standard-Rezept aus den Einstellungen, eigenes Rezept speichern und lösch
   await expect.poll(async () => (await S()).recipes).toEqual([]);
   await expectNoErrors(page, errors);
 });
+
+test('Cue-Paare koppeln: A liegt 8 Takte vor B, B verschieben zieht A mit, für markierte Tracks', async ({ page }) => {
+  const errors = await prepared(page, 'Warm-up');
+  const ids = await page.evaluate(() => [...window.APP.tracks.values()].filter((t) => t.analysis).map((t) => t.id));
+  const id = ids[0];
+  const manual = (i = id) => page.evaluate((x) => JSON.parse(JSON.stringify(window.APP.tracks.get(x).manual || {})), i);
+  await page.locator(`#main tr.r[data-id="${id}"]`).click();
+  await page.locator('#dActs [data-act="adj"], [data-act="adj"]').first().click();
+  const adj = page.locator('#dAdj');
+  await page.locator('[data-jump="B"]').click();
+  await adj.locator('[data-cp="8"]').click();
+  expect((await manual()).rule.A).toEqual({ a: 'B', o: -32 });
+  await expect(adj.locator('.cphint')).toContainText('Setz B, A wandert mit');
+  // B einen Takt vor: A geht mit
+  const kn = () => adj.locator('.adjrow .nm .kn').first().textContent();
+  const b0 = await kn();
+  await adj.locator('[data-mv="1"]').click();
+  await expect(adj.locator('.adjrow .nm .kn').first()).not.toHaveText(b0);
+  await page.locator('[data-jump="A"]').click();
+  await expect(adj.locator('[data-cp="8"]')).toHaveClass(/on/);
+  const m = await manual();
+  expect(m.B).toBeGreaterThan(0);
+  expect(m.A).toBeUndefined();
+  // Aus: Kopplung weg
+  await adj.locator('[data-cp="0"]').click();
+  expect((await manual()).rule?.A).toBeUndefined();
+  // G/H-Paar für zwei markierte Tracks auf einmal
+  await page.locator(`#main tr.r[data-id="${ids[1]}"]`).click({ modifiers: ['ControlOrMeta'] });
+  await expect.poll(() => page.evaluate(() => window.APP.sel.size)).toBe(2);
+  if (await adj.isHidden()) await page.locator('#dActs [data-act="adj"], [data-act="adj"]').first().click();
+  await page.locator('[data-jump="G"]').click();
+  await adj.locator('#cpMany').check();
+  await adj.locator('[data-cp="16"]').click();
+  for (const i of ids.slice(0, 2)) expect((await manual(i)).rule?.F).toEqual({ a: 'G', o: -64 });
+  await expectNoErrors(page, errors);
+});

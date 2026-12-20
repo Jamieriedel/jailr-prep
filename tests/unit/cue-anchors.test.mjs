@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { analysedTrack } from './helpers.mjs';
 import { computeCues } from '../../src/core/cues/cues.js';
 import { cueTimes, validate, cuesOn } from '../../src/core/cues/plan.js';
-import { RECIPES, recipeOf, resolveCues, okRules, okAnchors, okRecipes, findAnchors } from '../../src/core/cues/anchors.js';
+import { RECIPES, recipeOf, resolveCues, okRules, okAnchors, okRecipes, findAnchors, coupledBars, withCouple } from '../../src/core/cues/anchors.js';
 import { setSettings } from '../../src/core/settings.js';
 import { DEFAULTS } from '../../src/core/constants.js';
 
@@ -178,4 +178,30 @@ test('Eigene Rezepte: als Standard nutzbar, gespeicherte werden geprüft', async
   } finally { setSettings({ ...DEFAULTS }); }
   assert.deepEqual(okRecipes([mine, { id: 'u1', name: 'doppelt', rule: mine.rule }, { id: 'x', name: 'falsche id', rule: mine.rule }, { id: 'u2', name: '  ', rule: mine.rule }, { id: 'u3', name: 'leer', rule: {} }, null]), [mine]);
   assert.deepEqual(okRecipes('kaputt'), []);
+});
+
+test('Paare koppeln: A liegt n Takte vor B, B setzen zieht A mit', () => {
+  const rule = withCouple({}, 'A', 8);
+  assert.deepEqual(rule, { A: { a: 'B', o: -32 } });
+  assert.equal(coupledBars(rule, 'A'), 8);
+  let r = res({ rule });
+  assert.equal(r.val.A, 8);            // B automatisch bei 16
+  assert.equal(r.src.A, 'rule');
+  r = res({ rule, B: 40 });            // du setzt B von Hand
+  assert.equal(r.val.B, 40);
+  assert.equal(r.val.A, 32);
+  r = res({ rule, B: 4 });             // zu nah am Anfang: Automatik statt negativ
+  assert.equal(r.src.A, 'auto');
+  assert.ok(r.errs.some((e) => e.k === 'A' && e.why === 'range'));
+  assert.deepEqual(okRules(rule), rule); // übersteht Sicherung und Abgleich
+});
+
+test('Paare koppeln: G liegt n Takte vor H, Rückverweis fällt weg, Aus entfernt nur die Kopplung', () => {
+  const rule = withCouple({ G: { a: 'F', o: 32 }, B: { a: 'drop1', o: 0 } }, 'F', 16);
+  assert.deepEqual(rule, { F: { a: 'G', o: -64 }, B: { a: 'drop1', o: 0 } });
+  const r = res({ rule, G: 60 });
+  assert.equal(r.val.F, 44);
+  assert.deepEqual(withCouple(rule, 'F', 0), { B: { a: 'drop1', o: 0 } });
+  assert.deepEqual(withCouple({ F: { a: 'outro', o: -8 } }, 'F', 0), { F: { a: 'outro', o: -8 } }); // fremde Regel bleibt
+  assert.equal(coupledBars({ F: { a: 'outro', o: -64 } }, 'F'), 0);
 });

@@ -151,3 +151,24 @@ export function okAnchors(anc) {
   for (const id of ANCHOR_IDS) if (Number.isFinite(anc[id]) && anc[id] >= 0 && anc[id] < 1e5) r[id] = anc[id];
   return Object.keys(r).length ? r : null;
 }
+
+/* ----- Cue-Paare koppeln (20.12.2026) -----
+ * „A liegt 32 Takte vor B“: der erste Cue eines Paars hängt mit festem Abstand am zweiten. Du suchst nur noch die Stelle
+ * des zweiten (B bzw. H), der erste wandert mit. Technisch ist das eine normale Regel {a: Partner, o: −Takte·4}.
+ * Schlüssel = Cue, der folgt (intern), Wert = Cue, der führt. G/H heißen intern F/G.
+ */
+export const COUPLE = { A: 'B', F: 'G' };
+export const COUPLE_BARS = [8, 16, 32];
+/** Gekoppelte Takte für den folgenden Cue f, sonst 0. */
+export function coupledBars(rule, f) {
+  const r = rule && rule[f], lead = COUPLE[f];
+  return r && r.a === lead && r.o < 0 && r.o % 4 === 0 ? -r.o / 4 : 0;
+}
+/** Neue Regeln mit (bars > 0) oder ohne (bars = 0) Kopplung. Eine Regel des führenden Cues, die zurück zeigt, fällt weg (sonst Kreis). */
+export function withCouple(rule, f, bars) {
+  const r = { ...(rule || {}) }, lead = COUPLE[f];
+  if (!lead) return r;
+  if (bars > 0) { r[f] = { a: lead, o: -Math.round(bars) * 4 }; if (r[lead] && r[lead].a === f) delete r[lead]; }
+  else if (coupledBars(r, f)) delete r[f];
+  return r;
+}

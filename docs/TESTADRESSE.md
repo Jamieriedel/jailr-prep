@@ -25,14 +25,14 @@ Jeder Lauf des Workflows „Tests“ legt `WAVR.html` als Download ab (30 Tage):
 Eingerichtet über den Cloudflare-Connector in Jamies Konto:
 - Pages-Projekt `wavr` (Direkt-Upload, Produktionszweig `main`).
 - Zero Trust: Team-Domain `wavr-test.cloudflareaccess.com`, Login per Code an die E-Mail (One-time PIN), Sitzung 1 Monat.
-- Access-Application „WAVR Testadresse“ für `wavr-35n.pages.dev` und `*.wavr-35n.pages.dev`, Policy „WAVR: nur Jamie“ (nur Jamies Adresse). Tester: in Zero Trust → Access → Policies → „WAVR: nur Jamie“ weitere E-Mail-Adressen eintragen.
+- Access-Application „WAVR Testadresse“ für `wavr-35n.pages.dev` und `*.wavr-35n.pages.dev`, Policy „WAVR: Jamie und Tester“ (Jamie plus freigeschaltete Tester, Adressen stehen nur in Cloudflare). Neue Tester: in Zero Trust → Access → Policies → „WAVR: Jamie und Tester“ die E-Mail-Adresse ergänzen.
 - Ohne Login offen sind nur `manifest.webmanifest`, `icon-192.png` und `icon-512.png` (Browser laden sie ohne Cookie, sonst geht „Installieren“ nicht).
 
 ### Neue Version hochladen
 
 Heute von Hand aus einer Claude-Session (die Umgebung erlaubt `api.cloudflare.com`): über den Connector einen Token mit *Pages Write* und 1 Stunde Laufzeit anlegen, `python3 src/build.py`, dann `npx wrangler@4 pages deploy dist --project-name=wavr --branch=main`, Token danach löschen, mit `curl` prüfen, dass `/` und `/sw.js` mit 302 zum Login umleiten.
 
-Automatisch bei jedem Merge geht es, sobald in GitHub die Secrets `CLOUDFLARE_API_TOKEN` (Token mit *Account · Cloudflare Pages · Edit*) und `CLOUDFLARE_ACCOUNT_ID` eingetragen sind. Der Job „testadresse“ im Workflow „Tests“ lädt dann hoch und prüft danach, dass ohne Login nichts zu sehen ist. Das Eintragen der Secrets kann nur Jamie.
+Seit 21.12.2026 automatisch bei jedem Merge: In GitHub sind die Secrets `CLOUDFLARE_API_TOKEN` (Token mit *Account · Cloudflare Pages · Edit*) und `CLOUDFLARE_ACCOUNT_ID` eingetragen. Der Job „testadresse“ im Workflow „Tests“ lädt dann hoch und prüft danach, dass ohne Login nichts zu sehen ist. Von Hand: Workflow „Tests“ → „Run workflow“ auf `main`.
 
 ### So prüfst du es
 

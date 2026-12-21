@@ -1,4 +1,5 @@
-// „Set auf den Stick“ (Stufe 3, Beta): das Set aus dem Set-Planer als neue Playlist in die export.pdb des Sticks.
+// „Set auf den Stick“ (Stufe 3, Beta): das Set aus dem Set-Planer als neue Playlist in die export.pdb des Sticks
+// und in die OneLibrary (exportLibrary.db, CDJ-3000X und neuere).
 // Geprüft wird, was danach wirklich auf der „Platte“ liegt: alte Playlists und Tracks unverändert, neue Playlist in Set-Reihenfolge,
 // Sicherung vorhanden und gleich dem Original, Zurückspielen stellt den alten Stand her, geänderte Datei nach der Vorschau → Abbruch.
 import fs from 'node:fs';
@@ -7,8 +8,9 @@ import { test, expect } from '@playwright/test';
 import { FX, manifest, openApp, expectNoErrors, loadCollection, connectMusic, selectPlaylist } from './helpers.js';
 import { sandbox, installFakeFs } from './fake-fs.js';
 import { RB } from '../../src/core/formats/rekordbox-pdb.js';
+import { decryptOneLibrary, readOneLibrary, compareLibraries } from '../../src/core/formats/onelibrary.js';
 
-const PDB = 'JAILRSTICK/PIONEER/rekordbox/export.pdb';
+const PDB = 'JAILRSTICK/PIONEER/rekordbox/export.pdb', ONE = 'JAILRSTICK/PIONEER/rekordbox/exportLibrary.db';
 const ab = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 const toast = (page, re) => expect(page.locator('#toasts .toast').filter({ hasText: re }).first()).toBeVisible({ timeout: 30_000 });
 
@@ -36,16 +38,17 @@ async function preview(page, fake) {
 
 test('Set auf den Stick: Vorschau, Sicherung, Rücklesen, alte Playlists bleiben, Sicherung zurückspielen', async ({ page }) => {
   const { fake, errors } = await setup(page);
-  const before = fake.read(PDB), old = RB.parse(ab(before));
+  const before = fake.read(PDB), old = RB.parse(ab(before)), oneBefore = fake.read(ONE), oneOld = readOneLibrary(await decryptOneLibrary(ab(oneBefore)));
   const order = await page.evaluate(() => [...document.querySelectorAll('#plan .pi[data-id]')].map((e) => window.APP.tracks.get(e.dataset.id).title));
 
   await preview(page, fake);
   await expect(page.locator('#modal .sub')).toContainText('„Stick Set (2)“');
   expect((await page.locator('#modal .sum b').allTextContents()).map(Number)).toEqual([3, 3]);
   await expect(page.locator('#modal details summary')).toHaveText('3 Tracks fehlen in der Playlist');
-  await expect(page.locator('#modal .note.warn')).toContainText('In die kommt die Playlist noch nicht');
+  await expect(page.locator('#modal .body')).toContainText('Die Playlist kommt in beide');
+  await expect(page.locator('#modal .note.warn')).toHaveCount(0);
   await page.locator('#modal [data-act="stkSetGo"]').click();
-  await toast(page, /Playlist „Stick Set \(2\)“ mit 3 Tracks ist auf dem Stick\. Sicherung/);
+  await toast(page, /Playlist „Stick Set \(2\)“ mit 3 Tracks ist auf dem Stick \(export\.pdb und OneLibrary\)\. Sicherung/);
 
   const now = RB.parse(ab(fake.read(PDB)));
   expect(now.tracks).toEqual(old.tracks);
@@ -64,9 +67,17 @@ test('Set auf den Stick: Vorschau, Sicherung, Rücklesen, alte Playlists bleiben
     expect(diff.every((i) => i >= 0x0c && i < 0x10), `Seite ${p}: ${diff.slice(0, 5)}`).toBe(true);
   }
 
+  // OneLibrary: alte Daten unverändert, neue Playlist gleich wie in der export.pdb
+  const oneNow = readOneLibrary(await decryptOneLibrary(ab(fake.read(ONE))));
+  expect(oneNow.tracks).toEqual(oneOld.tracks);
+  for (const x of oneOld.tree) expect(oneNow.tree).toContainEqual(x);
+  const cmp = compareLibraries(now, oneNow);
+  expect(cmp.diffs).toEqual([]);
+
   const stamps = fs.readdirSync(fake.file('JAILRSTICK/WAVR/Stick-Sicherung'));
   expect(stamps.length).toBe(1);
   expect(fake.read(`JAILRSTICK/WAVR/Stick-Sicherung/${stamps[0]}/PIONEER/rekordbox/export.pdb`).equals(before)).toBe(true);
+  expect(fake.read(`JAILRSTICK/WAVR/Stick-Sicherung/${stamps[0]}/PIONEER/rekordbox/exportLibrary.db`).equals(oneBefore)).toBe(true);
 
   // Zurückspielen über den bekannten Weg (Exportieren → Cues auf den Stick → Sicherung zurückspielen)
   await page.locator('#viewSw [data-view="prep"]').click();
@@ -74,10 +85,11 @@ test('Set auf den Stick: Vorschau, Sicherung, Rücklesen, alte Playlists bleiben
   await page.locator('#exportMenu [data-act="stick"]').click();
   fake.pick('dir', 'JAILRSTICK');
   await page.locator('#modal [data-act="stkRestore"]').click();
-  await expect(page.locator('#modal')).toContainText('1 Datei. Damit sind die Playlists wieder wie vorher.');
+  await expect(page.locator('#modal')).toContainText('2 Dateien. Damit sind die Playlists wieder wie vorher.');
   await page.locator('#modal [data-act="stkRestoreGo"]').click();
-  await toast(page, /1 Dateien? zurückgespielt/);
+  await toast(page, /2 Dateien zurückgespielt/);
   expect(fake.read(PDB).equals(before)).toBe(true);
+  expect(fake.read(ONE).equals(oneBefore)).toBe(true);
   await expectNoErrors(page, errors);
 });
 

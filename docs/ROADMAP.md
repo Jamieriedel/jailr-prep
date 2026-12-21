@@ -9,6 +9,37 @@
 
 Jede Stufe unten ist ein Stück dieses Satzes: Stufe 1 = Stick ans iPad, Stufe 2 = vorbereiten und Set bauen, Stufe 3 = zurück auf den Stick, Stufe 4 = mit dem FLX4 spielen.
 
+### Arbeitsplan ohne Gerätetest und Entwicklerkonto (21.12.2026)
+
+Jamies Auftrag: alles fertig machen, was ohne echtes Gerät (iPad, CDJ, FLX4) und ohne Apple-Konto geht. Abgeleitet aus dem Kurs-Check unten. Reihenfolge = Nutzen für Jamie. Jedes Paket ist ein eigener PR mit Tests, gemergt bei grüner CI.
+
+| # | Paket | Ergebnis | Stand |
+|---|---|---|---|
+| P1 | **Set auf den Stick auch für den CDJ-3000X** | „Set auf den Stick“ schreibt die Playlist zusätzlich in die OneLibrary (`exportLibrary.db`). Eigener SQLite-Schreiber im Kern (Zeilen in Tabelle und alle Indizes einfügen, neue Seiten nur anhängen), gleiches Sicherheitsnetz wie bei der `export.pdb`: Sicherung, Rücklesen, Index-Prüfung, bei Fehler Original zurück. Bricht mit klarer Meldung ab, wenn die Datei etwas enthält, das der Schreiber nicht kennt (Trigger, Auto-Vacuum, WAL, Tabelle ohne rowid). Gegenprobe in den Tests: SQLites eigenes `integrity_check`. | ✅ 21.12.2026 |
+| P2 | **Leistung bei 10.000+ Tracks** | Leistungsziel festlegen und messen (synthetische Collection mit 10.000 und 20.000 Tracks): XML laden, Liste zeichnen, scrollen, suchen, sortieren. Engpässe beheben, Messung als Test, damit es nicht wieder langsam wird. | ✅ gemessen 21.12.2026, siehe unten |
+| P3 | **Stick-Round-Trip** (Rest von 1.3) | Test: Stick lesen → Cues schreiben → Playlist anhängen → wieder lesen. Kein Cue, kein Grid, keine Playlist geht verloren, beide Libraries bleiben gleich. | ✅ 21.12.2026 (`tests/unit/stick-roundtrip.test.mjs`) |
+| P4 | **Verkaufsreife ohne Anwalt** | Seite „Über WAVR“ mit Version, Lizenzen der Fremdteile und Hinweis zu Markennamen. Kaffee-Hinweis hinter einen Schalter (`config.json`), damit er beim Verkauf mit einer Zeile weg ist. | ✅ 21.12.2026: „Rechtliches“ zeigt Datenschutz-Satz, Lizenzen (Schrift, pyrekordbox), Version; Kaffee-Hinweis aus mit `"werbung": false` in `config.json` |
+| P5 | **Feinschliff** | Konsolenfehler, Fehlermeldungen in Alltagssprache, Tastatur und Screenreader in den Dialogen, Doku (README, CLAUDE.md, Roadmap) auf Stand. Testversion als `WAVR-<thema>.html` in den Projektdateien. | ✅ 21.12.2026: Rundgang-Test (alle Ansichten und Dialoge, Desktop und Handy) ohne Konsolenfehler, Doku auf Stand, Testversion `WAVR-onelibrary.html` |
+
+**Ergebnis P2 (21.12.2026), gemessen mit `tests/e2e/perf.spec.js` (Chromium, CI-Rechner):**
+
+| | 10.000 Tracks | 20.000 Tracks | Ziel |
+|---|---|---|---|
+| XML laden bis die Liste steht | 0,4 s | 0,8 s | < 3 s |
+| Playlist wechseln | 40 ms | 46 ms | < 100 ms |
+| Suchen (Text / `bpm:` + `key:`) | 16 / 18 ms | 15 / 11 ms | < 100 ms |
+| Sortieren | 31 ms | 36 ms | < 100 ms |
+| Alle markieren | 14 ms | 19 ms | < 100 ms |
+| Scrollen, 30 Bilder | 22 ms pro Bild | 26 ms pro Bild | ~16 ms (60 fps) |
+
+Die Liste ist virtuell (42 Zeilen im DOM, egal wie groß die Library). Der Test hält die Grenzen fest (mit Puffer für langsame Rechner).
+
+**Der eigentliche Engpass sind die Analysedaten, nicht die Liste.** Jede Analyse hat ein Klangprofil pro Beat (`bf`, 352 Byte pro Beat), bei einem 6-Minuten-Track etwa 260 KB. Beim Laden holt die App alle Analysen auf einmal aus IndexedDB in den Arbeitsspeicher. Gemessen: 2.000 Analysen laden 0,7 s. Hochgerechnet auf 10.000 analysierte Tracks: etwa 3,5 s und **rund 2,6 GB Arbeitsspeicher**. Am Rechner zäh, am iPad stürzt der Tab ab (Safari erlaubt deutlich weniger). Bei Jamies 661 Tracks sind es ~175 MB, das geht noch.
+
+**Vorschlag (braucht Jamies Okay, größerer Umbau):** Klangprofile getrennt speichern und nur bei Bedarf laden (Track-Detail, Cue-Berechnung, Export), mit kleinem Zwischenspeicher im Arbeitsspeicher. Fertige Cues pro Track und Einstellungsstand zwischenspeichern, damit Liste und Export die Klangprofile nicht für jeden Track brauchen. Dazu gehört ein Test, dass Cues danach bitgleich herauskommen (Golden Files). Passt zur Entscheidung SQLite statt IndexedDB (ADR-004), die mit der iPad-Hülle ohnehin ansteht.
+
+**Bewusst nicht dabei** (braucht Jamie, Geld oder Hardware): iPad-App und TestFlight (Apple-Konto), Prüfung am CDJ und FLX4, Konto-Abgleich live (Supabase-Projekt), Rechtsprüfung, Bezahlweg, App-Icon-Auswahl, Website-PR #3.
+
 ### Kurs-Check 07.12.2026
 
 | Teil des Zielbilds | Stand | Was fehlt |
@@ -87,7 +118,7 @@ Die Vision (`VISION.md`) ist groß, und das ist auch richtig so. Gebaut wird tro
 | 1.1 Datenmodell | ✅ v1 in `src/core/model/` mit Unit-Tests (ADR-003). Die App nutzt es noch nicht, das kommt mit den Adaptern. |
 | 1.2 Import-Adapter | ✅ rekordbox-XML: eigener Parser (`src/core/formats/xml.js`) und Adapter (`src/core/adapters/rekordbox-xml.js`), liest Jamies Collection genau wie v4.0. Seit 06.12.2026 liest die App ihre XML darüber (kein `DOMParser` mehr beim Import). ✅ Stick: `src/core/adapters/rekordbox-stick.js` liest `export.pdb` und ANLZ (Grid, Cues, Active Loops) ins Modell. Jamies echter Stick: 479 Tracks, 6 Playlists, 640 Einträge, Prüfung sauber. Seit 06.12.2026 lädt die App den Stick darüber, und die Zuordnung Stick ↔ Collection liegt im Kern (`link.js`). `exportExt.pdb` verschoben (siehe ADR-003). |
 
-| 1.3 Round-Trip | ✅ für XML: echte Collection, synthetische Collection und alle XML-Exporte der App überstehen lesen → schreiben → lesen ohne Verlust (jedes Element, jedes Attribut). Offen: Stick. |
+| 1.3 Round-Trip | ✅ für XML: echte Collection, synthetische Collection und alle XML-Exporte der App überstehen lesen → schreiben → lesen ohne Verlust (jedes Element, jedes Attribut). ✅ Stick (21.12.2026): lesen → Cues in die ANLZ-Dateien → Playlist in export.pdb und OneLibrary → lesen, nichts geht verloren, beide Libraries bleiben gleich. |
 | 1.4 Library-Speicher | ✅ Repository-Schnittstelle (`src/core/library/store.js`), IndexedDB dahinter in der Plattform-Schicht, Vertragstest und E2E „überlebt Neuladen“ (ADR-004). |
 | 1.5 iPad-Spike | vorbereitet in `spikes/ipad-capacitor` (Testseite mit dem echten Kern, eigenes Swift-Plugin für Ordnerzugriff, Anleitung). JavaScript-Teil am Desktop geprüft. **Wartet auf Jamie:** bauen und testen am Mac und iPad. |
 
@@ -130,7 +161,7 @@ Jamie will eine App, die sich verkaufen lässt, und steuert vom Handy (kein git)
 - ✅ **Performance-Modus (ADR-007):** Deck-Engine sample-genau im AudioWorklet (eigenes WSOLA-Keylock, Loops, Slip, Quantize-Sprünge, Scratch), Mixer mit Auto-Gain, Kill-EQ, Filter, Limiter, Kopfhörer-Vorhören (4 Kanäle oder Split), Beat-FX (Echo, Hall), Hot Cue auf leeres Pad oder Shift+Pad setzen, „Was passt“ im Browser, Verlauf, Mix-Aufnahme als WAV + CUE direkt in Set Master, Bildschirm bleibt an.
 - Test-Version als Link (privates Artifact), damit Jamie jeden Stand ohne Befehle prüfen kann. Downloads und Service Worker gehen dort nicht, Exporte also nur in der echten App.
 - ✅ Phase C fertig (08.12.2026): Set-Planer und Set Master im Studio-Look.
-- Kaffee-/hinoko-Hinweis raus, sobald die App Geld kostet.
+- Kaffee-/hinoko-Hinweis raus, sobald die App Geld kostet: `"werbung": false` in `src/config.json` (seit 21.12.2026).
 - Vor dem Verkauf, nur mit Anwalt: Formate und Marken (rekordbox, Serato, Pioneer), Higgsfield-Rechte, AGB. Danach Bezahlweg (Anbieter, der die EU-Umsatzsteuer übernimmt) und Lizenzschlüssel, offline geprüft.
 - WAVR Play: Deck-Modus für iPad am Controller (FLX4, FLX6, GRV6), Ideen aus OpenDeck DJ, Open DJ, Mixxx, aber eigener Code. Belegung aus Pioneers veröffentlichten MIDI-Listen plus eigenem Mitschnitt. Die RX3-Dateien, die Jamie hochgeladen hat (Mac-Starter, `midi-host`, QEMU), enthalten keine Belegung: `midi-host` reicht MIDI nur durch, die Logik steckt in Pioneers Firmware. Sie kommen nicht ins Repo.
 
@@ -174,6 +205,8 @@ Offen, bevor das in die App kommt: (1) Test am echten Player: Erscheint die Play
 **Stand 10.12.2026 – „Set auf den Stick“ (Beta):** Im Set-Planer unter Exportieren → „Auf den Stick“. Das Set wird als neue Playlist (oberste Ebene, Name des Sets, bei Gleichstand „(2)“) an die `export.pdb` gehängt. Zuordnung Set-Track → Stick-Track im Kern (`matchSetToStick` in `src/core/adapters/link.js`): gleicher Pfad auf dem Stick, sonst gleicher Dateiname, sonst Titel und Artist, Länge ±2 s, nur eindeutige Treffer; was fehlt, zeigt die Vorschau. Gleiches Sicherheitsnetz wie bei den Cues: Datei seit der Vorschau unverändert, Sicherung unter `WAVR/Stick-Sicherung/<Zeit>/PIONEER/rekordbox/export.pdb`, Rücklesen bytegleich plus `checkPlaylists`, bei Fehler kommt das Original zurück, „Sicherung zurückspielen“ wie bei den Cues. E2E-Test mit Test-Stick. **Nicht an echter Hardware geprüft**, (1) und (2) oben bleiben offen.
 
 **Stand 11.12.2026 – beide Libraries, Schritt 1 (nur lesen):** Jamie: Das Setup muss für alte und neue Datenbanken gehen. WAVR öffnet jetzt auch die verschlüsselte OneLibrary (`exportLibrary.db`) und meldet beim Laden eines Sticks, ob beide Libraries übereinstimmen. An Jamies Stick: beide gleich (479 Tracks, 6 Playlists, 642 Einträge). Nächster Schritt: „Set auf den Stick“ schreibt in beide. Offen: rechtliche Prüfung vor dem Verkauf (ARCHITEKTUR 11.12.2026).
+
+**Stand 21.12.2026 – „Set auf den Stick“ schreibt in beide Libraries (Beta):** Liegt auf dem Stick auch die OneLibrary, kommt die Playlist zusätzlich dort hinein (CDJ-3000X und neuere). Eigener SQLite-Schreiber (`sqlite-write.js`), Entscheidung in `ARCHITEKTUR.md`. Sicherung beider Dateien, Rücklesen, bei Fehler beide Originale zurück. Kann WAVR die Datei nicht sicher beschreiben, sagt die Vorschau das und schreibt nur die `export.pdb`. **Nicht an echter Hardware geprüft.**
 
 **Getestete Geräte** (bitte ergänzen, mit Firmware-Stand):
 

@@ -151,3 +151,56 @@ export function okAnchors(anc) {
   for (const id of ANCHOR_IDS) if (Number.isFinite(anc[id]) && anc[id] >= 0 && anc[id] < 1e5) r[id] = anc[id];
   return Object.keys(r).length ? r : null;
 }
+
+/* ----- Cue-Paare koppeln (20.12.2026) -----
+ * „A liegt 32 Takte vor B“: der erste Cue eines Paars hängt mit festem Abstand am zweiten. Du suchst nur noch die Stelle
+ * des zweiten (B bzw. H), der erste wandert mit. Technisch ist das eine normale Regel {a: Partner, o: −Takte·4}.
+ * Schlüssel = Cue, der folgt (intern), Wert = Cue, der führt. G/H heißen intern F/G.
+ */
+export const COUPLE = { A: 'B', F: 'G' };
+export const COUPLE_BARS = [8, 16, 32];
+/** Gekoppelte Takte für den folgenden Cue f, sonst 0. */
+export function coupledBars(rule, f) {
+  const r = rule && rule[f], lead = COUPLE[f];
+  return r && r.a === lead && r.o < 0 && r.o % 4 === 0 ? -r.o / 4 : 0;
+}
+/** Neue Regeln mit (bars > 0) oder ohne (bars = 0) Kopplung. Eine Regel des führenden Cues, die zurück zeigt, fällt weg (sonst Kreis). */
+export function withCouple(rule, f, bars) {
+  const r = { ...(rule || {}) }, lead = COUPLE[f];
+  if (!lead) return r;
+  if (bars > 0) { r[f] = { a: lead, o: -Math.round(bars) * 4 }; if (r[lead] && r[lead].a === f) delete r[lead]; }
+  else if (coupledBars(r, f)) delete r[f];
+  return r;
+}
+
+/* ----- Mein Cue-Stil (20.12.2026) -----
+ * Ein paar Fragen in den Einstellungen statt vieler Regeln pro Track. Daraus wird ein eigenes Rezept („ustil“)
+ * und die Liste der Cues, die du gar nicht willst (skip). Der Standard-Stil ändert nichts an der Automatik.
+ */
+export const STYLE_ID = 'ustil';
+export const STYLE_DEFAULT = { a: 'auto', b: 'auto', g: 'auto', tr: true, hl: false };
+export const SKIPPABLE = ['B', 'D', 'X', 'H1', 'H2'];
+const STYLE_OPT = { a: ['auto', 'kick', 'first', ...COUPLE_BARS.map(String)], b: ['auto', 'drop1', 'off'], g: ['auto', ...COUPLE_BARS.map(String)] };
+/** Gespeicherten Stil prüfen, Unbekanntes wird zum Standard. */
+export function okStyle(s) {
+  const o = { ...STYLE_DEFAULT };
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return o;
+  for (const k of ['a', 'b', 'g']) if (STYLE_OPT[k].includes(s[k])) o[k] = s[k];
+  for (const k of ['tr', 'hl']) if (typeof s[k] === 'boolean') o[k] = s[k];
+  return o;
+}
+/** Stil → {rule, skip}. rule ist leer, wenn alles auf Automatik steht. */
+export function styleRecipe(s) {
+  s = okStyle(s);
+  const rule = {}, skip = [];
+  if (s.a === 'kick' || s.a === 'first') rule.A = { a: s.a, o: 0 };
+  else if (s.a !== 'auto') Object.assign(rule, withCouple({}, 'A', +s.a));
+  if (s.b === 'drop1') rule.B = { a: 'drop1', o: 0 };
+  if (s.b === 'off') skip.push('B');
+  if (s.g !== 'auto') Object.assign(rule, withCouple({}, 'F', +s.g));
+  if (!s.tr) skip.push('D', 'X');
+  if (s.hl) { rule.H1 = { a: 'drop1', o: 0 }; rule.H2 = { a: 'drop2', o: 0 }; }
+  return { rule, skip };
+}
+/** Gespeicherte Liste übersprungener Cues prüfen. */
+export const okSkip = (x) => Array.isArray(x) ? SKIPPABLE.filter((k) => x.includes(k)) : [];

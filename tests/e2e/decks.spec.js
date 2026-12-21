@@ -145,7 +145,11 @@ test('Latenz-Ausgleich: Anzeige läuft dem Audio-Thread um die eingestellte Late
   const D = (fn) => page.evaluate(fn);
 
   // ohne Korrektur: Anzeige = Audio-Thread minus das, was der Browser meldet (headless meist 0)
+  await page.locator('.dkopt > summary').click(); // Latenz steckt im Menü „Audio“
+  await expect(page.locator('[data-lat]')).toBeVisible();
   await page.locator('[data-lat]').fill('300');
+  await page.locator('.dkbrh b').click(); // Klick daneben schließt das Menü
+  await expect(page.locator('.dkpop')).toBeHidden();
   expect(await D(() => JSON.parse(localStorage.getItem('jailr-decks')).lat)).toBe(300);
   await page.locator('.dk[data-d="1"] [data-play]').click();
   // direkt nach dem Start steht die Anzeige noch (der Ton ist noch unterwegs)

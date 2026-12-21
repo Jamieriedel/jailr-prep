@@ -16,10 +16,27 @@ Jamies Auftrag: alles fertig machen, was ohne echtes Gerät (iPad, CDJ, FLX4) un
 | # | Paket | Ergebnis | Stand |
 |---|---|---|---|
 | P1 | **Set auf den Stick auch für den CDJ-3000X** | „Set auf den Stick“ schreibt die Playlist zusätzlich in die OneLibrary (`exportLibrary.db`). Eigener SQLite-Schreiber im Kern (Zeilen in Tabelle und alle Indizes einfügen, neue Seiten nur anhängen), gleiches Sicherheitsnetz wie bei der `export.pdb`: Sicherung, Rücklesen, Index-Prüfung, bei Fehler Original zurück. Bricht mit klarer Meldung ab, wenn die Datei etwas enthält, das der Schreiber nicht kennt (Trigger, Auto-Vacuum, WAL, Tabelle ohne rowid). Gegenprobe in den Tests: SQLites eigenes `integrity_check`. | ✅ 21.12.2026 |
-| P2 | **Leistung bei 10.000+ Tracks** | Leistungsziel festlegen und messen (synthetische Collection mit 10.000 und 20.000 Tracks): XML laden, Liste zeichnen, scrollen, suchen, sortieren. Engpässe beheben, Messung als Test, damit es nicht wieder langsam wird. | offen |
+| P2 | **Leistung bei 10.000+ Tracks** | Leistungsziel festlegen und messen (synthetische Collection mit 10.000 und 20.000 Tracks): XML laden, Liste zeichnen, scrollen, suchen, sortieren. Engpässe beheben, Messung als Test, damit es nicht wieder langsam wird. | ✅ gemessen 21.12.2026, siehe unten |
 | P3 | **Stick-Round-Trip** (Rest von 1.3) | Test: Stick lesen → Cues schreiben → Playlist anhängen → wieder lesen. Kein Cue, kein Grid, keine Playlist geht verloren, beide Libraries bleiben gleich. | offen |
 | P4 | **Verkaufsreife ohne Anwalt** | Seite „Über WAVR“ mit Version, Lizenzen der Fremdteile und Hinweis zu Markennamen. Kaffee-Hinweis hinter einen Schalter (`config.json`), damit er beim Verkauf mit einer Zeile weg ist. | offen |
 | P5 | **Feinschliff** | Konsolenfehler, Fehlermeldungen in Alltagssprache, Tastatur und Screenreader in den Dialogen, Doku (README, CLAUDE.md, Roadmap) auf Stand. Testversion als `WAVR-<thema>.html` in den Projektdateien. | offen |
+
+**Ergebnis P2 (21.12.2026), gemessen mit `tests/e2e/perf.spec.js` (Chromium, CI-Rechner):**
+
+| | 10.000 Tracks | 20.000 Tracks | Ziel |
+|---|---|---|---|
+| XML laden bis die Liste steht | 0,4 s | 0,8 s | < 3 s |
+| Playlist wechseln | 40 ms | 46 ms | < 100 ms |
+| Suchen (Text / `bpm:` + `key:`) | 16 / 18 ms | 15 / 11 ms | < 100 ms |
+| Sortieren | 31 ms | 36 ms | < 100 ms |
+| Alle markieren | 14 ms | 19 ms | < 100 ms |
+| Scrollen, 30 Bilder | 22 ms pro Bild | 26 ms pro Bild | ~16 ms (60 fps) |
+
+Die Liste ist virtuell (42 Zeilen im DOM, egal wie groß die Library). Der Test hält die Grenzen fest (mit Puffer für langsame Rechner).
+
+**Der eigentliche Engpass sind die Analysedaten, nicht die Liste.** Jede Analyse hat ein Klangprofil pro Beat (`bf`, 352 Byte pro Beat), bei einem 6-Minuten-Track etwa 260 KB. Beim Laden holt die App alle Analysen auf einmal aus IndexedDB in den Arbeitsspeicher. Gemessen: 2.000 Analysen laden 0,7 s. Hochgerechnet auf 10.000 analysierte Tracks: etwa 3,5 s und **rund 2,6 GB Arbeitsspeicher**. Am Rechner zäh, am iPad stürzt der Tab ab (Safari erlaubt deutlich weniger). Bei Jamies 661 Tracks sind es ~175 MB, das geht noch.
+
+**Vorschlag (braucht Jamies Okay, größerer Umbau):** Klangprofile getrennt speichern und nur bei Bedarf laden (Track-Detail, Cue-Berechnung, Export), mit kleinem Zwischenspeicher im Arbeitsspeicher. Fertige Cues pro Track und Einstellungsstand zwischenspeichern, damit Liste und Export die Klangprofile nicht für jeden Track brauchen. Dazu gehört ein Test, dass Cues danach bitgleich herauskommen (Golden Files). Passt zur Entscheidung SQLite statt IndexedDB (ADR-004), die mit der iPad-Hülle ohnehin ansteht.
 
 **Bewusst nicht dabei** (braucht Jamie, Geld oder Hardware): iPad-App und TestFlight (Apple-Konto), Prüfung am CDJ und FLX4, Konto-Abgleich live (Supabase-Projekt), Rechtsprüfung, Bezahlweg, App-Icon-Auswahl, Website-PR #3.
 

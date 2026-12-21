@@ -38,7 +38,7 @@ Diese Datei liest Claude Code bei jedem Start. Sie gilt für jede Session, egal 
 | `src/workers/` | Einstiege der Worker für Analyse und Set Master (je ein eigenes Bündel, als Text in die App gelegt) |
 | `src/bundle.mjs` | esbuild: bündelt `src/ui/app.js` + Kern + beide Worker zu `build/app.js` |
 | `src/build.py` | Ruft `bundle.mjs` auf, setzt das Bündel in `app.html` ein, bettet die Schrift ein, setzt `config.json` ein, berechnet den CSP-Hash, schreibt `dist/index.html` und `index.html` (Umzugsseite), kopiert `pwa/` nach `dist/`. |
-| `src/config.json` | Konto-API (leer = aus), Links zu Impressum und Rechtstexten |
+| `src/config.json` | Konto-API (leer = aus), Links zu Impressum und Rechtstexten, `werbung` (Kaffee-Hinweis, beim Verkauf auf `false`) |
 | `src/umzug.html` | Umzugsseite für die alte Adresse |
 | `pwa/` | Manifest, Service Worker, Icons (offline installierbar) |
 | `server/` | Supabase-Schema und Anleitung fürs optionale Konto (EU, RLS) |

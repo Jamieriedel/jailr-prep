@@ -14,7 +14,7 @@ let A = null; // Helfer der App
 const JUMPS = [1, 2, 4, 8, 16, 32], RANGES = [0.06, 0.08, 0.16, 0.5], ZOOMS = [4, 8, 16, 32], FXB = [0.5, 0.75, 1, 2];
 const COL = { lo: [61, 125, 255], mi: [255, 154, 31], hi: [240, 240, 236] };
 const PREF_KEY = 'jailr-decks';
-const DK = { on: false, zoom: 8, jump: 4, sel: null, xf: 0.5, raf: 0, ui: false, match: false, played: new Set(),
+const DK = { optOpen: false, on: false, zoom: 8, jump: 4, sel: null, xf: 0.5, raf: 0, ui: false, match: false, played: new Set(),
   q: true, ag: true, out: 'auto', cm: 0, lat: 0, fx: { type: 'echo', beats: 0.75, lvl: 0.5, on: false }, rec: null, last: null };
 try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); for (const k of ['zoom', 'jump', 'q', 'ag', 'out', 'cm', 'lat']) if (k in p) DK[k] = p[k]; if (p.fx) Object.assign(DK.fx, p.fx, { on: false }); } catch (e) {}
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: DK.zoom, jump: DK.jump, q: DK.q, ag: DK.ag, out: DK.out, cm: DK.cm, lat: DK.lat, fx: { type: DK.fx.type, beats: DK.fx.beats, lvl: DK.fx.lvl } })); } catch (e) {} };
@@ -333,10 +333,12 @@ function topHtml() {
   const r = DK.rec, rd = DK.recDone, om = outMode();
   return `<div class="dkbar">
   <button class="tb sm ${DK.q ? 'on' : ''}" data-q title="Quantize: Cues, Loops und Sprünge rasten auf den Beat ein">Q</button>
-  <button class="tb sm ${DK.ag ? 'on' : ''}" data-agt title="Auto-Gain: alle Tracks gleich laut (aus der Analyse)">Auto-Gain</button>
+  <details class="dkopt" ${DK.optOpen ? 'open' : ''}><summary class="tb sm" title="Lautstärke, Kopfhörer und Latenz">Audio <span aria-hidden="true">▾</span></summary><div class="dkpop">
+  <div class="dkprow"><div><b>Auto-Gain</b><small>Alle Tracks gleich laut, aus der Analyse</small></div><button class="tb sm ${DK.ag ? 'on' : ''}" data-agt title="Auto-Gain: alle Tracks gleich laut (aus der Analyse)">${DK.ag ? 'An' : 'Aus'}</button></div>
   <label class="dkout">Kopfhörer <select data-out><option value="auto" ${DK.out === 'auto' ? 'selected' : ''}>Automatisch (${outputChannels() >= 4 ? '4 Kanäle erkannt' : 'Stereo'})</option><option value="split" ${DK.out === 'split' ? 'selected' : ''}>Split: links Master, rechts Kopfhörer</option><option value="off" ${DK.out === 'off' ? 'selected' : ''}>Aus (nur Master)</option></select></label>
   <label class="dkout">Cue-Mix <input type="range" min="0" max="1" step="0.05" value="${DK.cm}" data-cm aria-label="Kopfhörer: Vorhören bis Master" ${om === 'off' ? 'disabled' : ''}></label>
   <label class="dkout" title="Ausgleich für die Verzögerung bis zur Box (z. B. Bluetooth): Wellenform und Zeit laufen mit dem Ton. Der Browser meldet ${Math.round(outputDelay() * 1000)} ms, hier kommt deine Korrektur dazu.">Latenz ${Math.round(outputDelay() * 1000)} ms + <input type="number" min="-100" max="500" step="5" value="${DK.lat}" data-lat aria-label="Latenz-Korrektur in Millisekunden"> ms</label>
+  <small class="dkphint">Latenz nur ändern, wenn Bild und Ton auseinanderlaufen, z. B. mit Bluetooth-Box.</small></div></details>
   <span class="sp"></span>
   ${rd ? `<span class="pnote">Aufnahme: ${rd.sec < 60 ? Math.round(rd.sec) + ' s' : Math.round(rd.sec / 60) + ' min'}, ${rd.n} Tracks${rd.sec < 5 ? ', zu kurz für Set Master' : ''}</span>${rd.sec < 5 ? '' : '<button class="btn sm" data-rec-sm>In Set Master öffnen</button>'}<button class="btn sm ghost" data-rec-dl>Speichern</button>` : ''}
   <button class="tb sm rec ${r ? 'on' : ''}" data-rec title="Mix aufnehmen (WAV mit Trackliste)">● ${r ? '<span class="dkrt">0:00</span>' : 'REC'}</button></div>`;
@@ -382,7 +384,7 @@ const rgb = (v, a) => `rgba(${v[0]},${v[1]},${v[2]},${a})`;
 function lane(c, d, y, w, h) {
   c.fillStyle = A.TH.surface; c.fillRect(0, y, w, h);
   const mid = y + h / 2, W = DK.zoom, p = shown(d), t0 = p - W / 2, px = w / W;
-  if (!d.wave) { c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : `Deck ${d.n}: leer. Unten im Browser bei einem Track auf „${d.n}“ tippen.`, 14, mid + 4); return; }
+  if (!d.wave) { c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : (w < 560 ? `Deck ${d.n} leer` : `Deck ${d.n} ist leer · Track im Browser auf „${d.n}“ tippen`), w / 2, mid + 4); c.textAlign = 'left'; return; }
   if (d.loop) { c.fillStyle = 'rgba(61,155,255,.16)'; c.fillRect((d.loop[0] - t0) * px, y, (d.loop[1] - d.loop[0]) * px, h); }
   const wv = d.wave, pps = wv.pps, hh = h / 2 - 3;
   for (let x = 0; x < w; x++) {
@@ -448,11 +450,13 @@ function bindUi() {
     if (e.target.closest('[data-cue]')) { e.preventDefault(); cueDown(d); const up = () => { cueUp(d); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); }
     const ov = e.target.closest('.dkov'); if (ov && d.buf) { const r = ov.getBoundingClientRect(); seek(d, ((e.clientX - r.left) / r.width) * d.ovDur); }
   });
+  s.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.dkopt')) DK.optOpen = e.target.open; }, true);
   s.addEventListener('click', (e) => {
     const T = e.target;
+    const op = s.querySelector('.dkopt'); if (op && op.open && !T.closest('.dkopt')) op.open = false;
     const z = T.closest('[data-zoom]'); if (z) { const i = ZOOMS.indexOf(DK.zoom) - +z.dataset.zoom; DK.zoom = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i))]; savePrefs(); return; }
     if (T.closest('[data-q]')) { DK.q = !DK.q; T.closest('[data-q]').classList.toggle('on', DK.q); savePrefs(); return; }
-    if (T.closest('[data-agt]')) { DK.ag = !DK.ag; T.closest('[data-agt]').classList.toggle('on', DK.ag); D.forEach(mixApply); savePrefs(); return; }
+    if (T.closest('[data-agt]')) { DK.ag = !DK.ag; T.closest('[data-agt]').classList.toggle('on', DK.ag); T.closest('[data-agt]').textContent = DK.ag ? 'An' : 'Aus'; D.forEach(mixApply); savePrefs(); return; }
     if (T.closest('[data-rec]')) { recToggle(); return; }
     if (T.closest('[data-rec-sm]') && DK.recDone) { A.openSetMaster([DK.recDone.wav, DK.recDone.cue]); return; }
     if (T.closest('[data-rec-dl]') && DK.recDone) { download(DK.recDone.wav.name, DK.recDone.wav); setTimeout(() => download(DK.recDone.cue.name, DK.recDone.cue), 400); return; }

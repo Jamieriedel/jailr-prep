@@ -85,9 +85,9 @@ test('Serato-Cues in MP3: Ton bitgenau, Tag erhalten, Cues lesbar, zweimal schre
   }
 });
 
-test('Serato-Cues: ohne bestätigte Cues nur die vorhandenen rekordbox-Hot-Cues, keine MP3 = Fehler', async () => {
+test('Serato-Cues: mit abgeschalteten Cues nur die vorhandenen rekordbox-Hot-Cues, keine MP3 = Fehler', async () => {
   const t = await analysedTrack({ bpm: 128 });
-  t.manual = null; t.marks = [{ num: 2, type: 0, start: 12.5, name: 'Vocal' }];
+  t.manual = { cue: false }; t.marks = [{ num: 2, type: 0, start: 12.5, name: 'Vocal' }];
   const r = writeSeratoMp3(mp3(), t);
   assert.equal(r.wrote, 0);
   assert.deepEqual(markers(r.bytes).map((e) => e.name), ['COLOR', 'CUE']);

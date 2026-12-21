@@ -503,7 +503,7 @@ canvas#pCv{width:100%;height:120px;display:block;border-radius:12px;background:v
 .pempty{color:var(--smoke);line-height:1.6}
 .psug{margin:4px 0 8px 46px;border-left:2px solid var(--line2);padding:4px 0 6px 14px}.pshead{display:flex;gap:12px;align-items:center;margin-bottom:4px}.psi{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0}.psi .pwhy{color:var(--dim)}
 body.planning aside{display:block}
-@media (max-width:760px){.plan{grid-column:1;grid-row:3/5}.ptop{padding:12px}.pwrap{padding:12px 12px 40px}.pset .primary{margin-left:0;width:100%}.pcurves{width:100%;justify-content:space-between}.pi{grid-template-columns:18px 18px 36px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.pmeta{gap:8px}.pmeta .meter{display:none}.pbtn{display:none}.pi.sel .pbtn{display:flex;grid-column:4/6;justify-content:flex-start}.pi.sel .pbtn button{width:44px;height:40px}.pgrip{padding:12px 2px;color:var(--dim)}.ptr{padding-left:34px}.psug{margin-left:10px;padding-left:10px}.ppop{max-width:86vw}}
+@media (max-width:760px){.plan{grid-column:1;grid-row:2/4}.ptop{padding:12px}.pwrap{padding:12px 12px 40px}.pset .primary{margin-left:0;width:100%}.pcurves{width:100%;justify-content:space-between}.pi{grid-template-columns:18px 18px 36px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.pmeta{gap:8px}.pmeta .meter{display:none}.pbtn{display:none}.pi.sel .pbtn{display:flex;grid-column:4/6;justify-content:flex-start}.pi.sel .pbtn button{width:44px;height:40px}.pgrip{padding:12px 2px;color:var(--dim)}.ptr{padding-left:34px}.psug{margin-left:10px;padding-left:10px}.ppop{max-width:86vw}}
 @media (max-width:760px){
   .player{position:fixed;left:0;right:0;bottom:0;z-index:43;max-width:none;background:var(--raised);border-top:1px solid var(--line2);padding:7px 12px calc(7px + env(safe-area-inset-bottom));height:calc(56px + env(safe-area-inset-bottom))}
   body.haslib{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
@@ -543,6 +543,40 @@ body.planning aside{display:block}
 @media (max-width:1000px){.hero{grid-template-columns:1fr;gap:32px}}
 @media (max-width:760px){.hero{margin-bottom:32px}.hero p{font-size:14.5px}.deck-in{padding:14px}.padgrid i{height:40px}.wave{height:96px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+/* Navigation (21.12.2026, Jamie: „Tabs und Menü wirken geknobelt“)
+   Handy: Bereiche als Tab-Leiste unten wie bei iOS-Apps, Player direkt darüber, Kopfzeile mit beschrifteten Knöpfen.
+   iPad hochkant und kleine Fenster: Playlists als Schublade statt fester dritter Spalte, damit die Liste Platz hat. */
+#rail button.on .i{stroke-width:2.2}
+@media (min-width:761px){
+  #rail button{position:relative}
+  #rail button.on{background:var(--raised);color:var(--bone)}
+  #rail button.on::before{content:"";position:absolute;left:-10px;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--bone)}
+}
+@media (min-width:761px) and (max-width:1100px){
+  body{--side:0px}
+  aside{display:block!important;position:fixed;top:0;bottom:0;left:0;width:min(60vw,320px);z-index:45;transform:translateX(-102%);transition:transform .22s ease;border-right:1px solid var(--line2);box-shadow:20px 0 60px rgba(0,0,0,.5)}
+  body.showside aside{transform:none}
+  body.showside .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:44}
+  #btnSrc{display:none}
+  .player{flex:0 1 220px}
+}
+@media (max-width:760px){
+  body{--tabh:58px;grid-template-rows:56px auto minmax(0,1fr) 36px;grid-template-areas:"top" "bar" "main" "status";padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
+  #rail{position:fixed;left:0;right:0;bottom:0;z-index:42;padding:0 4px env(safe-area-inset-bottom);border:0;box-shadow:0 -1px 0 var(--line);background:rgba(11,12,14,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  #rail .viewsw{gap:0}
+  #rail button{min-height:var(--tabh);gap:4px;font-size:10.5px;font-weight:500;letter-spacing:.01em;color:var(--dim);background:none!important;border-radius:10px}
+  #rail button .i{width:22px;height:22px}
+  #rail button.on{color:var(--bone);font-weight:600}
+  .player{bottom:calc(var(--tabh) + env(safe-area-inset-bottom));padding:7px 12px;height:56px;border-top:1px solid var(--line2)}
+  body.haslib{padding-bottom:calc(var(--tabh) + 56px + env(safe-area-inset-bottom))}
+  body.haslib.decking,body.haslib.mastering{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
+  body.haslib .detail{bottom:calc(var(--tabh) + 56px + env(safe-area-inset-bottom));max-height:min(78dvh,calc(100dvh - 170px - env(safe-area-inset-bottom)))}
+  .menu{bottom:calc(var(--tabh) + 8px + env(safe-area-inset-bottom))}
+  #btnAnalyze,#btnExport{width:auto;padding:0 12px;gap:6px;font-size:13px;height:36px}
+  #btnAnalyze span{display:none}#btnAnalyze::after{content:"Analyse"}
+  .stlog{height:28px;padding:0 10px;font-size:12px;border-radius:8px}
+  .tools{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
+}
 /* Einheitliche Auswahlfelder: eigener Pfeil statt System-Optik (Chrome, Safari, Android gleich) */
 select:not(.add){-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9.5px) 52%;background-size:4.5px 4.5px,4.5px 4.5px;background-repeat:no-repeat;padding-right:26px!important}
 select:not(.add) option{background:var(--raised);color:var(--bone)}
@@ -576,7 +610,7 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
     </div>
   </div>
   <button class="btn ghost icon" id="btnAcc" hidden title="Konto" aria-label="Konto"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg></button>
-  <button class="btn ghost icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+  <button class="btn ghost icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <div class="menu-wrap no-m"><button class="btn ghost icon" data-menu="helpMenu" title="Hilfe" aria-label="Hilfe" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
     <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button></div></div>
 </header>

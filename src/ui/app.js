@@ -450,7 +450,7 @@ function spark(t,c){
   let d='M0 '+H;for(let i=0;i<n;i++)d+=` L${x(i).toFixed(1)} ${y(a.rms[i]).toFixed(1)} L${x(i+1).toFixed(1)} ${y(a.rms[i]).toFixed(1)}`;d+=` L${W} ${H}Z`;
   return`<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${c?`<rect x="${x(c.F)}" y="0" width="${Math.max(1,x(c.G)-x(c.F))}" height="${H}" fill="#FF9A1F" opacity=".16"/>${S.writeLoop?`<rect x="${x(c.L)}" y="0" width="${Math.max(1,x(c.L+c.LB/4)-x(c.L))}" height="${H}" fill="#3D9BFF" opacity=".28"/>`:''}`:''}<path d="${d}" fill="#BDBEC4" opacity=".55"/>${c?`${['B','D','X'].filter(k=>c[k]!=null).map(k=>`<rect x="${x(c[k])}" y="0" width="1.5" height="${H}" fill="${CUE[k].col}"/>`).join('')}<rect x="${x(c.A)}" y="0" width="1.5" height="${H}" fill="#28E214"/><rect x="${x(c.F)}" y="0" width="1.5" height="${H}" fill="#FF9A1F"/><rect x="${x(c.G)}" y="0" width="1.5" height="${H}" fill="#F0443A"/>`:''}</svg>`;
 }
-const isM=()=>matchMedia('(max-width:760px)').matches;let ROWH=52,HEADH=36;const rowDims=()=>{ROWH=isM()?66:52;HEADH=isM()?0:36};
+const isM=()=>matchMedia('(max-width:760px)').matches;const isDrawer=()=>matchMedia('(max-width:1100px)').matches;let ROWH=52,HEADH=36;const rowDims=()=>{ROWH=isM()?66:52;HEADH=isM()?0:36};
 const ASSETS={hero:false,usb:false}; // set true once the Higgsfield images are in /assets
 function heroDeck(){
   let r=7;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const N=88,bars=[];
@@ -1933,9 +1933,9 @@ $('#btnShared').onclick=()=>openModal('shareopen');
 $('#srcRe').addEventListener('click',e=>{const re=e.target.closest('[data-re]');if(re)reconnect(+re.dataset.re)});
 $('#need').addEventListener('click',e=>{const re=e.target.closest('[data-re]');if(re){reconnect(+re.dataset.re);return}if(e.target.closest('[data-src="music"]'))pickMusic()});
 $('#pillLib').onclick=()=>$('#inXml').click();$('#pillMusic').onclick=pickMusic;
-$('#btnSide').onclick=()=>{if(isM())document.body.classList.toggle('showside');else document.body.classList.toggle('noside');setTimeout(()=>{drawTL();renderRows()},50)};
+$('#btnSide').onclick=()=>{if(isDrawer())document.body.classList.toggle('showside');else document.body.classList.toggle('noside');setTimeout(()=>{drawTL();renderRows()},50)};
 $('#scrim').onclick=()=>document.body.classList.remove('showside');
-$('#curPl').onclick=()=>{if(isM())document.body.classList.add('showside')};
+$('#curPl').onclick=()=>{if(isDrawer())document.body.classList.add('showside')};
 $('#dClose').onclick=()=>{state.focus=null;renderDetail();updateSel();renderPlayer()};
 function pickMusic(){if(matchMedia('(pointer:coarse)').matches)$('#inFiles').click();else if(dirApi())pickDir();else $('#inDir').click()}
 $('#inFiles').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';await handleFiles(fs)});

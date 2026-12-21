@@ -31,7 +31,7 @@ import { readRekordboxXml, trackElement } from '../core/adapters/rekordbox-xml.j
 import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
 import { linkTracks, isStickLoc, matchSetToStick } from '../core/adapters/link.js';
 import { addPlaylists, checkPlaylists } from '../core/formats/pdb-write.js';
-import { decryptOneLibrary, readOneLibrary, compareLibraries } from '../core/formats/onelibrary.js';
+import { decryptOneLibrary, readOneLibrary, compareLibraries, mapToOneLibrary, oneLibraryWritable, addOnePlaylists, checkOnePlaylists, encryptOneLibrary } from '../core/formats/onelibrary.js';
 import { writeXml } from '../core/formats/xml.js';
 import { starsToRb } from '../core/model/index.js';
 import { initDecks, showDecks, deckAction, decksOn, deckLeds, render as renderDecks, DECKS, heardLag } from './decks.js';
@@ -1189,17 +1189,29 @@ const STKSET={
     const fh=await ACT.file(pio,'rekordbox/export.pdb');if(!fh)throw new Error('Kein rekordbox-Stick: export.pdb fehlt');
     const ab=await(await fh.getFile()).arrayBuffer(),lib=RB.parse(ab),ts=PLAN.ids.map(id=>state.tracks.get(id)).filter(Boolean),m=matchSetToStick(ts,lib.tracks);
     const taken=new Set(lib.tree.map(x=>nfc(x.name).toLowerCase())),base=planName().slice(0,120);let name=base;for(let i=2;taken.has(nfc(name).toLowerCase());i++)name=`${base} (${i})`;
-    return{fh,old:new Uint8Array(ab),name,ids:m.ids,missing:m.missing.map(t=>t.title||t.fname||'?'),total:ts.length,lists:lib.tree.filter(x=>!x.folder).length,one:!!(await ACT.file(pio,'rekordbox/exportLibrary.db'))}},
+    const P={fh,old:new Uint8Array(ab),name,ids:m.ids,missing:m.missing.map(t=>t.title||t.fname||'?'),total:ts.length,lists:lib.tree.filter(x=>!x.folder).length,one:null};
+    const ofh=await ACT.file(pio,'rekordbox/exportLibrary.db');
+    if(ofh){P.one={fh:ofh};try{const old=new Uint8Array(await(await ofh.getFile()).arrayBuffer()),plain=await decryptOneLibrary(old),why=oneLibraryWritable(plain);
+        if(why.length)throw new Error(why.join(', '));const mm=mapToOneLibrary(lib,readOneLibrary(plain),P.ids);Object.assign(P.one,{old,plain,ids:mm.ids,missing:mm.missing.length})}
+      catch(e){P.one.err=e.message||String(e)}}
+    return P},
   async write(root,P){
     const now=new Uint8Array(await(await P.fh.getFile()).arrayBuffer());if(!STK.same(now,P.old))throw new Error('export.pdb hat sich seit der Vorschau geändert. Bitte noch mal.');
     const lists=[{name:P.name,tracks:P.ids}],out=addPlaylists(P.old.slice().buffer,lists),nb=new Uint8Array(out.buf);
     const pre=checkPlaylists(P.old.slice().buffer,out.buf,lists,out.ids);if(pre.length)throw new Error('Vorab-Prüfung: '+pre[0]);
-    const stamp=today()+' '+new Date().toTimeString().slice(0,8).replace(/:/g,'-'),at=`WAVR/Stick-Sicherung/${stamp}/PIONEER/rekordbox/export.pdb`;
-    await writeFileAt(root,at,P.old);if(!STK.same(new Uint8Array(await(await readFileAt(root,at)).arrayBuffer()),P.old))throw new Error('Sicherung ließ sich nicht prüfen');
-    try{await writeFile(P.fh,nb);const back=await(await P.fh.getFile()).arrayBuffer();
-      if(!STK.same(new Uint8Array(back),nb))throw new Error('Prüfung nach dem Schreiben fehlgeschlagen');const ck=checkPlaylists(P.old.slice().buffer,back,lists,out.ids);if(ck.length)throw new Error('Prüfung: '+ck[0])}
-    catch(e){let msg=e.message||e.name;try{await writeFile(P.fh,P.old);if(!STK.same(new Uint8Array(await(await P.fh.getFile()).arrayBuffer()),P.old))throw 0;msg+='. Original ist wieder drauf.'}catch(x){msg+='. Original nicht zurückgeschrieben, bitte „Sicherung zurückspielen“.'}throw new Error(msg)}
-    return{stamp,n:P.ids.length}}
+    // OneLibrary (CDJ-3000X und neuere): dieselbe Playlist, vorher komplett im Speicher bauen und prüfen
+    const O=P.one&&!P.one.err?P.one:null;let oneNew=null,oneLists=null,oneIds=null;
+    if(O){if(!STK.same(new Uint8Array(await(await O.fh.getFile()).arrayBuffer()),O.old))throw new Error('exportLibrary.db hat sich seit der Vorschau geändert. Bitte noch mal.');
+      oneLists=[{name:P.name,tracks:O.ids}];const r=addOnePlaylists(O.plain,oneLists);oneIds=r.ids;
+      const ck=checkOnePlaylists(O.plain,r.plain,oneLists,r.ids);if(ck.length)throw new Error('Vorab-Prüfung OneLibrary: '+ck[0]);
+      oneNew=await encryptOneLibrary(r.plain,O.old)}
+    const stamp=today()+' '+new Date().toTimeString().slice(0,8).replace(/:/g,'-'),dir=`WAVR/Stick-Sicherung/${stamp}/PIONEER/rekordbox/`;
+    const files=[[P.fh,P.old,nb,'export.pdb']];if(O)files.push([O.fh,O.old,oneNew,'exportLibrary.db']);
+    for(const[,old,,n]of files){await writeFileAt(root,dir+n,old);if(!STK.same(new Uint8Array(await(await readFileAt(root,dir+n)).arrayBuffer()),old))throw new Error('Sicherung ließ sich nicht prüfen')}
+    try{for(const[fh,,nu,n]of files){await writeFile(fh,nu);const back=new Uint8Array(await(await fh.getFile()).arrayBuffer());if(!STK.same(back,nu))throw new Error(`Prüfung nach dem Schreiben fehlgeschlagen (${n})`);
+        const ck=n==='export.pdb'?checkPlaylists(P.old.slice().buffer,back.slice().buffer,lists,out.ids):checkOnePlaylists(O.plain,await decryptOneLibrary(back),oneLists,oneIds);if(ck.length)throw new Error(`Prüfung ${n}: `+ck[0])}}
+    catch(e){let msg=e.message||e.name;try{for(const[fh,old]of files){await writeFile(fh,old);if(!STK.same(new Uint8Array(await(await fh.getFile()).arrayBuffer()),old))throw 0}msg+='. Originale sind wieder drauf.'}catch(x){msg+='. Originale nicht zurückgeschrieben, bitte „Sicherung zurückspielen“.'}throw new Error(msg)}
+    return{stamp,n:P.ids.length,one:O?O.ids.length:-1}}
 };
 async function stickSet(){
   if(!PLAN.ids.length){toast('Das Set ist noch leer.',1);return}
@@ -1211,7 +1223,7 @@ async function stickSet(){
     const P=await STKSET.plan(sp.pio);scanMsg(false);openModal('stickset',{P,root:sp.root})}
   catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
 async function stickSetWrite(ctx){closeModal();scanMsg(true,'Playlist wird auf den Stick geschrieben…');
-  try{const r=await STKSET.write(ctx.root,ctx.P);toast(`Playlist „${ctx.P.name}“ mit ${r.n} Tracks ist auf dem Stick. Sicherung: WAVR/Stick-Sicherung/${r.stamp}. Stick vor dem Abziehen auswerfen.`)}
+  try{const r=await STKSET.write(ctx.root,ctx.P);toast(`Playlist „${ctx.P.name}“ mit ${r.n} Tracks ist auf dem Stick${r.one>=0?' (export.pdb und OneLibrary)':''}. Sicherung: WAVR/Stick-Sicherung/${r.stamp}. Stick vor dem Abziehen auswerfen.`)}
   catch(e){toast(e.message||String(e),1)}finally{scanMsg(false)}}
 async function activeLoops(on=true){
   if(!dirApi()){toast('Geht nur in Chrome oder Edge am Rechner.',1);return}
@@ -1821,12 +1833,13 @@ function openModal(kind,ctx){
     <div class="sum"><div><b>${P.ids.length}</b><span>Tracks in der Playlist</span></div><div><b>${miss}</b><span>nicht auf dem Stick</span></div></div>
     ${!P.ids.length?'<div class="note warn">Kein Track des Sets liegt auf diesem Stick. Erst die Tracks mit rekordbox auf den Stick exportieren.</div>':''}
     ${miss?`<details${P.ids.length?'':' open'}><summary>${miss} Track${miss>1?'s fehlen':' fehlt'} in der Playlist</summary><ul class="pnote">${P.missing.slice(0,50).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}
-    ${P.one?'<div class="note warn">Auf diesem Stick liegt auch die neue Library (OneLibrary, für CDJ-3000X und neuere). In die kommt die Playlist noch nicht, das ist der nächste Schritt.</div>':''}
-    <div class="note">Beta. Vorher wird die export.pdb gesichert, danach zurückgelesen und geprüft. Vorhandene Playlists und Tracks bleiben, wie sie sind. CDJ-3000 und ältere Player lesen die Playlist. CDJ-3000X und neuere lesen vermutlich nur die neue Datenbank (OneLibrary), dort fehlt sie. Exportiert rekordbox später wieder auf den Stick, kann die Playlist verschwinden.</div>
+    ${P.one&&!P.one.err?`<div class="note">Auf diesem Stick liegt auch die neue Library (OneLibrary, für CDJ-3000X und neuere). Die Playlist kommt in beide${P.one.ids.length!==P.ids.length?`, in der OneLibrary mit ${P.one.ids.length} Tracks (${P.one.missing} dort nicht gefunden)`:''}.</div>`:''}
+    ${P.one&&P.one.err?`<div class="note warn">Die neue Library auf dem Stick (OneLibrary, für CDJ-3000X und neuere) lässt sich nicht beschreiben: ${esc(P.one.err)}. Die Playlist kommt nur in die export.pdb, der CDJ-3000X sieht sie dann nicht.</div>`:''}
+    <div class="note">Beta. Vorher wird ${P.one&&!P.one.err?'jede Library-Datei':'die export.pdb'} gesichert, danach zurückgelesen und geprüft. Geht etwas schief, kommt das Original zurück. Vorhandene Playlists und Tracks bleiben, wie sie sind. Noch nicht am echten Player geprüft. Exportiert rekordbox später wieder auf den Stick, kann die Playlist verschwinden.</div>
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkSetGo" ${P.ids.length?'':'disabled'}>Playlist schreiben</button></div>`;
   }else if(kind==='stickrestore'){const{B}=ctx,b=B[0];
     h=`<h2>Sicherung zurückspielen</h2><p class="sub">${B.length?`${B.length} Sicherung${B.length>1?'en':''} auf dem Stick. Zurückgespielt wird die neueste.`:'Auf diesem Stick liegt keine Sicherung von WAVR.'}</p><div class="body">
-    ${b?`<div class="note">Stand <b>${esc(b[0])}</b>: ${b[1].length} Datei${b[1].length>1?'en':''}. ${b[1].some(f=>/\.pdb$/i.test(f[0]))?'Damit sind die Playlists wieder wie vorher. ':''}${b[1].some(f=>/USBANLZ/i.test(f[0]))?'Damit stehen in diesen Tracks wieder die Cues von vorher. ':''}Andere Dateien bleiben, wie sie sind.</div>`:''}
+    ${b?`<div class="note">Stand <b>${esc(b[0])}</b>: ${b[1].length} Datei${b[1].length>1?'en':''}. ${b[1].some(f=>/\.(pdb|db)$/i.test(f[0]))?'Damit sind die Playlists wieder wie vorher. ':''}${b[1].some(f=>/USBANLZ/i.test(f[0]))?'Damit stehen in diesen Tracks wieder die Cues von vorher. ':''}Andere Dateien bleiben, wie sie sind.</div>`:''}
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="stkRestoreGo" ${b?'':'disabled'}>Zurückspielen</button></div>`;
   }else if(kind==='active'){const{R,on,root}=ctx;
     h=`<h2>${on?'Active Loops setzen':'Active Loops ausschalten'}</h2><p class="sub">${R.total} Tracks auf dem Stick gelesen.</p><div class="body">

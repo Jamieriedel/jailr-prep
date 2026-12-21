@@ -9,6 +9,20 @@
 
 Jede Stufe unten ist ein Stück dieses Satzes: Stufe 1 = Stick ans iPad, Stufe 2 = vorbereiten und Set bauen, Stufe 3 = zurück auf den Stick, Stufe 4 = mit dem FLX4 spielen.
 
+### Arbeitsplan ohne Gerätetest und Entwicklerkonto (21.12.2026)
+
+Jamies Auftrag: alles fertig machen, was ohne echtes Gerät (iPad, CDJ, FLX4) und ohne Apple-Konto geht. Abgeleitet aus dem Kurs-Check unten. Reihenfolge = Nutzen für Jamie. Jedes Paket ist ein eigener PR mit Tests, gemergt bei grüner CI.
+
+| # | Paket | Ergebnis | Stand |
+|---|---|---|---|
+| P1 | **Set auf den Stick auch für den CDJ-3000X** | „Set auf den Stick“ schreibt die Playlist zusätzlich in die OneLibrary (`exportLibrary.db`). Eigener SQLite-Schreiber im Kern (Zeilen in Tabelle und alle Indizes einfügen, neue Seiten nur anhängen), gleiches Sicherheitsnetz wie bei der `export.pdb`: Sicherung, Rücklesen, Index-Prüfung, bei Fehler Original zurück. Bricht mit klarer Meldung ab, wenn die Datei etwas enthält, das der Schreiber nicht kennt (Trigger, Auto-Vacuum, WAL, Tabelle ohne rowid). Gegenprobe in den Tests: SQLites eigenes `integrity_check`. | ✅ 21.12.2026 |
+| P2 | **Leistung bei 10.000+ Tracks** | Leistungsziel festlegen und messen (synthetische Collection mit 10.000 und 20.000 Tracks): XML laden, Liste zeichnen, scrollen, suchen, sortieren. Engpässe beheben, Messung als Test, damit es nicht wieder langsam wird. | offen |
+| P3 | **Stick-Round-Trip** (Rest von 1.3) | Test: Stick lesen → Cues schreiben → Playlist anhängen → wieder lesen. Kein Cue, kein Grid, keine Playlist geht verloren, beide Libraries bleiben gleich. | offen |
+| P4 | **Verkaufsreife ohne Anwalt** | Seite „Über WAVR“ mit Version, Lizenzen der Fremdteile und Hinweis zu Markennamen. Kaffee-Hinweis hinter einen Schalter (`config.json`), damit er beim Verkauf mit einer Zeile weg ist. | offen |
+| P5 | **Feinschliff** | Konsolenfehler, Fehlermeldungen in Alltagssprache, Tastatur und Screenreader in den Dialogen, Doku (README, CLAUDE.md, Roadmap) auf Stand. Testversion als `WAVR-<thema>.html` in den Projektdateien. | offen |
+
+**Bewusst nicht dabei** (braucht Jamie, Geld oder Hardware): iPad-App und TestFlight (Apple-Konto), Prüfung am CDJ und FLX4, Konto-Abgleich live (Supabase-Projekt), Rechtsprüfung, Bezahlweg, App-Icon-Auswahl, Website-PR #3.
+
 ### Kurs-Check 07.12.2026
 
 | Teil des Zielbilds | Stand | Was fehlt |
@@ -174,6 +188,8 @@ Offen, bevor das in die App kommt: (1) Test am echten Player: Erscheint die Play
 **Stand 10.12.2026 – „Set auf den Stick“ (Beta):** Im Set-Planer unter Exportieren → „Auf den Stick“. Das Set wird als neue Playlist (oberste Ebene, Name des Sets, bei Gleichstand „(2)“) an die `export.pdb` gehängt. Zuordnung Set-Track → Stick-Track im Kern (`matchSetToStick` in `src/core/adapters/link.js`): gleicher Pfad auf dem Stick, sonst gleicher Dateiname, sonst Titel und Artist, Länge ±2 s, nur eindeutige Treffer; was fehlt, zeigt die Vorschau. Gleiches Sicherheitsnetz wie bei den Cues: Datei seit der Vorschau unverändert, Sicherung unter `WAVR/Stick-Sicherung/<Zeit>/PIONEER/rekordbox/export.pdb`, Rücklesen bytegleich plus `checkPlaylists`, bei Fehler kommt das Original zurück, „Sicherung zurückspielen“ wie bei den Cues. E2E-Test mit Test-Stick. **Nicht an echter Hardware geprüft**, (1) und (2) oben bleiben offen.
 
 **Stand 11.12.2026 – beide Libraries, Schritt 1 (nur lesen):** Jamie: Das Setup muss für alte und neue Datenbanken gehen. WAVR öffnet jetzt auch die verschlüsselte OneLibrary (`exportLibrary.db`) und meldet beim Laden eines Sticks, ob beide Libraries übereinstimmen. An Jamies Stick: beide gleich (479 Tracks, 6 Playlists, 642 Einträge). Nächster Schritt: „Set auf den Stick“ schreibt in beide. Offen: rechtliche Prüfung vor dem Verkauf (ARCHITEKTUR 11.12.2026).
+
+**Stand 21.12.2026 – „Set auf den Stick“ schreibt in beide Libraries (Beta):** Liegt auf dem Stick auch die OneLibrary, kommt die Playlist zusätzlich dort hinein (CDJ-3000X und neuere). Eigener SQLite-Schreiber (`sqlite-write.js`), Entscheidung in `ARCHITEKTUR.md`. Sicherung beider Dateien, Rücklesen, bei Fehler beide Originale zurück. Kann WAVR die Datei nicht sicher beschreiben, sagt die Vorschau das und schreibt nur die `export.pdb`. **Nicht an echter Hardware geprüft.**
 
 **Getestete Geräte** (bitte ergänzen, mit Firmware-Stand):
 

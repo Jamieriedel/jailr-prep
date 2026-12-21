@@ -156,7 +156,8 @@ test('Standard-Rezept: gilt für Tracks ohne eigene Regeln, {} am Track heißt a
     assert.equal(c.F, 48);                  // H 56 − 8 Takte
     assert.equal(c.H1, 16);
     assert.equal(c.manual, false);          // nichts am Track geändert
-    assert.equal(cuesOn(t), false);          // Cues bleiben pro Track freiwillig
+    assert.equal(cuesOn(t), true);           // Cues sind nach der Analyse an (seit 21.12.2026)
+    assert.equal(cuesOn({ ...t, manual: { cue: false } }), false); // pro Track abschaltbar
     t.manual = { rule: {} };
     c = computeCues(t);
     assert.equal(c.ruleFrom, 'track');

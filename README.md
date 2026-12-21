@@ -11,7 +11,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - **Demo ausprobieren:** sechs kleine Tracks, im Gerät erzeugt (keine fremde Musik, nichts wird geladen). Damit lässt sich alles testen, ohne eigene Library
 - **Controller (Einstellungen → Controller):** DDJ-FLX4 oder jeden anderen MIDI-Controller verbinden und anlernen. Browser drehen wählt Tracks, Laden hört vor, Play, Cue und Pads springen auf die Hot Cues. Chrome am Rechner oder auf Android (Safari am iPad hat kein MIDI)
 - **Decks (Performance-Modus):** zwei Decks im Stil moderner Club-Player: mitlaufende Waveforms, Sync, Keylock, Slip, Quantize, Hot-Cue-Pads (leeres Pad setzt einen Cue), Loops, Beat Jump. Mixer mit Auto-Gain, EQ, Filter, Crossfader, Limiter, Kopfhörer-Vorhören (4 Kanäle am Controller oder Split), Echo und Hall im Takt. Browser mit „Was passt“. Mix aufnehmen und direkt in Set Master öffnen. Latenz-Ausgleich für Bluetooth-Boxen: Wellenform, Zeit und Vorschau laufen mit dem Ton (der Abstand zwischen Knopfdruck und Ton bleibt). Mit Controller oder per Touch.
-- **Cues sind optional:** erst analysieren, dann pro Playlist oder Track bewusst einschalten
+- **Cues kommen gleich mit:** nach der Analyse sind sie als Vorschlag an. Der Export zeigt vorher, was geschrieben wird. Pro Track oder Playlist lassen sie sich abschalten
 - **Hot Cue A** auf dem ersten Downbeat, an dem der Kick durchgehend einsetzt, auf der Phrase
 - **Hot Cue B** (Bass Swap): spätestens hier im Track sein, am ersten vollen Abschnitt nach A
 - **Hot Cue D + F**: erste Transition, genau 16 Takte voller Groove bis zu einem Abschnittsende

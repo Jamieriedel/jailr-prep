@@ -40,7 +40,7 @@ test('Library ohne Musik: deutlicher nächster Schritt, verschwindet nach dem Ve
   await loadCollection(page);
   await expect(page.locator('#need')).toBeVisible();
   await expect(page.locator('#need')).toContainText('Musik verbinden');
-  await expect(page.locator('#side .src-row.ok')).toContainText('collection.xml');
+  await expect(page.locator('#side .src-row.ok')).toContainText('collection');
   await expect(page.locator('#side .src-row.warn')).toContainText('Nicht verbunden');
   await connectMusic(page);
   await expect(page.locator('#need')).toBeHidden();

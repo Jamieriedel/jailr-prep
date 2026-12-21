@@ -19,7 +19,7 @@ Jamies Auftrag: alles fertig machen, was ohne echtes Gerät (iPad, CDJ, FLX4) un
 | P2 | **Leistung bei 10.000+ Tracks** | Leistungsziel festlegen und messen (synthetische Collection mit 10.000 und 20.000 Tracks): XML laden, Liste zeichnen, scrollen, suchen, sortieren. Engpässe beheben, Messung als Test, damit es nicht wieder langsam wird. | ✅ gemessen 21.12.2026, siehe unten |
 | P3 | **Stick-Round-Trip** (Rest von 1.3) | Test: Stick lesen → Cues schreiben → Playlist anhängen → wieder lesen. Kein Cue, kein Grid, keine Playlist geht verloren, beide Libraries bleiben gleich. | ✅ 21.12.2026 (`tests/unit/stick-roundtrip.test.mjs`) |
 | P4 | **Verkaufsreife ohne Anwalt** | Seite „Über WAVR“ mit Version, Lizenzen der Fremdteile und Hinweis zu Markennamen. Kaffee-Hinweis hinter einen Schalter (`config.json`), damit er beim Verkauf mit einer Zeile weg ist. | ✅ 21.12.2026: „Rechtliches“ zeigt Datenschutz-Satz, Lizenzen (Schrift, pyrekordbox), Version; Kaffee-Hinweis aus mit `"werbung": false` in `config.json` |
-| P5 | **Feinschliff** | Konsolenfehler, Fehlermeldungen in Alltagssprache, Tastatur und Screenreader in den Dialogen, Doku (README, CLAUDE.md, Roadmap) auf Stand. Testversion als `WAVR-<thema>.html` in den Projektdateien. | offen |
+| P5 | **Feinschliff** | Konsolenfehler, Fehlermeldungen in Alltagssprache, Tastatur und Screenreader in den Dialogen, Doku (README, CLAUDE.md, Roadmap) auf Stand. Testversion als `WAVR-<thema>.html` in den Projektdateien. | ✅ 21.12.2026: Rundgang-Test (alle Ansichten und Dialoge, Desktop und Handy) ohne Konsolenfehler, Doku auf Stand, Testversion `WAVR-onelibrary.html` |
 
 **Ergebnis P2 (21.12.2026), gemessen mit `tests/e2e/perf.spec.js` (Chromium, CI-Rechner):**
 

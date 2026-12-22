@@ -12,10 +12,10 @@ test('Handy: Tabs unten, Player direkt darüber, nichts überlappt, Tab-Wechsel 
   expect(player.y + player.height).toBeLessThanOrEqual(rail.y + 1); // Player liegt über den Tabs
   const status = await page.locator('#status').boundingBox();
   expect(status.y + status.height).toBeLessThanOrEqual(player.y + 1); // Statuszeile wird nicht verdeckt
-  await expect(page.locator('#btnExport')).toContainText('Export'); // Knöpfe oben sind beschriftet
-  await page.locator('#viewSw [data-view="plan"]').click();
-  await expect(page.locator('#viewSw [data-view="plan"]')).toHaveClass(/on/);
-  await page.locator('#viewSw [data-view="prep"]').click();
+  await expect(page.locator('#prepSw')).toBeVisible(); // Reiter Tracks/Set-Planer oben im Prep-Modus
+  await page.locator('#prepSw [data-view="plan"]').click();
+  await expect(page.locator('#prepSw [data-view="plan"]')).toHaveClass(/on/);
+  await page.locator('#prepSw [data-view="prep"]').click();
   await expect(page.locator('#viewSw [data-view="prep"]')).toHaveClass(/on/);
   await expectNoErrors(page, errors);
 });
@@ -32,5 +32,39 @@ test('iPad hochkant: Playlists als Schublade, Liste nutzt die volle Breite', asy
   await expect(page.locator('#side')).toBeInViewport();
   await page.locator('#side [data-pl]').first().click(); // Playlist wählen schließt die Schublade
   await expect(page.locator('body')).not.toHaveClass(/showside/);
+  await expectNoErrors(page, errors);
+});
+
+// Vier Modi (22.12.2026): Prep, Performance, Export, Master stehen für sich, die Kopfzeile passt sich an.
+test('Vier Modi: Kopfzeile wechselt, Export ist eine eigene Seite, Modus bleibt gemerkt', async ({ page }) => {
+  const errors = await openApp(page);
+  await loadCollection(page);
+  const modes = page.locator('#viewSw button');
+  await expect(modes).toHaveText(['Prep', 'Performance', 'Export', 'Master']);
+  await expect(page.locator('#btnAnalyze')).toBeVisible();
+  await expect(page.locator('#prepSw')).toBeVisible();
+  // Prep merkt sich den Reiter: Set-Planer → Export → zurück zu Prep landet im Set-Planer
+  await page.locator('#prepSw [data-view="plan"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await expect(page.locator('#expv')).toBeVisible();
+  await expect(page.locator('#main')).toBeHidden();
+  await expect(page.locator('#btnAnalyze')).toBeHidden();
+  await expect(page.locator('#prepSw')).toBeHidden();
+  await expect(page.locator('#viewSw [data-view="export"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#expv .excard')).not.toHaveCount(0);
+  await expect(page.locator('#expv [data-x="xml"]')).toBeVisible();
+  await expect(page.locator('#expv [data-x="stick"]')).toBeVisible();
+  await page.locator('#viewSw [data-view="prep"]').click();
+  await expect(page.locator('#plan')).toBeVisible();
+  await expect(page.locator('#prepSw [data-view="plan"]')).toHaveClass(/on/);
+  // Master blendet die Prep-Werkzeuge aus
+  await page.locator('#viewSw [data-view="master"]').click();
+  await expect(page.locator('#master')).toBeVisible();
+  await expect(page.locator('#btnAnalyze')).toBeHidden();
+  // Nach dem Neuladen öffnet WAVR wieder den letzten Modus, sobald die Library da ist
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.reload();
+  await loadCollection(page);
+  await expect(page.locator('#expv')).toBeVisible();
   await expectNoErrors(page, errors);
 });

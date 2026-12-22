@@ -28,7 +28,7 @@ test('Erster Besuch: kein Dialog, zwei klare Wege plus Demo; Tab ohne Tracks fü
   await expect(page.locator('#btnAnalyze')).toBeHidden(); // nichts Graues ohne Funktion
   // Decks ohne Tracks: kein Abweisen, sondern die Wege, danach direkt in die Decks
   await page.locator('[data-view="decks"]').click();
-  await expect(page.locator('#modal h2')).toContainText('Decks');
+  await expect(page.locator('#modal h2')).toContainText('Performance');
   await page.locator('#modal [data-act="demo"]').click();
   await expect(page.locator('#decks')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('[data-view="decks"]')).toHaveAttribute('aria-pressed', 'true');

@@ -40,6 +40,16 @@ Die Liste ist virtuell (42 Zeilen im DOM, egal wie groß die Library). Der Test 
 
 **Bewusst nicht dabei** (braucht Jamie, Geld oder Hardware): iPad-App und TestFlight (Apple-Konto), Prüfung am CDJ und FLX4, Konto-Abgleich live (Supabase-Projekt), Rechtsprüfung, Bezahlweg, App-Icon-Auswahl, Website-PR #3.
 
+### Jamies Auftrag 22.12.2026: vier Modi und Performance am iPhone
+
+Außer der Reihe (Stufe 1 bleibt „Jetzt dran“), weil Jamie es ausdrücklich bestellt hat. Entscheidung in `ARCHITEKTUR.md` (22.12.2026).
+
+| # | Paket | Ergebnis | Stand |
+|---|---|---|---|
+| M1 | **Vier Modi** | Prep (Tracks + Set-Planer), Performance, Export, Master stehen für sich, die Kopfzeile passt sich an, Export ist eine eigene Seite. | ✅ 22.12.2026 |
+| M2 | **Performance am iPhone** | Deck-Anzeige fürs Handy: quer beide Decks, hoch ein Deck groß. Eigenes Design. Im Browser mit Tracks aus Library/Musikordner testbar. | in Arbeit |
+| M3 | **Stick und FLX4 am iPhone** | Gleiche native Hülle wie fürs iPad (Ordnerzugriff, CoreMIDI). Hardware: USB-C-Hub, vermutlich mit eigener Stromversorgung. | wartet auf Apple-Konto |
+
 ### Kurs-Check 07.12.2026
 
 | Teil des Zielbilds | Stand | Was fehlt |

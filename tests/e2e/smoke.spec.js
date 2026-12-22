@@ -10,8 +10,8 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp);
     await page.evaluate(() => document.querySelector('[data-act="demo"]').click());
     await page.waitForFunction(() => window.APP && window.APP.tracks.size === 6 && ![...window.APP.tracks.values()].some((t) => t.status !== 'done'), null, { timeout: 200_000 });
-    for (const v of ['plan', 'decks', 'master', 'prep']) {
-      await page.evaluate((x) => document.querySelector(`#viewSw [data-view="${x}"]`).click(), v);
+    for (const v of ['plan', 'decks', 'export', 'master', 'prep']) {
+      await page.evaluate((x) => document.querySelector(`[data-view="${x}"]`).click(), v);
       await page.waitForTimeout(300);
     }
     // Track wählen → Detail
@@ -23,7 +23,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       tour: () => document.querySelector('#btnTour').click(),
       legal: () => document.querySelector('[data-legal]').click(),
       ctrl: () => { document.querySelector('#btnSettings').click(); document.querySelector('#modal [data-ctl]').click(); },
-      share: () => document.querySelector('#exportMenu [data-act="share"]').click(),
+      share: () => { document.querySelector('#viewSw [data-view="export"]').click(); document.querySelector('#expv [data-x="share"]').click(); },
     };
     for (const [kind, fn] of Object.entries(opens)) {
       await page.evaluate(`(${fn})()`);

@@ -21,7 +21,7 @@ async function setup(page) {
   await loadCollection(page);
   await connectMusic(page);
   await selectPlaylist(page, 'Alle');
-  await page.locator('#viewSw [data-view="plan"]').click();
+  await page.locator('#prepSw [data-view="plan"]').click();
   await page.locator('#plan [data-p="build"]').first().click();
   await page.waitForFunction(() => document.querySelectorAll('#plan .pi[data-id]').length === 6); // 6 Tracks in der Collection, 3 davon auf dem Stick
   await page.locator('#pName').fill('Stick Set'); // gibt es auf dem Stick schon → „Stick Set (2)“
@@ -80,9 +80,9 @@ test('Set auf den Stick: Vorschau, Sicherung, Rücklesen, alte Playlists bleiben
   expect(fake.read(`JAILRSTICK/WAVR/Stick-Sicherung/${stamps[0]}/PIONEER/rekordbox/exportLibrary.db`).equals(oneBefore)).toBe(true);
 
   // Zurückspielen über den bekannten Weg (Exportieren → Cues auf den Stick → Sicherung zurückspielen)
-  await page.locator('#viewSw [data-view="prep"]').click();
-  await page.locator('#btnExport').click();
-  await page.locator('#exportMenu [data-act="stick"]').click();
+  await page.locator('#prepSw [data-view="prep"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.locator('#expv [data-x="stick"]').click();
   fake.pick('dir', 'JAILRSTICK');
   await page.locator('#modal [data-act="stkRestore"]').click();
   await expect(page.locator('#modal')).toContainText('2 Dateien. Damit sind die Playlists wieder wie vorher.');

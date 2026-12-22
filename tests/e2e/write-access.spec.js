@@ -27,8 +27,8 @@ test('Feste XML-Datei: einmal wählen, danach ohne Dialog überschreiben, Rückl
   await enableAndConfirmCues(page);
 
   const exportXml = async () => {
-    await page.locator('#btnExport').click();
-    await page.locator('#exportMenu [data-act="xml"]').click();
+    await page.locator('#viewSw [data-view="export"]').click();
+    await page.locator('#expv [data-x="xml"]').click();
     await expect(page.locator('#xDiff')).toContainText('Tracks mit Cues');
     await page.locator('#xGo').click();
     await expect(page.locator('#modal')).toContainText('geprüft');
@@ -109,8 +109,8 @@ test('Serato-Cues in MP3: als Kopie und in die Originaldatei, Ton bitgenau', asy
 
   let seratoRuns = 0;
   const serato = async (mode) => {
-    await page.locator('#btnExport').click();
-    await page.locator('#exportMenu [data-act="serato"]').click();
+    await page.locator('#viewSw [data-view="export"]').click();
+    await page.locator('#expv [data-x="serato"]').click();
     await page.locator(`#modal input[name="scue"][value="${mode}"]`).check();
     fake.pick('dir', 'JAILRUSB');
     await page.locator('#sGo').click();
@@ -161,8 +161,8 @@ test('Active Loops: setzen mit Sicherung und Rücklesen, Abbruch bei geänderter
   await page.waitForFunction(() => window.APP.source === 'usb' && window.APP.tracks.size === 3);
 
   const open = async (on) => {
-    await page.locator('#btnExport').click();
-    await page.locator('#exportMenu [data-act="active"]').click();
+    await page.locator('#viewSw [data-view="export"]').click();
+    await page.locator('#expv [data-x="active"]').click();
     fake.pick('dir', 'JAILRSTICK');
     await page.locator(`#modal [data-act="${on ? 'actOn' : 'actOff'}"]`).click();
     await expect(page.locator('#modal')).toContainText(on ? 'Active Loops setzen' : 'Active Loops ausschalten');
@@ -213,8 +213,8 @@ test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bl
   await enableAndConfirmCues(page);
 
   const open = async () => {
-    await page.locator('#btnExport').click();
-    await page.locator('#exportMenu [data-act="stick"]').click();
+    await page.locator('#viewSw [data-view="export"]').click();
+    await page.locator('#expv [data-x="stick"]').click();
     await expect(page.locator('#modal')).toContainText('Beta');
     fake.pick('dir', 'JAILRSTICK');
     await page.locator('#modal [data-act="stkPick"]').click();
@@ -253,8 +253,8 @@ test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bl
   // Die Sicherung liegt dafür im alten Ordner von vor der Umbenennung (JAILR Prep) – den muss die App weiter finden.
   fs.mkdirSync(fake.file('JAILRSTICK/JAILR Prep'), { recursive: true });
   fs.renameSync(fake.file('JAILRSTICK/WAVR/Stick-Sicherung'), fake.file('JAILRSTICK/JAILR Prep/Stick-Sicherung'));
-  await page.locator('#btnExport').click();
-  await page.locator('#exportMenu [data-act="stick"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.locator('#expv [data-x="stick"]').click();
   fake.pick('dir', 'JAILRSTICK');
   await page.locator('#modal [data-act="stkRestore"]').click();
   await expect(page.locator('#modal')).toContainText('6 Dateien');
@@ -270,8 +270,8 @@ test('Cues auf den Stick: Datei ändert sich nach der Vorschau → dieser Track 
   const errors = await openApp(page, { pickers: true, settings: LOOP_ON });
   const dat = 'JAILRSTICK/PIONEER/USBANLZ/P01/00000001/ANLZ0000.DAT', ext = dat.replace('.DAT', '.EXT');
   await loadCollection(page); await connectMusic(page); await selectPlaylist(page, 'Alle'); await analyze(page); await enableAndConfirmCues(page);
-  await page.locator('#btnExport').click();
-  await page.locator('#exportMenu [data-act="stick"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.locator('#expv [data-x="stick"]').click();
   fake.pick('dir', 'JAILRSTICK');
   await page.locator('#modal [data-act="stkPick"]').click();
   await expect(page.locator('#modal h2')).toHaveText('Cues auf den Stick schreiben');

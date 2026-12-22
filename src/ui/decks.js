@@ -14,10 +14,10 @@ let A = null; // Helfer der App
 const JUMPS = [1, 2, 4, 8, 16, 32], RANGES = [0.06, 0.08, 0.16, 0.5], ZOOMS = [4, 8, 16, 32], FXB = [0.5, 0.75, 1, 2];
 const COL = { lo: [61, 125, 255], mi: [255, 154, 31], hi: [240, 240, 236] };
 const PREF_KEY = 'jailr-decks';
-const DK = { optOpen: false, on: false, zoom: 8, jump: 4, sel: null, xf: 0.5, raf: 0, ui: false, match: false, played: new Set(),
+const DK = { one: 1, disp: false, optOpen: false, on: false, zoom: 8, jump: 4, sel: null, xf: 0.5, raf: 0, ui: false, match: false, played: new Set(),
   q: true, ag: true, out: 'auto', cm: 0, lat: 0, fx: { type: 'echo', beats: 0.75, lvl: 0.5, on: false }, rec: null, last: null };
-try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); for (const k of ['zoom', 'jump', 'q', 'ag', 'out', 'cm', 'lat']) if (k in p) DK[k] = p[k]; if (p.fx) Object.assign(DK.fx, p.fx, { on: false }); } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: DK.zoom, jump: DK.jump, q: DK.q, ag: DK.ag, out: DK.out, cm: DK.cm, lat: DK.lat, fx: { type: DK.fx.type, beats: DK.fx.beats, lvl: DK.fx.lvl } })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); for (const k of ['zoom', 'jump', 'q', 'ag', 'out', 'cm', 'lat', 'disp']) if (k in p) DK[k] = p[k]; if (p.fx) Object.assign(DK.fx, p.fx, { on: false }); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: DK.zoom, jump: DK.jump, q: DK.q, ag: DK.ag, out: DK.out, cm: DK.cm, lat: DK.lat, disp: !!DK.disp, fx: { type: DK.fx.type, beats: DK.fx.beats, lvl: DK.fx.lvl } })); } catch (e) {} };
 const mkDeck = (n) => ({ n, id: null, t: null, a: null, ct: null, buf: null, wave: null, ov: null, off: 0, rate: 1, bend: 0, range: 0.08, keylock: true, slip: false,
   tempo: 0.5, cue: 0, hold: false, loop: null, sync: false, on: false, rep: { p: 0, at: 0 }, cmdAt: 0, hAt: 0, vol: 1, trim: 0.5, eq: { hi: 0.5, mid: 0.5, low: 0.5 }, filt: 0.5, pfl: false,
   loading: false, bendT: 0, jogTouch: false, shift: false, playedFor: 0, recLogged: false, n2: null });
@@ -332,6 +332,9 @@ function mixHtml() {
 function topHtml() {
   const r = DK.rec, rd = DK.recDone, om = outMode();
   return `<div class="dkbar">
+  <details class="dkmodes"><summary class="tb sm" title="Modus wechseln" aria-label="Modus wechseln"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div class="dkmpop">${[['prep', 'Prep'], ['decks', 'Performance'], ['export', 'Export'], ['master', 'Master']].map(([v, l]) => `<button class="btn ghost ${v === 'decks' ? 'on' : ''}" data-mode-go="${v}">${l}</button>`).join('')}</div></details>
+  <div class="seg2 dkone" role="group" aria-label="Deck zeigen">${[1, 2].map((n) => `<button data-one="${n}" class="${DK.one === n ? 'on' : ''}" aria-pressed="${DK.one === n}" aria-label="Deck ${n} zeigen">${n}</button>`).join('')}</div>
+  <button class="tb sm ${DK.disp ? 'on' : ''}" data-disp aria-pressed="${!!DK.disp}" title="Anzeige: nur Wellenform, Zeit, Tempo, Key und Cues, groß. Bedienen über den Controller.">Anzeige</button>
   <button class="tb sm ${DK.q ? 'on' : ''}" data-q title="Quantize: Cues, Loops und Sprünge rasten auf den Beat ein">Q</button>
   <details class="dkopt" ${DK.optOpen ? 'open' : ''}><summary class="tb sm" title="Lautstärke, Kopfhörer und Latenz">Audio <span aria-hidden="true">▾</span></summary><div class="dkpop">
   <div class="dkprow"><div><b>Auto-Gain</b><small>Alle Tracks gleich laut, aus der Analyse</small></div><button class="tb sm ${DK.ag ? 'on' : ''}" data-agt title="Auto-Gain: alle Tracks gleich laut (aus der Analyse)">${DK.ag ? 'An' : 'Aus'}</button></div>
@@ -343,6 +346,10 @@ function topHtml() {
   ${rd ? `<span class="pnote">Aufnahme: ${rd.sec < 60 ? Math.round(rd.sec) + ' s' : Math.round(rd.sec / 60) + ' min'}, ${rd.n} Tracks${rd.sec < 5 ? ', zu kurz für Set Master' : ''}</span>${rd.sec < 5 ? '' : '<button class="btn sm" data-rec-sm>In Set Master öffnen</button>'}<button class="btn sm ghost" data-rec-dl>Speichern</button>` : ''}
   <button class="tb sm rec ${r ? 'on' : ''}" data-rec title="Mix aufnehmen (WAV mit Trackliste)">● ${r ? '<span class="dkrt">0:00</span>' : 'REC'}</button></div>`;
 }
+function showOne(n) { // welches Deck am Handy hochkant groß zu sehen ist
+  DK.one = n === 2 ? 2 : 1; const s = $('#decks'); if (!s) return; s.dataset.show = DK.one;
+  for (const b of $$('[data-one]', s)) { const x = +b.dataset.one === DK.one; b.classList.toggle('on', x); b.setAttribute('aria-pressed', x); }
+}
 function renderBrowser() {
   const el = $('#dkList'); if (!el) return; const e = A.esc;
   if (!DK.sel || !A.state.tracks.has(DK.sel)) DK.sel = A.state.focus || A.state.view[0] || null;
@@ -352,6 +359,7 @@ function renderBrowser() {
 }
 export function render() {
   const s = $('#decks'); if (!s || !DK.on) return;
+  s.classList.toggle('disp', !!DK.disp); s.dataset.show = DK.one;
   s.innerHTML = `${topHtml()}<div class="dkwaves"><canvas id="dkZoom" aria-label="Waveforms beider Decks"></canvas><div class="dkzoom"><button data-zoom="-1" aria-label="Weiter weg">−</button><button data-zoom="1" aria-label="Näher ran">+</button></div></div>
   <div class="dkrow">${deckHtml(D[0])}${mixHtml()}${deckHtml(D[1])}</div>
   <div class="dkbr"><div class="dkbrh"><b>Browser</b><button class="tb sm" id="dkMatch" data-match title="Nach Key, Tempo und Energie zum laufenden Track sortieren">Was passt?</button><span class="pnote">${A.esc(A.plName())} · Browser-Knopf am Controller wählt, Laden legt auf das Deck</span></div><div id="dkList"></div></div>`;
@@ -450,10 +458,17 @@ function bindUi() {
     if (e.target.closest('[data-cue]')) { e.preventDefault(); cueDown(d); const up = () => { cueUp(d); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); }
     const ov = e.target.closest('.dkov'); if (ov && d.buf) { const r = ov.getBoundingClientRect(); seek(d, ((e.clientX - r.left) / r.width) * d.ovDur); }
   });
+  // Handy hochkant: ein Deck groß, wischen wechselt das Deck
+  let sw = null;
+  s.addEventListener('touchstart', (e) => { const r = e.target.closest('.dkrow'); sw = r && !e.target.closest('input,canvas,select') && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  s.addEventListener('touchend', (e) => { if (!sw) return; const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y; sw = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) showOne(dx < 0 ? 2 : 1); }, { passive: true });
   s.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.dkopt')) DK.optOpen = e.target.open; }, true);
-  s.addEventListener('click', (e) => {
+  s.addEventListener('click', (e) => { 
     const T = e.target;
-    const op = s.querySelector('.dkopt'); if (op && op.open && !T.closest('.dkopt')) op.open = false;
+    const op = s.querySelector('.dkopt'); if (op && op.open && !T.closest('.dkopt')) op.open = false; const mo = s.querySelector('.dkmodes'); if (mo && mo.open && !T.closest('.dkmodes')) mo.open = false;
+    const mg = T.closest('[data-mode-go]'); if (mg) { const b = document.querySelector(`#viewSw [data-view="${mg.dataset.modeGo}"]`); const m = s.querySelector('.dkmodes'); if (m) m.open = false; if (b && mg.dataset.modeGo !== 'decks') b.click(); return; }
+    const on1 = T.closest('[data-one]'); if (on1) { showOne(+on1.dataset.one); return; }
+    if (T.closest('[data-disp]')) { DK.disp = !DK.disp; savePrefs(); render(); return; }
     const z = T.closest('[data-zoom]'); if (z) { const i = ZOOMS.indexOf(DK.zoom) - +z.dataset.zoom; DK.zoom = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i))]; savePrefs(); return; }
     if (T.closest('[data-q]')) { DK.q = !DK.q; T.closest('[data-q]').classList.toggle('on', DK.q); savePrefs(); return; }
     if (T.closest('[data-agt]')) { DK.ag = !DK.ag; T.closest('[data-agt]').classList.toggle('on', DK.ag); T.closest('[data-agt]').textContent = DK.ag ? 'An' : 'Aus'; D.forEach(mixApply); savePrefs(); return; }
@@ -464,7 +479,7 @@ function bindUi() {
     if (T.closest('[data-match]')) { DK.match = !DK.match; renderBrowser(); return; }
     if (T.closest('[data-fxon]')) { DK.fx.on = !DK.fx.on; T.closest('[data-fxon]').classList.toggle('on', DK.fx.on); fxApply(); return; }
     const pf = T.closest('[data-pfl]'); if (pf) { const d = D[+pf.dataset.pfl - 1]; toggle(d, 'pfl'); pf.classList.toggle('on', d.pfl); return; }
-    const ld = T.closest('[data-ld]'); if (ld) { const id = ld.closest('[data-id]').dataset.id; DK.sel = id; loadDeck(+ld.dataset.ld, id); return; }
+    const ld = T.closest('[data-ld]'); if (ld) { const id = ld.closest('[data-id]').dataset.id; DK.sel = id; showOne(+ld.dataset.ld); loadDeck(+ld.dataset.ld, id); return; }
     const r = T.closest('.dkr'); if (r) { DK.sel = r.dataset.id; renderBrowser(); return; }
     const d = dk(e); if (!d) return;
     if (T.closest('[data-play]')) playBtn(d);

@@ -202,13 +202,15 @@ test('Performance am Handy: hochkant ein Deck, Anzeige-Modus, quer beide Decks, 
   // Player-Bildschirm: eigene Wellenform pro Deck, BPM groß, Countdown zum nächsten Cue in Takten
   await expect(page.locator('.dk[data-d="2"] .ps .psw')).toBeVisible();
   await expect(page.locator('.dk[data-d="2"] .psb')).toHaveText('128.0');
-  await expect(page.locator('.dk[data-d="2"] .psnext')).toContainText('Takten');
+  await expect(page.locator('.dk[data-d="2"] .psbn')).toContainText('bis'); // Takte bis zum nächsten Cue, mit Namen
+  await expect(page.locator('.dk[data-d="2"] .psletters span')).not.toHaveCount(0); // Cue-Buchstaben über der Übersicht
   await expect(page.locator('#dkZoom')).toBeHidden(); // gemeinsame Wellenform nur am Rechner
-  // quer: beide Decks nebeneinander
+  // quer: ein Deck als ganzer Bildschirm, das andere als Streifen darüber, alles ohne Scrollen sichtbar
   await page.setViewportSize({ width: 874, height: 402 });
-  const a = await page.locator('.dk[data-d="1"]').boundingBox(), b = await page.locator('.dk[data-d="2"]').boundingBox();
-  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
-  expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+  await expect(page.locator('.dk[data-d="1"] .psother')).toBeVisible();
+  await expect(page.locator('.dk[data-d="2"]')).toBeHidden();
+  const num = await page.locator('.dk[data-d="1"] .psnum').boundingBox();
+  expect(num.y + num.height).toBeLessThanOrEqual(402);
   await expect(page.locator('#rail')).toBeHidden();
   await page.locator('[data-disp]').click(); // zurück auf Touch
   await expect(page.locator('#decks')).not.toHaveClass(/disp/);

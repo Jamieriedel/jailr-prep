@@ -313,10 +313,12 @@ function deckHtml(d) {
   const t = d.t, e = A.esc;
   return `<div class="dk" data-d="${d.n}">
   <div class="ps" aria-label="Bildschirm Deck ${d.n}">
-    <div class="psh"><span class="psn">${d.n}</span><div class="pst"><b>${t ? e(t.title) : 'Kein Track'}</b><span>${t ? e(t.artist || '') : 'Im Browser auf „' + d.n + '“ tippen'}</span></div><span class="pstag"></span><span class="psmk"></span><span class="pskey"></span></div>
-    <div class="pswv"><canvas class="psw" aria-label="Wellenform Deck ${d.n}"></canvas><span class="psnext"></span></div>
-    <canvas class="psov" aria-label="Übersicht Deck ${d.n}, tippen zum Springen"></canvas>
-    <div class="psnum"><div class="pstime"><small>Rest</small><b class="psrem">–</b><span class="psel"></span></div><div class="psmid"><div class="psbeat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="psph" aria-hidden="true" title="Phase zum anderen Deck"><i></i></div></div><div class="pstempo"><small>Tempo</small><b class="pspct">–</b><span class="psrng"></span></div><div class="psbpm"><small>BPM</small><b class="psb">–</b></div></div>
+    <div class="psother" aria-label="Partner-Deck"><span class="pson">${3 - d.n}</span><canvas class="pso"></canvas><span class="psot"></span></div>
+    <div class="psh">${t && A.art ? A.art(t) : `<span class="art psart"></span>`}<div class="pst"><b>${t ? e(t.title) : 'Kein Track'}</b><span>${t ? e(t.artist || '') : 'Im Browser auf „' + d.n + '“ tippen'}</span></div><div class="psbars" aria-label="Takte bis zum nächsten Cue"><small class="psbn"></small><b class="psbv">--.-</b><small>Takte</small></div></div>
+    <div class="psph" aria-hidden="true" title="Beat im Takt, Strich = Beat des anderen Decks"><i></i><i></i><i></i><i></i><u></u></div>
+    <div class="pswv"><canvas class="psw" aria-label="Wellenform Deck ${d.n}"></canvas></div>
+    <div class="psovw"><div class="psletters"></div><canvas class="psov" aria-label="Übersicht Deck ${d.n}, tippen zum Springen"></canvas></div>
+    <div class="psnum"><div class="psdeck"><small>Deck</small><b>${d.n}</b></div><div class="pstime"><small>Rest</small><b class="psrem">–</b><span class="psel"></span></div><div class="pstempo"><small class="psrng"></small><b class="pspct">–</b><span class="psmt"></span></div><div class="psbpm"><small class="psbl">BPM</small><b class="psb">–</b></div><div class="pskeyw"><small>Key</small><span class="pskey"></span><span class="psmk"></span></div></div>
   </div>
   <div class="dkh"><span class="dkn">${d.n}</span><div class="dkt"><b>${t ? e(t.title) : 'Kein Track'}</b><span>${t ? e(t.artist || '') : `<button class="btn sm dkload" data-goto-br>Track laden ↓</button>`}</span></div><span class="dkkey">${kc(t)}</span></div>
   <div class="dknum"><div><small>Restzeit</small><b class="dkrem">–</b><span class="dkel"></span></div><div class="dkbeat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="dkbpm"><small>BPM</small><b class="dkb">–</b><span class="dkp"></span></div></div>
@@ -395,11 +397,11 @@ function fit(cv) {
 }
 const rgb = (v, a) => `rgba(${v[0]},${v[1]},${v[2]},${a})`;
 /** Mitlaufende Waveform einer Spur: Abspielposition in der Mitte, Beat-Raster, Cues, Loop. */
-function lane(c, d, y, w, h) {
-  c.fillStyle = A.TH.surface; c.fillRect(0, y, w, h);
+function lane(c, d, y, w, h, big, mini) {
+  c.fillStyle = big ? '#000' : A.TH.surface; c.fillRect(0, y, w, h);
   const mid = y + h / 2, W = DK.zoom, p = shown(d), t0 = p - W / 2, px = w / W;
-  if (!d.wave) { c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : (w < 560 ? `Deck ${d.n} leer` : `Deck ${d.n} ist leer · Track im Browser auf „${d.n}“ tippen`), w / 2, mid + 4); c.textAlign = 'left'; return; }
-  if (d.loop) { c.fillStyle = 'rgba(61,155,255,.16)'; c.fillRect((d.loop[0] - t0) * px, y, (d.loop[1] - d.loop[0]) * px, h); }
+  if (!d.wave) { if (mini) return; c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : (w < 560 ? `Deck ${d.n} leer` : `Deck ${d.n} ist leer · Track im Browser auf „${d.n}“ tippen`), w / 2, mid + 4); c.textAlign = 'left'; return; }
+  if (d.loop) { c.fillStyle = big ? 'rgba(255,170,40,.22)' : 'rgba(61,155,255,.16)'; c.fillRect((d.loop[0] - t0) * px, y, (d.loop[1] - d.loop[0]) * px, h); }
   for (const z of mixZones(d)) { c.fillStyle = z.fill; c.fillRect((z.a - t0) * px, y, (z.b - z.a) * px, h); }
   const wv = d.wave, pps = wv.pps, hh = h / 2 - 3;
   for (let x = 0; x < w; x++) {
@@ -418,7 +420,7 @@ function lane(c, d, y, w, h) {
   if (d.ct) for (const k of A.MK.slice(0, 8)) { const at = d.ct[k]; if (at == null || at < t0 || at > t0 + W) continue; const x = Math.round((at - t0) * px); c.fillStyle = A.CUE[k].col; c.fillRect(x, y, 2, h); c.fillRect(x, y, 14, 13); c.fillStyle = '#0B0C0E'; c.font = 'bold 10px "Space Grotesk",sans-serif'; c.fillText(A.LBL[k], x + 3, y + 10); }
   { const x = Math.round((d.cue - t0) * px); if (x >= 0 && x <= w) { c.fillStyle = '#FF9A1F'; c.beginPath(); c.moveTo(x - 6, y + h); c.lineTo(x + 6, y + h); c.lineTo(x, y + h - 8); c.fill(); } }
   c.fillStyle = '#fff'; c.fillRect(Math.round(w / 2) - 1, y, 2, h);
-  c.fillStyle = A.TH.dim; c.font = '11px "Space Grotesk",sans-serif'; c.fillText(String(d.n), 6, y + 14);
+  if (!big) { c.fillStyle = A.TH.dim; c.font = '11px "Space Grotesk",sans-serif'; c.fillText(String(d.n), 6, y + 14); }
 }
 function overview(d, cv) {
   const { c, w, h } = fit(cv); if (!w) return;
@@ -454,28 +456,30 @@ function nextCue(d, p) {
 const setTxt = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
 function drawScreen(d, el) {
   const ps = $('.ps', el); if (!ps || !ps.offsetParent) return false;
-  const cv = $('.psw', ps), { c, w, h } = fit(cv); if (w) lane(c, d, 0, w, h);
+  const cv = $('.psw', ps), { c, w, h } = fit(cv); if (w) lane(c, d, 0, w, h, true);
   overview(d, $('.psov', ps));
   const p = shown(d), dur = d.a ? d.a.dur : d.buf ? d.buf.duration : 0, sp = speed(d), o = other(d), rem = dur - p;
+  // Partner-Deck als schmaler Streifen im gleichen Zoom: Beats liegen sichtbar übereinander (eigene Idee)
+  const po = $('.psother', ps); if (po.offsetParent) { const oc = fit($('.pso', po)); if (oc.w) lane(oc.c, o, 0, oc.w, oc.h, true, true); const r = o.buf ? (o.a ? o.a.dur : o.buf.duration) - shown(o) : 0; setTxt($('.psot', po), o.buf ? `-${fm(r)} · ${(bpm(o) * speed(o)).toFixed(1)}` : 'leer'); po.classList.toggle('on', o.on); }
   setTxt($('.psrem', ps), d.buf ? '-' + fm(rem) : '–'); $('.psrem', ps).classList.toggle('end', !!d.buf && d.on && rem < 30);
   setTxt($('.psel', ps), d.buf ? fm(p) : '');
   setTxt($('.psb', ps), d.buf && bpm(d) ? (bpm(d) * sp).toFixed(1) : '–');
-  setTxt($('.pspct', ps), d.buf ? `${tempoPct(d.rate) > 0 ? '+' : ''}${tempoPct(d.rate).toFixed(1)}%` : '–');
-  setTxt($('.psrng', ps), `±${Math.round(d.range * 100)}${d.keylock ? ' · KEY' : ''}`);
+  setTxt($('.pspct', ps), d.buf ? `${tempoPct(d.rate) > 0 ? '+' : ''}${tempoPct(d.rate).toFixed(2)}%` : '–');
+  setTxt($('.psrng', ps), `Tempo ±${Math.round(d.range * 100)}`); setTxt($('.psmt', ps), d.keylock ? 'Keylock' : '');
   const m = masterDeck(), isM = !!(d.buf && m === d && o.buf);
-  ps.classList.toggle('master', isM); ps.classList.toggle('on', d.on);
-  setTxt($('.pstag', ps), d.sync ? 'SYNC' : isM ? 'MASTER' : '');
+  ps.classList.toggle('master', isM); ps.classList.toggle('on', d.on); ps.classList.toggle('sync', !!d.sync);
+  setTxt($('.psbl', ps), d.sync ? 'Sync' : isM ? 'Master' : 'BPM');
   const k = d.t && d.t.key ? (d.keylock ? d.t.key : shiftKey(d.t.key, sp)) : null, kh = kc(d.t, k), kEl = $('.pskey', ps); if (kEl.dataset.k !== kh) { kEl.innerHTML = kh; kEl.dataset.k = kh; }
-  // passt die Tonart zum anderen Deck? (eigene Idee: Ampel statt Rechnen im Kopf)
   let mk = ''; if (k && o.t && o.t.key && o.buf) { const ok = o.keylock ? o.t.key : shiftKey(o.t.key, speed(o)), r = matchScore({ key: ok, bpm: 0 }, { key: k, bpm: 0 }); mk = r.key ? '✓' : '≠'; }
   const mkEl = $('.psmk', ps); setTxt(mkEl, mk); mkEl.className = 'psmk' + (mk === '✓' ? ' ok' : mk ? ' bad' : ''); mkEl.title = mk === '✓' ? 'Tonart passt zum anderen Deck' : mk ? 'Tonart reibt mit dem anderen Deck' : '';
-  const q = d.a ? Math.floor(beatPos(d.a, p)) : -1; $$('.psbeat i', ps).forEach((i, j) => i.classList.toggle('on', q >= 0 && ((q % 4) + 4) % 4 === j));
-  // Phase: wie weit die Beats der beiden Decks auseinanderliegen (−½ … +½ Beat)
-  const ph = $('.psph', ps); let off = null;
-  if (d.a && o.a && d.on && o.on) { const f = (x) => x - Math.floor(x); off = f(beatPos(d.a, p)) - f(beatPos(o.a, shown(o))); if (off > 0.5) off -= 1; if (off < -0.5) off += 1; }
-  ph.classList.toggle('live', off != null); ph.firstChild.style.transform = `translateX(${off == null ? 0 : off * 200}%)`; ph.classList.toggle('ok', off != null && Math.abs(off) < 0.03);
-  const nx = nextCue(d, p), nEl = $('.psnext', ps);
-  setTxt(nEl, nx ? `${A.LBL[nx.k]} ${CUEN[nx.k] || ''} in ${nx.bars}.${nx.beat} Takten` : ''); nEl.style.setProperty('--c', nx ? A.CUE[nx.k].col : 'transparent');
+  // Takt-Anzeige: welcher Beat im Takt, und wo der Beat des anderen Decks liegt
+  const q = d.a ? beatPos(d.a, p) : -1, ph = $('.psph', ps); $$('i', ph).forEach((i, j) => i.classList.toggle('on', q >= 0 && ((Math.floor(q) % 4) + 4) % 4 === j));
+  const u = $('u', ph); if (d.a && o.a && o.on) { const oq = beatPos(o.a, shown(o)), x = ((oq % 4) + 4) % 4; u.style.left = `${(x / 4) * 100}%`; u.hidden = false; let off = (q - Math.floor(q)) - (oq - Math.floor(oq)); if (off > 0.5) off -= 1; if (off < -0.5) off += 1; ph.classList.toggle('ok', d.on && Math.abs(off) < 0.03); } else { u.hidden = true; ph.classList.remove('ok'); }
+  const nx = nextCue(d, p), bars = $('.psbars', ps);
+  setTxt($('.psbv', bars), nx ? `${nx.bars}.${nx.beat}` : '--.-'); setTxt($('.psbn', bars), nx ? `bis ${A.LBL[nx.k]} ${CUEN[nx.k] || ''}` : 'kein Cue mehr'); bars.style.setProperty('--c', nx ? A.CUE[nx.k].col : 'var(--dim)'); bars.classList.toggle('soon', !!nx && nx.bars < 4);
+  // Hot-Cue-Buchstaben über der Übersicht, einmal pro Track
+  const lt = $('.psletters', ps), key = d.id + ':' + (d.ct ? A.MK.slice(0, 8).map((k2) => d.ct[k2]).join(',') : '') + ':' + dur;
+  if (lt.dataset.k !== key) { lt.dataset.k = key; lt.innerHTML = d.ct && dur ? A.MK.slice(0, 8).filter((k2) => d.ct[k2] != null).map((k2) => `<span style="left:${(d.ct[k2] / dur) * 100}%;--c:${A.CUE[k2].col}">${A.LBL[k2]}</span>`).join('') : ''; }
   return true;
 }
 const fm = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; };

@@ -198,7 +198,12 @@ test('Performance am Handy: hochkant ein Deck, Anzeige-Modus, quer beide Decks, 
   await expect(page.locator('.dk[data-d="2"]')).toBeVisible();
   await expect(page.locator('.dk[data-d="1"] [data-play]')).toBeHidden();
   await expect(page.locator('.dkmix')).toBeHidden();
-  await expect(page.locator('.dk[data-d="2"] .dkrem')).toBeVisible();
+  await expect(page.locator('.dk[data-d="2"] .psrem')).toBeVisible();
+  // Player-Bildschirm: eigene Wellenform pro Deck, BPM groß, Countdown zum nächsten Cue in Takten
+  await expect(page.locator('.dk[data-d="2"] .ps .psw')).toBeVisible();
+  await expect(page.locator('.dk[data-d="2"] .psb')).toHaveText('128.0');
+  await expect(page.locator('.dk[data-d="2"] .psnext')).toContainText('Takten');
+  await expect(page.locator('#dkZoom')).toBeHidden(); // gemeinsame Wellenform nur am Rechner
   // quer: beide Decks nebeneinander
   await page.setViewportSize({ width: 874, height: 402 });
   const a = await page.locator('.dk[data-d="1"]').boundingBox(), b = await page.locator('.dk[data-d="2"]').boundingBox();

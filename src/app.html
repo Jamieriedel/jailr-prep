@@ -647,6 +647,49 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
   .decks .tb{width:48px;height:48px}
   .decks .dkpads .pad{height:28px}
 }
+/* Player-Bildschirm (22.12.2026, Jamie: „sieht nicht aus wie auf einem CDJ“): Aufbau wie ein Club-Player-Display –
+   Kopfzeile mit Track und Key, große Wellenform in der Mitte, Übersicht, unten Zeit und BPM groß. Eigene Grafik und eigene Ideen:
+   Countdown zum nächsten WAVR-Cue in Takten, Mixzonen auf Wellenform und Übersicht, Key-Ampel und Phase zum anderen Deck. */
+.ps{display:none}
+@media (max-width:760px),(max-height:500px) and (orientation:landscape){
+  .decks .dkwaves,.decks .dkh,.decks .dknum,.decks .dkov{display:none}
+  .decks{background:#000}
+  .decks .dk{background:#000;border-color:#1d1f23;padding:6px;gap:6px}
+  .ps{display:flex;flex-direction:column;gap:4px;background:#000;font-variant-numeric:tabular-nums}
+  .psh{display:flex;align-items:center;gap:8px;min-width:0;height:30px}
+  .psn{flex:none;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:800;font-size:17px;background:#16181c;color:var(--bone);border:1px solid #2a2d33}
+  .ps.on .psn{background:var(--ok);color:#04150a;border-color:var(--ok)}
+  .pst{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.15}.pst b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pst span{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pstag{flex:none;font-size:10px;font-weight:800;letter-spacing:.1em;color:#FF9A1F}.pstag:empty{display:none}
+  .psmk{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}.psmk:empty{display:none}.psmk.ok{background:rgba(76,208,125,.2);color:var(--ok)}.psmk.bad{background:rgba(240,68,58,.2);color:var(--err)}
+  .pskey .kc{font-size:14px;padding:3px 8px}
+  .pswv{position:relative;flex:1;min-height:96px;border-radius:4px;overflow:hidden;background:#07080a}
+  .psw{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .psnext{position:absolute;right:6px;top:5px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#0b0c0e;background:var(--c);border-radius:4px;padding:1px 6px}.psnext:empty{display:none}
+  .psov{width:100%;height:34px;display:block;background:#07080a;border-radius:3px;touch-action:none;cursor:pointer}
+  .psnum{display:grid;grid-template-columns:auto 1fr auto auto;align-items:end;gap:10px;padding:2px 2px 0}
+  .psnum small{display:block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .pstime b{display:block;font-size:26px;font-weight:600;line-height:1;letter-spacing:-.01em}.pstime b.end{color:var(--err);animation:psblink 1s steps(2) infinite}.psel{font-size:11px;color:var(--smoke)}
+  @keyframes psblink{50%{opacity:.35}}
+  .psmid{display:flex;flex-direction:column;align-items:center;gap:5px;padding-bottom:4px}
+  .psbeat{display:flex;gap:3px}.psbeat i{width:14px;height:5px;border-radius:1px;background:#1d1f23}.psbeat i.on{background:var(--warn)}.psbeat i.on:first-child{background:var(--err)}
+  .psph{position:relative;width:60px;height:5px;border-radius:3px;background:#1d1f23;overflow:hidden;opacity:.35}.psph.live{opacity:1}
+  .psph i{position:absolute;left:calc(50% - 5px);top:0;width:10px;height:5px;border-radius:3px;background:var(--smoke);transition:transform .08s linear}.psph.ok i{background:var(--ok)}
+  .pstempo{text-align:right}.pstempo b{display:block;font-size:15px;line-height:1.1}.psrng{font-size:10px;color:var(--dim)}
+  .psbpm{text-align:right;border:1.5px solid #2a2d33;border-radius:6px;padding:2px 7px 3px}.psbpm b{display:block;font-size:24px;font-weight:600;line-height:1}
+  .ps.master .psbpm{border-color:#FF9A1F}.ps.master .psbpm small{color:#FF9A1F}
+  .decks .dkpads{gap:4px}
+}
+@media (max-width:760px){
+  .decks:not(.disp) .pswv{min-height:170px}
+  .decks.disp .pswv{min-height:112px}
+  .decks.disp .dkpads .pad{height:24px;font-size:11px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .decks .pswv{min-height:118px}
+  .decks.disp .pswv{min-height:150px}
+  .decks .dkrow{gap:6px}
+}
 </style>
 </head>
 <body class="mode-prep">

@@ -312,6 +312,14 @@ const tg = (on, attr, label, title) => `<button class="tb sm ${on ? 'on' : ''}" 
 function deckHtml(d) {
   const t = d.t, e = A.esc;
   return `<div class="dk" data-d="${d.n}">
+  <div class="ps" aria-label="Bildschirm Deck ${d.n}">
+    <div class="psother" aria-label="Partner-Deck"><span class="pson">${3 - d.n}</span><canvas class="pso"></canvas><span class="psot"></span></div>
+    <div class="psh">${t && A.art ? A.art(t) : `<span class="art psart"></span>`}<div class="pst"><b>${t ? e(t.title) : 'Kein Track'}</b><span>${t ? e(t.artist || '') : 'Im Browser auf „' + d.n + '“ tippen'}</span></div><div class="psbars" aria-label="Takte bis zum nächsten Cue"><small class="psbn"></small><b class="psbv">--.-</b><small>Takte</small></div></div>
+    <div class="psph" aria-hidden="true" title="Beat im Takt, Strich = Beat des anderen Decks"><i></i><i></i><i></i><i></i><u></u></div>
+    <div class="pswv"><canvas class="psw" aria-label="Wellenform Deck ${d.n}"></canvas></div>
+    <div class="psovw"><div class="psletters"></div><canvas class="psov" aria-label="Übersicht Deck ${d.n}, tippen zum Springen"></canvas></div>
+    <div class="psnum"><div class="psdeck"><small>Deck</small><b>${d.n}</b></div><div class="pstime"><small>Rest</small><b class="psrem">–</b><span class="psel"></span></div><div class="pstempo"><small class="psrng"></small><b class="pspct">–</b><span class="psmt"></span></div><div class="psbpm"><small class="psbl">BPM</small><b class="psb">–</b></div><div class="pskeyw"><small>Key</small><span class="pskey"></span><span class="psmk"></span></div></div>
+  </div>
   <div class="dkh"><span class="dkn">${d.n}</span><div class="dkt"><b>${t ? e(t.title) : 'Kein Track'}</b><span>${t ? e(t.artist || '') : `<button class="btn sm dkload" data-goto-br>Track laden ↓</button>`}</span></div><span class="dkkey">${kc(t)}</span></div>
   <div class="dknum"><div><small>Restzeit</small><b class="dkrem">–</b><span class="dkel"></span></div><div class="dkbeat" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="dkbpm"><small>BPM</small><b class="dkb">–</b><span class="dkp"></span></div></div>
   <canvas class="dkov" aria-label="Übersicht von Deck ${d.n}, tippen zum Springen"></canvas>
@@ -389,11 +397,12 @@ function fit(cv) {
 }
 const rgb = (v, a) => `rgba(${v[0]},${v[1]},${v[2]},${a})`;
 /** Mitlaufende Waveform einer Spur: Abspielposition in der Mitte, Beat-Raster, Cues, Loop. */
-function lane(c, d, y, w, h) {
-  c.fillStyle = A.TH.surface; c.fillRect(0, y, w, h);
+function lane(c, d, y, w, h, big, mini) {
+  c.fillStyle = big ? '#000' : A.TH.surface; c.fillRect(0, y, w, h);
   const mid = y + h / 2, W = DK.zoom, p = shown(d), t0 = p - W / 2, px = w / W;
-  if (!d.wave) { c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : (w < 560 ? `Deck ${d.n} leer` : `Deck ${d.n} ist leer · Track im Browser auf „${d.n}“ tippen`), w / 2, mid + 4); c.textAlign = 'left'; return; }
-  if (d.loop) { c.fillStyle = 'rgba(61,155,255,.16)'; c.fillRect((d.loop[0] - t0) * px, y, (d.loop[1] - d.loop[0]) * px, h); }
+  if (!d.wave) { if (mini) return; c.fillStyle = A.TH.dim; c.font = '13px "Space Grotesk",sans-serif'; c.textAlign = 'center'; c.fillText(d.loading ? `Deck ${d.n} lädt …` : (w < 560 ? `Deck ${d.n} leer` : `Deck ${d.n} ist leer · Track im Browser auf „${d.n}“ tippen`), w / 2, mid + 4); c.textAlign = 'left'; return; }
+  if (d.loop) { c.fillStyle = big ? 'rgba(255,170,40,.22)' : 'rgba(61,155,255,.16)'; c.fillRect((d.loop[0] - t0) * px, y, (d.loop[1] - d.loop[0]) * px, h); }
+  for (const z of mixZones(d)) { c.fillStyle = z.fill; c.fillRect((z.a - t0) * px, y, (z.b - z.a) * px, h); }
   const wv = d.wave, pps = wv.pps, hh = h / 2 - 3;
   for (let x = 0; x < w; x++) {
     const a = Math.floor((t0 + x / px + d.off) * pps), b = Math.max(a + 1, Math.floor((t0 + (x + 1) / px + d.off) * pps));
@@ -411,30 +420,76 @@ function lane(c, d, y, w, h) {
   if (d.ct) for (const k of A.MK.slice(0, 8)) { const at = d.ct[k]; if (at == null || at < t0 || at > t0 + W) continue; const x = Math.round((at - t0) * px); c.fillStyle = A.CUE[k].col; c.fillRect(x, y, 2, h); c.fillRect(x, y, 14, 13); c.fillStyle = '#0B0C0E'; c.font = 'bold 10px "Space Grotesk",sans-serif'; c.fillText(A.LBL[k], x + 3, y + 10); }
   { const x = Math.round((d.cue - t0) * px); if (x >= 0 && x <= w) { c.fillStyle = '#FF9A1F'; c.beginPath(); c.moveTo(x - 6, y + h); c.lineTo(x + 6, y + h); c.lineTo(x, y + h - 8); c.fill(); } }
   c.fillStyle = '#fff'; c.fillRect(Math.round(w / 2) - 1, y, 2, h);
-  c.fillStyle = A.TH.dim; c.font = '11px "Space Grotesk",sans-serif'; c.fillText(String(d.n), 6, y + 14);
+  if (!big) { c.fillStyle = A.TH.dim; c.font = '11px "Space Grotesk",sans-serif'; c.fillText(String(d.n), 6, y + 14); }
 }
 function overview(d, cv) {
   const { c, w, h } = fit(cv); if (!w) return;
   if (!d.wave) { c.clearRect(0, 0, w, h); return; }
-  if (!d.ov || d.ov.width !== cv.width) { // einmal pro Track zeichnen, danach nur noch Abspielposition darüber
+  if (!d.ov || d.ovW !== cv.width || d.ovFor !== cv) { d.ovFor = cv; // einmal pro Track zeichnen, danach nur noch Abspielposition darüber
     const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const oc = o.getContext('2d'), dpr = cv.width / w; oc.setTransform(dpr, 0, 0, dpr, 0, 0);
     const wv = d.wave, n = wv.lo.length, mid = h / 2, dur = d.a ? d.a.dur : d.buf.duration;
     for (let x = 0; x < w; x++) { const a = Math.floor(((x / w) * dur + d.off) * wv.pps), b = Math.floor((((x + 1) / w) * dur + d.off) * wv.pps); let lo = 0, mi = 0, hi = 0; for (let i = Math.max(0, a); i < Math.min(b, n); i++) { lo = Math.max(lo, wv.lo[i]); mi = Math.max(mi, wv.mi[i]); hi = Math.max(hi, wv.hi[i]); }
       oc.fillStyle = rgb(COL.lo, 0.9); oc.fillRect(x, mid - (lo / 255) * mid, 1, (2 * lo / 255) * mid); oc.fillStyle = rgb(COL.mi, 0.8); oc.fillRect(x, mid - (mi / 255) * mid * 0.85, 1, (2 * mi / 255) * mid * 0.85); oc.fillStyle = rgb(COL.hi, 0.75); oc.fillRect(x, mid - (hi / 255) * mid * 0.6, 1, (2 * hi / 255) * mid * 0.6); }
+    for (const z of mixZones(d)) { oc.fillStyle = z.fill; oc.fillRect((z.a / dur) * w, 0, ((z.b - z.a) / dur) * w, h); }
     if (d.ct) for (const k of A.MK.slice(0, 8)) if (d.ct[k] != null) { oc.fillStyle = A.CUE[k].col; oc.fillRect(Math.round((d.ct[k] / dur) * w), 0, 2, h); }
-    d.ov = o; d.ovDur = dur;
+    d.ov = o; d.ovDur = dur; d.ovW = cv.width;
   }
   c.clearRect(0, 0, w, h); c.drawImage(d.ov, 0, 0, w, h);
   const x = (shown(d) / d.ovDur) * w; c.fillStyle = 'rgba(11,12,14,.55)'; c.fillRect(0, 0, x, h); c.fillStyle = '#fff'; c.fillRect(Math.round(x) - 1, 0, 2, h);
   if (d.loop) { c.fillStyle = 'rgba(61,155,255,.35)'; c.fillRect((d.loop[0] / d.ovDur) * w, 0, Math.max(2, ((d.loop[1] - d.loop[0]) / d.ovDur) * w), h); }
 }
+/** WAVR-Mixzonen: Transition 1 (D bis F) und Mix-Out (G bis H) als Fläche, damit man sieht, wo gemischt wird. */
+function mixZones(d) {
+  const c = d.ct, z = []; if (!c) return z;
+  if (c.D != null && c.X != null && c.X > c.D) z.push({ a: c.D, b: c.X, fill: 'rgba(80,220,205,.13)' });
+  if (c.F != null && c.G != null && c.G > c.F) z.push({ a: c.F, b: c.G, fill: 'rgba(255,154,31,.13)' });
+  return z;
+}
+const CUEN = { A: 'Start', B: 'Bass Swap', H1: 'C', D: 'Mix 1', H2: 'E', X: 'Mix 1 Ende', F: 'Mix-Out', G: 'Mix-Out Ende' };
+/** Nächster Cue vor der Abspielposition, mit Abstand in Takten.Beats (wie man auf Platten zählt). */
+function nextCue(d, p) {
+  if (!d.ct || !d.a) return null; let best = null;
+  for (const k of A.MK.slice(0, 8)) { const at = d.ct[k]; if (at != null && at > p + 0.05 && (!best || at < best.at)) best = { k, at }; }
+  if (!best) return null; const b = Math.max(0, beatPos(d.a, best.at) - beatPos(d.a, p));
+  return { ...best, bars: Math.floor(b / 4), beat: Math.floor(b % 4) + 1 };
+}
+const setTxt = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+function drawScreen(d, el) {
+  const ps = $('.ps', el); if (!ps || !ps.offsetParent) return false;
+  const cv = $('.psw', ps), { c, w, h } = fit(cv); if (w) lane(c, d, 0, w, h, true);
+  overview(d, $('.psov', ps));
+  const p = shown(d), dur = d.a ? d.a.dur : d.buf ? d.buf.duration : 0, sp = speed(d), o = other(d), rem = dur - p;
+  // Partner-Deck als schmaler Streifen im gleichen Zoom: Beats liegen sichtbar übereinander (eigene Idee)
+  const po = $('.psother', ps); if (po.offsetParent) { const oc = fit($('.pso', po)); if (oc.w) lane(oc.c, o, 0, oc.w, oc.h, true, true); const r = o.buf ? (o.a ? o.a.dur : o.buf.duration) - shown(o) : 0; setTxt($('.psot', po), o.buf ? `-${fm(r)} · ${(bpm(o) * speed(o)).toFixed(1)}` : 'leer'); po.classList.toggle('on', o.on); }
+  setTxt($('.psrem', ps), d.buf ? '-' + fm(rem) : '–'); $('.psrem', ps).classList.toggle('end', !!d.buf && d.on && rem < 30);
+  setTxt($('.psel', ps), d.buf ? fm(p) : '');
+  setTxt($('.psb', ps), d.buf && bpm(d) ? (bpm(d) * sp).toFixed(1) : '–');
+  setTxt($('.pspct', ps), d.buf ? `${tempoPct(d.rate) > 0 ? '+' : ''}${tempoPct(d.rate).toFixed(2)}%` : '–');
+  setTxt($('.psrng', ps), `Tempo ±${Math.round(d.range * 100)}`); setTxt($('.psmt', ps), d.keylock ? 'Keylock' : '');
+  const m = masterDeck(), isM = !!(d.buf && m === d && o.buf);
+  ps.classList.toggle('master', isM); ps.classList.toggle('on', d.on); ps.classList.toggle('sync', !!d.sync);
+  setTxt($('.psbl', ps), d.sync ? 'Sync' : isM ? 'Master' : 'BPM');
+  const k = d.t && d.t.key ? (d.keylock ? d.t.key : shiftKey(d.t.key, sp)) : null, kh = kc(d.t, k), kEl = $('.pskey', ps); if (kEl.dataset.k !== kh) { kEl.innerHTML = kh; kEl.dataset.k = kh; }
+  let mk = ''; if (k && o.t && o.t.key && o.buf) { const ok = o.keylock ? o.t.key : shiftKey(o.t.key, speed(o)), r = matchScore({ key: ok, bpm: 0 }, { key: k, bpm: 0 }); mk = r.key ? '✓' : '≠'; }
+  const mkEl = $('.psmk', ps); setTxt(mkEl, mk); mkEl.className = 'psmk' + (mk === '✓' ? ' ok' : mk ? ' bad' : ''); mkEl.title = mk === '✓' ? 'Tonart passt zum anderen Deck' : mk ? 'Tonart reibt mit dem anderen Deck' : '';
+  // Takt-Anzeige: welcher Beat im Takt, und wo der Beat des anderen Decks liegt
+  const q = d.a ? beatPos(d.a, p) : -1, ph = $('.psph', ps); $$('i', ph).forEach((i, j) => i.classList.toggle('on', q >= 0 && ((Math.floor(q) % 4) + 4) % 4 === j));
+  const u = $('u', ph); if (d.a && o.a && o.on) { const oq = beatPos(o.a, shown(o)), x = ((oq % 4) + 4) % 4; u.style.left = `${(x / 4) * 100}%`; u.hidden = false; let off = (q - Math.floor(q)) - (oq - Math.floor(oq)); if (off > 0.5) off -= 1; if (off < -0.5) off += 1; ph.classList.toggle('ok', d.on && Math.abs(off) < 0.03); } else { u.hidden = true; ph.classList.remove('ok'); }
+  const nx = nextCue(d, p), bars = $('.psbars', ps);
+  setTxt($('.psbv', bars), nx ? `${nx.bars}.${nx.beat}` : '--.-'); setTxt($('.psbn', bars), nx ? `bis ${A.LBL[nx.k]} ${CUEN[nx.k] || ''}` : 'kein Cue mehr'); bars.style.setProperty('--c', nx ? A.CUE[nx.k].col : 'var(--dim)'); bars.classList.toggle('soon', !!nx && nx.bars < 4);
+  // Hot-Cue-Buchstaben über der Übersicht, einmal pro Track
+  const lt = $('.psletters', ps), key = d.id + ':' + (d.ct ? A.MK.slice(0, 8).map((k2) => d.ct[k2]).join(',') : '') + ':' + dur;
+  if (lt.dataset.k !== key) { lt.dataset.k = key; lt.innerHTML = d.ct && dur ? A.MK.slice(0, 8).filter((k2) => d.ct[k2] != null).map((k2) => `<span style="left:${(d.ct[k2] / dur) * 100}%;--c:${A.CUE[k2].col}">${A.LBL[k2]}</span>`).join('') : ''; }
+  return true;
+}
 const fm = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; };
 function draw() {
   const z = $('#dkZoom'); if (!z) return;
-  const { c, w, h } = fit(z); if (w) { const lh = (h - 4) / 2; lane(c, D[0], 0, w, lh); lane(c, D[1], lh + 4, w, lh); }
+  const { c, w, h } = fit(z); if (w && z.offsetParent) { const lh = (h - 4) / 2; lane(c, D[0], 0, w, lh); lane(c, D[1], lh + 4, w, lh); }
   for (const d of D) {
     const el = $(`.dk[data-d="${d.n}"]`); if (!el) continue;
-    overview(d, $('.dkov', el));
+    const scr = drawScreen(d, el);
+    if (!scr) overview(d, $('.dkov', el));
     const p = shown(d), dur = d.a ? d.a.dur : d.buf ? d.buf.duration : 0, sp = speed(d);
     const rem = dur - p; $('.dkrem', el).textContent = d.buf ? '-' + fm(rem) : '–'; $('.dkrem', el).classList.toggle('end', !!d.buf && d.on && rem < 30);
     $('.dkel', el).textContent = d.buf ? fm(p) : '';
@@ -456,7 +511,7 @@ function bindUi() {
   s.addEventListener('pointerdown', (e) => {
     const d = dk(e); if (!d) return;
     if (e.target.closest('[data-cue]')) { e.preventDefault(); cueDown(d); const up = () => { cueUp(d); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); }
-    const ov = e.target.closest('.dkov'); if (ov && d.buf) { const r = ov.getBoundingClientRect(); seek(d, ((e.clientX - r.left) / r.width) * d.ovDur); }
+    const ov = e.target.closest('.dkov,.psov'); if (ov && d.buf) { const r = ov.getBoundingClientRect(); seek(d, ((e.clientX - r.left) / r.width) * d.ovDur); }
   });
   // Handy hochkant: ein Deck groß, wischen wechselt das Deck
   let sw = null;

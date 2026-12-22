@@ -1671,7 +1671,7 @@ const CT={map:null,dec:null,io:null,ports:[],last:null,learn:null,hit:null,raf:0
 function ctlLoad(){let m=null;try{m=okMapping(JSON.parse(localStorage.getItem('jailr-ctrl')||'null'))}catch(e){}CT.map=m||CTL_PRESETS.flx4.make();CT.dec=makeDecoder(CT.map)}
 function ctlSave(){CT.dec=makeDecoder(CT.map);CT.leds=null;CT.led=null;try{localStorage.setItem('jailr-ctrl',JSON.stringify(CT.map))}catch(e){}}
 ctlLoad();
-initDecks({state,getCtx,decodeFile,cueTimes,toast,esc,offOf,TH,CUE,LBL,MK,HLC,energyOf:stars,today:()=>new Date().toISOString().slice(0,10),setCue:(t,k,pos)=>setManual(t,markerPatch(t,k,nearestPos(t.analysis,pos,0.25))),openSetMaster:files=>{setView('master');SM.take(files)},plName:()=>{const pl=state.cur>=0?state.playlists[state.cur]:null;return pl?pl.name:'Collection'}});window.DECKS=DECKS;
+initDecks({art:t=>{const h=artTag(t,"psart");pumpArt();return h},state,getCtx,decodeFile,cueTimes,toast,esc,offOf,TH,CUE,LBL,MK,HLC,energyOf:stars,today:()=>new Date().toISOString().slice(0,10),setCue:(t,k,pos)=>setManual(t,markerPatch(t,k,nearestPos(t.analysis,pos,0.25))),openSetMaster:files=>{setView('master');SM.take(files)},plName:()=>{const pl=state.cur>=0?state.playlists[state.cur]:null;return pl?pl.name:'Collection'}});window.DECKS=DECKS;
 async function ctlConnect(quiet){if(CT.io)return true;if(!canMidi()){if(!quiet)toast('Dieser Browser kann kein MIDI. Nimm Chrome am Rechner oder auf Android.',1);return false}
   try{CT.io=await openMidi(ctlMsg,p=>{CT.ports=p;CT.led=null;ctlRender()});CT.ledT=setInterval(ctlLeds,80);try{localStorage.setItem('jailr-ctrl-on','1')}catch(e){}
     if(!quiet)toast(CT.ports.length?'Controller verbunden: '+CT.ports.join(', '):'MIDI ist an. Noch kein Controller eingesteckt.');ctlRender();return true}

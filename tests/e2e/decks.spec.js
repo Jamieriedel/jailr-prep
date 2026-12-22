@@ -169,3 +169,48 @@ test('Latenz-Ausgleich: Anzeige läuft dem Audio-Thread um die eingestellte Late
   expect(await D(() => window.DECKS.dk.lat)).toBe(300);
   await expectNoErrors(page, errors);
 });
+
+// Performance am Handy (22.12.2026): Bühnenansicht ohne Kopfzeile und Tabs, hochkant ein Deck, „Anzeige“ für den Controller.
+test('Performance am Handy: hochkant ein Deck, Anzeige-Modus, quer beide Decks, Modus-Menü', async ({ page }) => {
+  const errors = await openApp(page);
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.locator('#main [data-act="demo"]').click();
+  await page.waitForFunction(() => window.APP.tracks.size === 6 && [...window.APP.tracks.values()].every((t) => t.status === 'done'), null, { timeout: 120_000 });
+  await page.locator('#viewSw [data-view="decks"]').click();
+  await expect(page.locator('#rail')).toBeHidden(); // ganzer Bildschirm für die Decks
+  await expect(page.locator('header')).toBeHidden();
+  const box = await page.locator('#decks').boundingBox();
+  expect(box.y).toBeLessThanOrEqual(1);
+  expect(box.height).toBeGreaterThanOrEqual(873);
+  // hochkant: ein Deck, Laden auf Deck 2 zeigt Deck 2
+  await expect(page.locator('.dk[data-d="1"]')).toBeVisible();
+  await expect(page.locator('.dk[data-d="2"]')).toBeHidden();
+  await page.locator('.dkr', { hasText: 'Lagerhalle' }).locator('[data-ld="2"]').click();
+  await expect(page.locator('.dk[data-d="2"]')).toBeVisible();
+  await expect(page.locator('.dk[data-d="1"]')).toBeHidden();
+  await expect(page.locator('.dk[data-d="2"] .dkt b')).toHaveText('Lagerhalle');
+  await page.locator('[data-one="1"]').click();
+  await expect(page.locator('.dk[data-d="1"]')).toBeVisible();
+  // Anzeige: beide Decks, keine Touch-Bedienung, bleibt gemerkt
+  await page.locator('[data-disp]').click();
+  await expect(page.locator('#decks')).toHaveClass(/disp/);
+  await expect(page.locator('.dk[data-d="1"]')).toBeVisible();
+  await expect(page.locator('.dk[data-d="2"]')).toBeVisible();
+  await expect(page.locator('.dk[data-d="1"] [data-play]')).toBeHidden();
+  await expect(page.locator('.dkmix')).toBeHidden();
+  await expect(page.locator('.dk[data-d="2"] .dkrem')).toBeVisible();
+  // quer: beide Decks nebeneinander
+  await page.setViewportSize({ width: 874, height: 402 });
+  const a = await page.locator('.dk[data-d="1"]').boundingBox(), b = await page.locator('.dk[data-d="2"]').boundingBox();
+  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+  await expect(page.locator('#rail')).toBeHidden();
+  await page.locator('[data-disp]').click(); // zurück auf Touch
+  await expect(page.locator('#decks')).not.toHaveClass(/disp/);
+  // Modus-Menü in der Deck-Leiste führt zurück zu Prep
+  await page.locator('.dkmodes > summary').click();
+  await page.locator('[data-mode-go="prep"]').click();
+  await expect(page.locator('#main')).toBeVisible();
+  await expect(page.locator('#decks')).toBeHidden();
+  await expectNoErrors(page, errors);
+});

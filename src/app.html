@@ -610,6 +610,43 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
 .excard b{font-size:14px}.excard small{color:var(--dim);font-size:12.5px;line-height:1.4}
 .excard .tag{margin-left:6px;font-size:10.5px;font-weight:600;color:var(--warn);letter-spacing:.04em}
 @media (max-width:760px){.prepsw{margin-left:2px}.excards{grid-template-columns:minmax(0,1fr)}}
+/* Performance am Handy (22.12.2026): Bühnenansicht ohne Kopfzeile und Tabs, eigenes Design.
+   Hochkant ein Deck groß (Deck 1/2 oder wischen), quer beide Decks nebeneinander.
+   „Anzeige“ blendet die Touch-Bedienung aus, wenn ein Controller spielt. */
+.dkmodes,.dkone{display:none}
+.dkmodes{position:relative}.dkmodes>summary{list-style:none;cursor:pointer}.dkmodes>summary::-webkit-details-marker{display:none}
+.dkmodes>summary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.dkmpop{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:200px;display:grid;gap:4px;padding:8px;background:var(--raised);border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}.dkmpop .btn{justify-content:flex-start;width:100%}.dkmpop .btn.on{background:var(--hover)}
+.dkone button{padding:0 13px;height:34px;font-weight:700}.dkone button.on{background:var(--bone);color:var(--night);font-weight:600}
+.decks.disp .dktr,.decks.disp .dktempo,.decks.disp .dkmix{display:none}
+.decks.disp .dknum b{font-size:clamp(26px,3vw,40px)}
+@media (max-width:760px),(max-height:500px) and (orientation:landscape){
+  body.decking{padding:0!important}
+  body.decking #rail,body.decking header,body.decking #status{display:none!important}
+  body.decking .decks{position:fixed;inset:0;z-index:41;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));gap:8px}
+  .decks .dkmodes{display:block}
+  .decks .dkbar{gap:6px}.decks .dkbar .tb.sm{height:34px;padding:0 10px;min-width:34px}
+  .decks .dk{padding:9px;gap:7px}
+  .decks .dkov{height:36px}
+  .decks .dkpads .pad{height:32px}
+}
+@media (max-width:760px){
+  .decks .dkone{display:inline-flex}
+  .decks:not(.disp)[data-show="1"] .dk[data-d="2"],.decks:not(.disp)[data-show="2"] .dk[data-d="1"]{display:none}
+  .decks:not(.disp) .dkwaves{height:min(150px,20vh)}
+  .decks.disp .dkone{display:none}
+  .decks.disp .dkwaves{height:min(230px,30vh)}
+  .decks.disp .dkpads .pad{height:26px}
+  .decks .dkbar .pnote{display:none}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .decks .dkwaves{height:34vh}.decks.disp .dkwaves{height:34vh}
+  .decks .dkrow{grid-template-columns:1fr 1fr}
+  .decks .dkh .dkn{width:26px;height:26px;font-size:14px}
+  .decks .dknum b{font-size:22px}.decks.disp .dknum b{font-size:28px}
+  .decks .tb{width:48px;height:48px}
+  .decks .dkpads .pad{height:28px}
+}
 </style>
 </head>
 <body class="mode-prep">

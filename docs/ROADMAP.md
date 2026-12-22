@@ -47,7 +47,7 @@ Außer der Reihe (Stufe 1 bleibt „Jetzt dran“), weil Jamie es ausdrücklich 
 | # | Paket | Ergebnis | Stand |
 |---|---|---|---|
 | M1 | **Vier Modi** | Prep (Tracks + Set-Planer), Performance, Export, Master stehen für sich, die Kopfzeile passt sich an, Export ist eine eigene Seite. | ✅ 22.12.2026 |
-| M2 | **Performance am iPhone** | Deck-Anzeige fürs Handy: quer beide Decks, hoch ein Deck groß. Eigenes Design. Im Browser mit Tracks aus Library/Musikordner testbar. | in Arbeit |
+| M2 | **Performance am iPhone** | Bühnenansicht am Handy ohne Kopfzeile und Tabs: hochkant ein Deck groß (Deck 1/2 oder wischen), quer beide Decks nebeneinander. Schalter „Anzeige“ blendet die Touch-Bedienung aus und zeigt beide Decks groß, für das Spielen mit Controller. Modus-Menü (☰) in der Deck-Leiste. Eigenes Design. | ✅ 22.12.2026 |
 | M3 | **Stick und FLX4 am iPhone** | Gleiche native Hülle wie fürs iPad (Ordnerzugriff, CoreMIDI). Hardware: USB-C-Hub, vermutlich mit eigener Stromversorgung. | wartet auf Apple-Konto |
 
 ### Kurs-Check 07.12.2026

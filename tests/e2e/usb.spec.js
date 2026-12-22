@@ -36,8 +36,8 @@ test('Mini-Stick laden: Playlists, Grid und Cues aus export.pdb und ANLZ', async
   await selectPlaylist(page, 'Stick Set');
   await analyze(page);
   await enableAndConfirmCues(page);
-  await page.locator('#btnExport').click();
-  await page.locator('#exportMenu [data-act="xml"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.locator('#expv [data-x="xml"]').click();
   await expect(page.locator('#modal')).toContainText('Erst deine Collection-XML laden');
   await expect(page.locator('#xGo')).toBeDisabled();
   await page.keyboard.press('Escape');
@@ -49,8 +49,8 @@ test('Mini-Stick laden: Playlists, Grid und Cues aus export.pdb und ANLZ', async
   expect(out).toEqual(['1→101', '2→103', '3→106']);
   golden('stick-linked.json', JSON.stringify(await stickSnapshot(page), null, 1) + '\n');
 
-  await page.locator('#btnExport').click();
-  await page.locator('#exportMenu [data-act="xml"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.locator('#expv [data-x="xml"]').click();
   const dl = await grabDownload(page, () => page.locator('#xGo').click());
   const xml = dl.buf.toString('utf8');
   expect(xml).not.toContain('/Volumes/');

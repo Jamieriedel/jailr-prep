@@ -29,7 +29,7 @@ for (const s of SIZES) {
       const errors = await prepared(page, 'Warm-up');
       await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot(`${s.name}-tracks.png`, SHOT);
-      await page.locator('#viewSw [data-view="plan"]').click();
+      await page.locator('#prepSw [data-view="plan"]').click();
       await page.locator('#plan [data-p="build"]').first().click();
       await page.waitForFunction(() => document.querySelectorAll('#plan .pi[data-id]').length > 0);
       await page.mouse.move(0, 0);

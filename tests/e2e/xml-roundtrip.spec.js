@@ -35,8 +35,8 @@ test('XML laden, Musik verbinden, analysieren, Cues bestätigen, XML exportieren
   const confirmed = await enableAndConfirmCues(page);
   expect(confirmed).toEqual(['101', '102', '103', '106']);
 
-  await page.locator('#btnExport').click();
-  await page.locator('#exportMenu [data-act="xml"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.locator('#expv [data-x="xml"]').click();
   await expect(page.locator('#xDiff')).toContainText('Tracks mit Cues');
   const dl = await grabDownload(page, () => page.locator('#xGo').click());
   expect(dl.name).toBe('WAVR.xml');

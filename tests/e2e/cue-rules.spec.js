@@ -76,8 +76,8 @@ test('Highlight-Loops auf C und E landen als Hot-Cue-Loop im XML', async ({ page
   expect(m.rule.H1).toEqual({ a: 'drop1', o: 0 });
   expect(m.H1B).toBe(8);           // die Loop-Länge ist eine eigene Einstellung, das Rezept lässt sie stehen
 
-  await page.locator('#btnExport').click();
-  await page.locator('#exportMenu [data-act="xml"]').click();
+  await page.locator('#viewSw [data-view="export"]').click();
+  await page.locator('#expv [data-x="xml"]').click();
   const dl = await grabDownload(page, () => page.locator('#xGo').click());
   const xml = dl.buf.toString('utf8');
   const track = xml.split('<TRACK ').find((x) => x.includes('Klick 126'));

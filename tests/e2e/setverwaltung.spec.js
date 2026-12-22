@@ -10,7 +10,7 @@ const save = async (page) => {
 
 test('Set-Planer: Übergang bewerten, Notiz, Versionen', async ({ page }) => {
   const errors = await prepared(page, 'Warm-up');
-  await page.locator('#viewSw [data-view="plan"]').click();
+  await page.locator('#prepSw [data-view="plan"]').click();
   await page.locator('#plan [data-p="build"]').first().click();
   await page.waitForFunction(() => document.querySelectorAll('#plan .ptr').length > 0);
   const tr = page.locator('#plan .ptr').first();

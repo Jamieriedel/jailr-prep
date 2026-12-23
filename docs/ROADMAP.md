@@ -50,6 +50,19 @@ Außer der Reihe (Stufe 1 bleibt „Jetzt dran“), weil Jamie es ausdrücklich 
 | M2 | **Performance am iPhone** | Bühnenansicht am Handy ohne Kopfzeile und Tabs: hochkant ein Deck groß (Deck 1/2 oder wischen), quer beide Decks nebeneinander. Schalter „Anzeige“ blendet die Touch-Bedienung aus und zeigt beide Decks groß, für das Spielen mit Controller. Modus-Menü (☰) in der Deck-Leiste. Eigenes Design. | ✅ 22.12.2026 |
 | M3 | **Stick und FLX4 am iPhone** | Gleiche native Hülle wie fürs iPad (Ordnerzugriff, CoreMIDI). Hardware: USB-C-Hub, vermutlich mit eigener Stromversorgung. | wartet auf Apple-Konto |
 
+### Ideen aus dem Vergleich mit SPUN (22.12.2026)
+
+Jamie: „übernimm alles, was Sinn ergibt“. SPUN ist eine Box mit Touchscreen hinter dem Controller, die rekordbox-Sticks ohne Laptop spielt. Eine Vorbereitung hat sie nicht.
+
+| Idee | Stand |
+|---|---|
+| Passende Tonart leuchtet im Deck-Browser grün (gleicher Key, ±1, Parallele; folgt der Tonhöhe ohne Keylock) | ✅ 22.12.2026 |
+| Wellenform-Farben zum Auswählen: Klassisch, RGB, Farbenblind (Okabe-Ito Blau/Gelb/Weiß), Einfarbig. Menü „Optionen“ in Performance | ✅ 22.12.2026 |
+| Mehr Beat-FX (heute Echo und Hall): Filter-Sweep, Flanger, Roll, Ping-Pong | Vorschlag, eigener PR |
+| Kurven für Crossfader (scharf fürs Scratchen) und Kanal-Fader | Vorschlag, klein |
+| Zwei Sticks gleichzeitig | erst mit der nativen Hülle sinnvoll |
+| 4 Decks, RMX-Drum-Sektion | bewusst nicht: FLX4 hat 2 Kanäle, passt nicht zum Zielbild |
+
 ### Kurs-Check 07.12.2026
 
 | Teil des Zielbilds | Stand | Was fehlt |

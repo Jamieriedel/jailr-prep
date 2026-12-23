@@ -17,6 +17,8 @@ export function keyRel(a, b) {
   if ((a.l === 'A' && d === 3) || (a.l === 'B' && d === 9)) return { name: 'Diagonal', q: 0.55 };
   return null;
 }
+/** Passt der Key so gut, dass der Browser ihn grün zeigt? Gleicher Key, ±1 oder Parallele (Moll/Dur). */
+export const keyFits = (a, b) => { const r = keyRel(a, b); return !!r && r.q >= 0.85; };
 /** Key nach Tempo-Änderung ohne Keylock: ein Halbton = 7 Schritte im Camelot-Rad. */
 export function shiftKey(k, rate) {
   if (!k) return null;

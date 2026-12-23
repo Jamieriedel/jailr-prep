@@ -6,18 +6,20 @@
 // Die App gibt ihre Helfer über initDecks() herein, dieses Modul greift nicht selbst auf state & Co. zu.
 import { beatPos, beatTime, snapBeat, bpmAt, jumpBeats, loopBeats, syncRate, alignPhase, tempoPct, waveBands, heardPos } from '../core/play/deck.js';
 import { wavFromChunks, cueSheet } from '../core/play/engine.js';
-import { matchScore, shiftKey } from '../core/play/match.js';
+import { matchScore, shiftKey, keyFits } from '../core/play/match.js';
+import { WAVE_COLORS, waveColors } from '../core/play/colors.js';
 import { audioContext, loadWorklet, workletNode, outputChannels, setOutputChannels, outputDelay, keepAwake, download } from '../platform/index.js';
 import DECK_WORKLET from 'virtual:deck-worklet';
 
 let A = null; // Helfer der App
 const JUMPS = [1, 2, 4, 8, 16, 32], RANGES = [0.06, 0.08, 0.16, 0.5], ZOOMS = [4, 8, 16, 32], FXB = [0.5, 0.75, 1, 2];
-const COL = { lo: [61, 125, 255], mi: [255, 154, 31], hi: [240, 240, 236] };
 const PREF_KEY = 'jailr-decks';
 const DK = { one: 1, disp: false, optOpen: false, on: false, zoom: 8, jump: 4, sel: null, xf: 0.5, raf: 0, ui: false, match: false, played: new Set(),
-  q: true, ag: true, out: 'auto', cm: 0, lat: 0, fx: { type: 'echo', beats: 0.75, lvl: 0.5, on: false }, rec: null, last: null };
-try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); for (const k of ['zoom', 'jump', 'q', 'ag', 'out', 'cm', 'lat', 'disp']) if (k in p) DK[k] = p[k]; if (p.fx) Object.assign(DK.fx, p.fx, { on: false }); } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: DK.zoom, jump: DK.jump, q: DK.q, ag: DK.ag, out: DK.out, cm: DK.cm, lat: DK.lat, disp: !!DK.disp, fx: { type: DK.fx.type, beats: DK.fx.beats, lvl: DK.fx.lvl } })); } catch (e) {} };
+  q: true, ag: true, out: 'auto', cm: 0, lat: 0, wc: 'classic', fx: { type: 'echo', beats: 0.75, lvl: 0.5, on: false }, rec: null, last: null };
+try { const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); for (const k of ['zoom', 'jump', 'q', 'ag', 'out', 'cm', 'lat', 'disp', 'wc']) if (k in p) DK[k] = p[k]; if (p.fx) Object.assign(DK.fx, p.fx, { on: false }); } catch (e) {}
+let COL = waveColors(DK.wc); // Farben der Wellenform (lo/mi/hi), wählbar im Menü
+const wcLegend = () => ['lo', 'mi', 'hi'].map((b, i) => `<span><i style="background:rgb(${COL[b].join(',')})"></i>${['Bass', 'Mitten', 'Höhen'][i]}</span>`).join('');
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ zoom: DK.zoom, jump: DK.jump, q: DK.q, ag: DK.ag, out: DK.out, cm: DK.cm, lat: DK.lat, disp: !!DK.disp, wc: DK.wc, fx: { type: DK.fx.type, beats: DK.fx.beats, lvl: DK.fx.lvl } })); } catch (e) {} };
 const mkDeck = (n) => ({ n, id: null, t: null, a: null, ct: null, buf: null, wave: null, ov: null, off: 0, rate: 1, bend: 0, range: 0.08, keylock: true, slip: false,
   tempo: 0.5, cue: 0, hold: false, loop: null, sync: false, on: false, rep: { p: 0, at: 0 }, cmdAt: 0, hAt: 0, vol: 1, trim: 0.5, eq: { hi: 0.5, mid: 0.5, low: 0.5 }, filt: 0.5, pfl: false,
   loading: false, bendT: 0, jogTouch: false, shift: false, playedFor: 0, recLogged: false, n2: null });
@@ -294,6 +296,8 @@ async function recToggle() {
 
 /* ---------- Browser ---------- */
 function ref() { const m = masterDeck(); return m && m.t ? m : null; }
+/** Key des laufenden Tracks, so wie er gerade klingt (ohne Keylock mit dem Tempo verschoben). Danach leuchten passende Tracks grün. */
+function refKey() { const r = ref(); return r && r.t.key ? (r.keylock ? r.t.key : shiftKey(r.t.key, speed(r))) : null; }
 function list() {
   const l = A.state.view.map((id) => A.state.tracks.get(id)).filter(Boolean);
   const r = ref(); if (!DK.match || !r) return l.map((t) => ({ t }));
@@ -344,12 +348,14 @@ function topHtml() {
   <div class="seg2 dkone" role="group" aria-label="Deck zeigen">${[1, 2].map((n) => `<button data-one="${n}" class="${DK.one === n ? 'on' : ''}" aria-pressed="${DK.one === n}" aria-label="Deck ${n} zeigen">${n}</button>`).join('')}</div>
   <button class="tb sm ${DK.disp ? 'on' : ''}" data-disp aria-pressed="${!!DK.disp}" title="Anzeige: nur Wellenform, Zeit, Tempo, Key und Cues, groß. Bedienen über den Controller.">Anzeige</button>
   <button class="tb sm ${DK.q ? 'on' : ''}" data-q title="Quantize: Cues, Loops und Sprünge rasten auf den Beat ein">Q</button>
-  <details class="dkopt" ${DK.optOpen ? 'open' : ''}><summary class="tb sm" title="Lautstärke, Kopfhörer und Latenz">Audio <span aria-hidden="true">▾</span></summary><div class="dkpop">
+  <details class="dkopt" ${DK.optOpen ? 'open' : ''}><summary class="tb sm" title="Lautstärke, Kopfhörer, Latenz und Wellenform-Farben">Optionen <span aria-hidden="true">▾</span></summary><div class="dkpop">
   <div class="dkprow"><div><b>Auto-Gain</b><small>Alle Tracks gleich laut, aus der Analyse</small></div><button class="tb sm ${DK.ag ? 'on' : ''}" data-agt title="Auto-Gain: alle Tracks gleich laut (aus der Analyse)">${DK.ag ? 'An' : 'Aus'}</button></div>
   <label class="dkout">Kopfhörer <select data-out><option value="auto" ${DK.out === 'auto' ? 'selected' : ''}>Automatisch (${outputChannels() >= 4 ? '4 Kanäle erkannt' : 'Stereo'})</option><option value="split" ${DK.out === 'split' ? 'selected' : ''}>Split: links Master, rechts Kopfhörer</option><option value="off" ${DK.out === 'off' ? 'selected' : ''}>Aus (nur Master)</option></select></label>
   <label class="dkout">Cue-Mix <input type="range" min="0" max="1" step="0.05" value="${DK.cm}" data-cm aria-label="Kopfhörer: Vorhören bis Master" ${om === 'off' ? 'disabled' : ''}></label>
   <label class="dkout" title="Ausgleich für die Verzögerung bis zur Box (z. B. Bluetooth): Wellenform und Zeit laufen mit dem Ton. Der Browser meldet ${Math.round(outputDelay() * 1000)} ms, hier kommt deine Korrektur dazu.">Latenz ${Math.round(outputDelay() * 1000)} ms + <input type="number" min="-100" max="500" step="5" value="${DK.lat}" data-lat aria-label="Latenz-Korrektur in Millisekunden"> ms</label>
-  <small class="dkphint">Latenz nur ändern, wenn Bild und Ton auseinanderlaufen, z. B. mit Bluetooth-Box.</small></div></details>
+  <small class="dkphint">Latenz nur ändern, wenn Bild und Ton auseinanderlaufen, z. B. mit Bluetooth-Box.</small>
+  <label class="dkout" title="Farben für Bass, Mitten und Höhen. „Farbenblind“ ist bei Rot-Grün-Schwäche gut zu unterscheiden, „Einfarbig“ geht nur über die Helligkeit.">Wellenform <select data-wc>${Object.entries(WAVE_COLORS).map(([id, p]) => `<option value="${id}" ${DK.wc === id ? 'selected' : ''}>${p.name}</option>`).join('')}</select></label>
+  <div class="dkwcl" aria-hidden="true">${wcLegend()}</div></div></details>
   <span class="sp"></span>
   ${rd ? `<span class="pnote">Aufnahme: ${rd.sec < 60 ? Math.round(rd.sec) + ' s' : Math.round(rd.sec / 60) + ' min'}, ${rd.n} Tracks${rd.sec < 5 ? ', zu kurz für Set Master' : ''}</span>${rd.sec < 5 ? '' : '<button class="btn sm" data-rec-sm>In Set Master öffnen</button>'}<button class="btn sm ghost" data-rec-dl>Speichern</button>` : ''}
   <button class="tb sm rec ${r ? 'on' : ''}" data-rec title="Mix aufnehmen (WAV mit Trackliste)">● ${r ? '<span class="dkrt">0:00</span>' : 'REC'}</button></div>`;
@@ -361,8 +367,8 @@ function showOne(n) { // welches Deck am Handy hochkant groß zu sehen ist
 function renderBrowser() {
   const el = $('#dkList'); if (!el) return; const e = A.esc;
   if (!DK.sel || !A.state.tracks.has(DK.sel)) DK.sel = A.state.focus || A.state.view[0] || null;
-  const r = ref();
-  el.innerHTML = list().map(({ t, m }) => `<div class="dkr ${t.id === DK.sel ? 'sel' : ''} ${D.some((d) => d.id === t.id) ? 'ld' : ''} ${DK.played.has(t.id) ? 'pl' : ''}" data-id="${e(t.id)}"><span class="ti"><b>${DK.played.has(t.id) ? '✓ ' : ''}${e(t.title)}</b><span>${e(t.artist || '')}${m ? ` · <span class="why">${m.key ? e(m.key.name) : 'Key reibt'}${m.gap != null ? `, ${m.gap > 0 ? '+' : ''}${m.gap.toFixed(1)} %` : ''}</span>` : ''}</span></span>${m ? `<span class="sc" style="--s:${m.score}">${m.score}</span>` : '<span></span>'}${kc(t)}<span class="bp">${t.bpm ? t.bpm.toFixed(1) : '–'}</span><span class="en">${t.analysis ? '' : '<i>nicht analysiert</i>'}</span><button class="btn sm" data-ld="1" aria-label="Auf Deck 1">1</button><button class="btn sm" data-ld="2" aria-label="Auf Deck 2">2</button></div>`).join('') || '<p class="pnote">Keine Tracks in dieser Playlist.</p>';
+  const r = ref(), rk = refKey(); DK.rk = rk ? rk.n + rk.l : '';
+  el.innerHTML = list().map(({ t, m }) => `<div class="dkr ${t.id === DK.sel ? 'sel' : ''} ${rk && keyFits(rk, t.key) ? 'kf' : ''} ${D.some((d) => d.id === t.id) ? 'ld' : ''} ${DK.played.has(t.id) ? 'pl' : ''}" data-id="${e(t.id)}"><span class="ti"><b>${DK.played.has(t.id) ? '✓ ' : ''}${e(t.title)}</b><span>${e(t.artist || '')}${m ? ` · <span class="why">${m.key ? e(m.key.name) : 'Key reibt'}${m.gap != null ? `, ${m.gap > 0 ? '+' : ''}${m.gap.toFixed(1)} %` : ''}</span>` : ''}</span></span>${m ? `<span class="sc" style="--s:${m.score}">${m.score}</span>` : '<span></span>'}${kc(t)}<span class="bp">${t.bpm ? t.bpm.toFixed(1) : '–'}</span><span class="en">${t.analysis ? '' : '<i>nicht analysiert</i>'}</span><button class="btn sm" data-ld="1" aria-label="Auf Deck 1">1</button><button class="btn sm" data-ld="2" aria-label="Auf Deck 2">2</button></div>`).join('') || '<p class="pnote">Keine Tracks in dieser Playlist.</p>';
   const h = $('#dkMatch'); if (h) { h.classList.toggle('on', DK.match); h.textContent = DK.match && r ? `Passend zu Deck ${r.n}` : 'Was passt?'; }
 }
 export function render() {
@@ -386,6 +392,7 @@ function tick(dt) { // Verlauf (gespielt nach 30 s), Sync folgt, FX-Tempo, Aufna
     if (d.on && d.t) { d.playedFor += dt; if (d.playedFor > 30 && !DK.played.has(d.t.id)) { DK.played.add(d.t.id); renderBrowser(); } }
     if (d.sync && other(d).on && d.a && other(d).a && Math.abs(d.rate - syncRate(bpm(other(d)) * speed(other(d)), bpm(d), d.range)) > 1e-4) syncTo(d, false);
   }
+  { const rk = refKey(); if ((rk ? rk.n + rk.l : '') !== DK.rk) renderBrowser(); } // anderer Track oder Tonhöhe: grüne Markierung nachziehen
   if (DK.fx.on) fxApply();
   const rt = $('.dkrt'); if (rt && DK.rec) { const s = DK.rec.frames / ctx().sampleRate; rt.textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 }
@@ -551,6 +558,7 @@ function bindUi() {
     if (x.dataset.vol) { const dd = D[+x.dataset.vol - 1]; dd.vol = +x.value; mixApply(dd); }
     if (x.dataset.flt) { const dd = D[+x.dataset.flt - 1]; dd.filt = +x.value; mixApply(dd); }
     if (x.dataset.eq) { const [n, k] = x.dataset.eq.split(':'), dd = D[+n - 1]; dd.eq[k] = +x.value; mixApply(dd); }
+    if (x.matches('[data-wc]')) { DK.wc = WAVE_COLORS[x.value] ? x.value : 'classic'; COL = waveColors(DK.wc); D.forEach((d) => { d.ov = null; }); savePrefs(); const l = $('.dkwcl', s); if (l) l.innerHTML = wcLegend(); }
     if (x.matches('[data-lat]')) { const v = Math.round(+x.value); DK.lat = Number.isFinite(v) ? Math.max(-100, Math.min(500, v)) : 0; savePrefs(); }
     if (x.matches('[data-cm]')) { DK.cm = +x.value; if (G.cueA) { G.cueA.gain.value = 1 - DK.cm; G.cueB.gain.value = DK.cm; } savePrefs(); }
     if (x.matches('[data-fxl]')) { DK.fx.lvl = +x.value; fxApply(); savePrefs(); }

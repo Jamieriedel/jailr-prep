@@ -93,7 +93,8 @@ function routing() {
   G.cueA.gain.value = 1 - DK.cm; G.cueB.gain.value = DK.cm;
 }
 const eqDb = (v) => (v <= 0.5 ? (v - 0.5) * 2 * 30 : (v - 0.5) * 2 * 6); // links −30 dB (fast weg), rechts +6 dB
-const agDb = (d) => (DK.ag && d.a && Number.isFinite(d.a.lufs) ? Math.max(-12, Math.min(12, -9 - d.a.lufs)) : 0);
+// Eigene Gain-Korrektur des Tracks (t.manual.gain, im Prep-Detail gesetzt) hat Vorrang, sonst Auto-Gain aus der Analyse
+const agDb = (d) => (Number.isFinite(d.t?.manual?.gain) ? d.t.manual.gain : DK.ag && d.a && Number.isFinite(d.a.lufs) ? Math.max(-12, Math.min(12, -9 - d.a.lufs)) : 0);
 function mixApply(d) {
   const n = d.nodes; if (!n) return;
   const t = now(), set = (p, v) => p.setTargetAtTime(v, t, 0.012);
@@ -349,7 +350,7 @@ function topHtml() {
   <button class="tb sm ${DK.disp ? 'on' : ''}" data-disp aria-pressed="${!!DK.disp}" title="Anzeige: nur Wellenform, Zeit, Tempo, Key und Cues, groß. Bedienen über den Controller.">Anzeige</button>
   <button class="tb sm ${DK.q ? 'on' : ''}" data-q title="Quantize: Cues, Loops und Sprünge rasten auf den Beat ein">Q</button>
   <details class="dkopt" ${DK.optOpen ? 'open' : ''}><summary class="tb sm" title="Lautstärke, Kopfhörer, Latenz und Wellenform-Farben">Optionen <span aria-hidden="true">▾</span></summary><div class="dkpop">
-  <div class="dkprow"><div><b>Auto-Gain</b><small>Alle Tracks gleich laut, aus der Analyse</small></div><button class="tb sm ${DK.ag ? 'on' : ''}" data-agt title="Auto-Gain: alle Tracks gleich laut (aus der Analyse)">${DK.ag ? 'An' : 'Aus'}</button></div>
+  <div class="dkprow"><div><b>Auto-Gain</b><small>Alle Tracks gleich laut, aus der Analyse. Eine eigene Gain-Korrektur am Track hat Vorrang.</small></div><button class="tb sm ${DK.ag ? 'on' : ''}" data-agt title="Auto-Gain: alle Tracks gleich laut (aus der Analyse)">${DK.ag ? 'An' : 'Aus'}</button></div>
   <label class="dkout">Kopfhörer <select data-out><option value="auto" ${DK.out === 'auto' ? 'selected' : ''}>Automatisch (${outputChannels() >= 4 ? '4 Kanäle erkannt' : 'Stereo'})</option><option value="split" ${DK.out === 'split' ? 'selected' : ''}>Split: links Master, rechts Kopfhörer</option><option value="off" ${DK.out === 'off' ? 'selected' : ''}>Aus (nur Master)</option></select></label>
   <label class="dkout">Cue-Mix <input type="range" min="0" max="1" step="0.05" value="${DK.cm}" data-cm aria-label="Kopfhörer: Vorhören bis Master" ${om === 'off' ? 'disabled' : ''}></label>
   <label class="dkout" title="Ausgleich für die Verzögerung bis zur Box (z. B. Bluetooth): Wellenform und Zeit laufen mit dem Ton. Der Browser meldet ${Math.round(outputDelay() * 1000)} ms, hier kommt deine Korrektur dazu.">Latenz ${Math.round(outputDelay() * 1000)} ms + <input type="number" min="-100" max="500" step="5" value="${DK.lat}" data-lat aria-label="Latenz-Korrektur in Millisekunden"> ms</label>
@@ -508,7 +509,7 @@ function draw() {
     el.classList.toggle('on', d.on); $('[data-cue]', el).classList.toggle('on', !!d.buf && !d.on);
     for (const b of $$('[data-tg]', el)) b.classList.toggle('on', !!d[b.dataset.tg]);
     $$('[data-loop]', el).forEach((b) => b.classList.toggle('on', +b.dataset.loop > 0 && loopLen(d) === +b.dataset.loop));
-    const ag = $(`[data-ag="${d.n}"]`); if (ag) { const v = agDb(d); ag.textContent = d.a && DK.ag ? `AG ${v > 0 ? '+' : ''}${v.toFixed(1)} dB` : ''; }
+    const ag = $(`[data-ag="${d.n}"]`); if (ag) { const v = agDb(d); const own = Number.isFinite(d.t?.manual?.gain); ag.textContent = d.a && (DK.ag || own) ? `${own ? 'Gain' : 'AG'} ${v > 0 ? '+' : ''}${v.toFixed(1)} dB` : ''; }
   }
 }
 

@@ -9,6 +9,7 @@ test('Rezept und Regeln im Anpassen-Bereich', async ({ page }) => {
   await page.locator(`#main tr.r[data-id="${id}"]`).click();
   await page.locator('#dActs [data-act="adj"], [data-act="adj"]').first().click();
   const adj = page.locator('#dAdj');
+  await adj.locator('.adjmore summary').click(); // Regeln, Kopplung und Rezepte sind eingeklappt
   await expect(adj.locator('[data-rcp="auto"]')).toHaveClass(/on/);
 
   // H wählen, Rezept „Standard“: H am Outro-Start, G 64 Beats davor
@@ -64,6 +65,7 @@ test('Highlight-Loops auf C und E landen als Hot-Cue-Loop im XML', async ({ page
   await page.locator(`#main tr.r[data-id="${id}"]`).click();
   await page.locator('[data-act="adj"]').first().click();
   const adj = page.locator('#dAdj');
+  await adj.locator('.adjmore summary').click(); // Regeln, Kopplung und Rezepte sind eingeklappt
   // C ist frei: Pad zeigt nichts, Anpassen bietet „An Erster Drop hängen“
   await page.locator('[data-jump="H1"]').click();
   await expect(adj).toContainText('nicht gesetzt');
@@ -99,6 +101,7 @@ test('Standard-Rezept aus den Einstellungen, eigenes Rezept speichern und lösch
   await page.locator(`#main tr.r[data-id="${id}"]`).click();
   await page.locator('[data-act="adj"]').first().click();
   const adj = page.locator('#dAdj');
+  await adj.locator('.adjmore summary').click(); // Regeln, Kopplung und Rezepte sind eingeklappt
   await page.locator('[data-jump="F"]').click();
   await expect(adj.locator('.rrow .nm .rst', { hasText: 'Standard' })).toBeVisible();
   await expect(adj.locator('[data-rcp="kurz"]')).toHaveClass(/on/);
@@ -133,6 +136,7 @@ test('Cue-Paare koppeln: A liegt 8 Takte vor B, B verschieben zieht A mit, für 
   await page.locator(`#main tr.r[data-id="${id}"]`).click();
   await page.locator('#dActs [data-act="adj"], [data-act="adj"]').first().click();
   const adj = page.locator('#dAdj');
+  await adj.locator('.adjmore summary').click(); // Regeln, Kopplung und Rezepte sind eingeklappt
   await page.locator('[data-jump="B"]').click();
   await adj.locator('[data-cp="8"]').click();
   expect((await manual()).rule.A).toEqual({ a: 'B', o: -32 });

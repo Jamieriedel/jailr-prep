@@ -4,7 +4,7 @@ import { enc16, cat, u32, b64e, b64d, asc, be32 } from '../bytes.js';
 import { CAM2KEY } from '../keys.js';
 import { HOT, HLC, CUE } from '../constants.js';
 import { S } from '../settings.js';
-import { cueTimes, slotState, blocked, isOurLoop, validate, needsConfirm, cuesOn } from '../cues/plan.js';
+import { cueTimes, slotState, blocked, isHl, isOurLoop, validate, needsConfirm, cuesOn } from '../cues/plan.js';
 
 export function tag(name,payload){const p=payload instanceof Uint8Array?payload:enc16(String(payload));const b=new Uint8Array(8+p.length);for(let i=0;i<4;i++)b[i]=name.charCodeAt(i);new DataView(b.buffer).setUint32(4,p.length);b.set(p,8);return b}
 export function seratoLoc(path){let m=path.match(/^\/Volumes\/([^/]+)\/(.*)$/);if(m)return{vol:m[1],rel:m[2]};m=path.match(/^([A-Za-z]):\/(.*)$/);if(m)return{vol:m[1].toUpperCase()+'-Laufwerk',rel:m[2]};return{vol:'Systemlaufwerk',rel:path.replace(/^\//,'')}}
@@ -15,7 +15,7 @@ export function dbBytes(tracks,pathOf){const parts=[tag('vrsn','2.0/Serato Scrat
     if(t.artist)f.push(tag('tart',t.artist));if(t.album)f.push(tag('talb',t.album));if(t.genre)f.push(tag('tgen',t.genre));if(t.bpm)f.push(tag('tbpm',t.bpm.toFixed(2)));if(t.key)f.push(tag('tkey',CAM2KEY[t.cam]||t.keyRaw));
     if(t.dur)f.push(tag('tlen',`${String(Math.floor(t.dur/60)).padStart(2,'0')}:${String(Math.floor(t.dur%60)).padStart(2,'0')}.00`));f.push(tag('tadd',String(now)),tag('uadd',u32(now)),tag('bmis',new Uint8Array([0])));parts.push(tag('otrk',cat(f)))}
   return cat(parts)}
-export const SER_COL={A:[0x00,0xCC,0x00],B:[0x88,0x00,0xCC],D:[0x00,0xCC,0xCC],X:[0x00,0x88,0xCC],F:[0xCC,0x88,0x00],G:[0xCC,0x00,0x00],O:[0xCC,0x00,0x00]};
+export const SER_COL={A:[0x00,0xCC,0x00],B:[0x88,0x00,0xCC],D:[0x00,0xCC,0xCC],X:[0x00,0x88,0xCC],F:[0xCC,0x88,0x00],G:[0xCC,0x00,0x00],H1:[0xCC,0x00,0x88],H2:[0xCC,0xCC,0x00],O:[0xCC,0x00,0x00]};
 export function readM2(data){ // data = GEOB payload after the descriptor → entries [{name,data}]
   if(!data||data.length<3||data[0]!==1||data[1]!==1)return[];let end=data.indexOf(0,2);if(end<0)end=data.length;
   const p=b64d(new TextDecoder().decode(data.subarray(2,end)));if(p[0]!==1||p[1]!==1)return[];const out=[];let i=2;
@@ -42,7 +42,13 @@ export function seratoEntries(t,existing){
     else if(li<8){loops.set(li,loopEntry(li,ct.L0*1000,ct.L1*1000,`${CUE.L.name} ${ct.c.LB} Beats`));wrote++}
     // highlight loops C/E: Serato keeps loops apart from hot cues, so they become saved loops next to the emergency loop
     const lname=e=>new TextDecoder().decode(e.data.subarray(20));
-    for(const k of HLC){if(ct[k]==null||slotState(t,k)==='kept'||blocked(t,ct,k))continue;let j=[...loops.entries()].find(([,e])=>lname(e).startsWith(CUE[k].name));j=j?j[0]:0;while(j<8&&loops.has(j)&&!lname(loops.get(j)).startsWith(CUE[k].name))j++;
+    for(const k of HLC){if(ct[k]==null||slotState(t,k)==='kept'||blocked(t,ct,k))continue;
+      const idx=CUE[k].num,mine=cues.has(idx)&&new TextDecoder().decode(cues.get(idx).data).includes(CUE[k].name);
+      if(!isHl(ct,k)){ // ohne Loop: normaler Hot Cue auf Platz C bzw. E, der eigene alte Loop verschwindet
+        for(const[j,e]of[...loops])if(lname(e).startsWith(CUE[k].name))loops.delete(j);
+        if(cues.has(idx)&&!mine&&!S.overwrite&&!t.marks.some(m=>m.num===idx))continue;cues.set(idx,cueEntry(idx,ct[k]*1000,SER_COL[k],CUE[k].name));wrote++;continue}
+      if(mine)cues.delete(idx);
+      let j=[...loops.entries()].find(([,e])=>lname(e).startsWith(CUE[k].name));j=j?j[0]:0;while(j<8&&loops.has(j)&&!lname(loops.get(j)).startsWith(CUE[k].name))j++;
       if(j<8){loops.set(j,loopEntry(j,ct[k]*1000,ct[k+'e']*1000,`${CUE[k].name} ${ct.c.HB[k]} Beats`));wrote++}}}
   const col=keep.find(e=>e.name==='COLOR')||{name:'COLOR',data:new Uint8Array([0,0xff,0xff,0xff])};
   const rest=keep.filter(e=>e.name!=='COLOR');

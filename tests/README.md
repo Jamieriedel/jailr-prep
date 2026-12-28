@@ -49,6 +49,7 @@ npm run test:e2e
 | `screens` | Screenshots von Start, Tracks mit Detail und Set-Planer (Desktop 1440×900 und iPad quer 1194×834) und Set Master. Bilder in `tests/e2e/screens.spec.js-snapshots/`. Nur lokal, nicht in der CI (der GitHub-Runner rendert Schrift minimal anders). Gewollte Änderung am Aussehen: `npx playwright test screens --update-snapshots`, Bilder im PR zeigen |
 | `set-sortieren` | Ganze Playlist ins Set, Mehrfach-Sortierung, Rückgängig, Neuladen, Export in genau dieser Reihenfolge als eigene Datei, Camelot-Anzeige. Mit Jamies echter, anonymisierter Collection |
 | `xml-wechseln` | XML mit nur einer Wiedergabeliste, danach die nächste XML: offenes Set wird abgelegt, nichts geht verloren. m3u8/txt führen zu einer Erklärung |
+| `cue-setzen` | Pads auf die Welle ziehen, nächster Cue nach N Takten, Entfernen, Doppelklick, C ohne Loop im Export, Set-Liste mit Track davor und danach |
 | `real-data` | Jamies anonymisierte Collection lädt vollständig und genau wie in v4.0 (Golden File `real-collection.json`: Grids, Cues, Playlists). Nur wenn `tests/fixtures/real/collection-anon.xml` da ist |
 
 **Ordnerzugriff im Test:** `fake-fs.js` stellt `showDirectoryPicker`/`showSaveFilePicker` bereit und legt alles in einen Temp-Ordner. Im Test: `const fake = await installFakeFs(page, sandbox({...}))`, `openApp(page, { pickers: true })`, dann vor jedem Dialog `fake.pick('dir' | 'save', 'relativer/pfad')`. Danach prüft der Test die Bytes mit `fake.read(...)`. Nicht im Test: die echte Rückfrage von Chrome nach Schreibrechten.

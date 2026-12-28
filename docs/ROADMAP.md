@@ -59,6 +59,8 @@ Außer der Reihe (Stufe 1 bleibt „Jetzt dran“), weil Jamie es ausdrücklich 
 | S3 | **Camelot überall** | Anzeige nur noch 1A–12B, mehr Schreibweisen erkannt. | ✅ 28.12.2026 |
 | S4 | **Planer bei großen Pools** | 480 min aus 10.000 Tracks: 23,7 s → 2,7 s. Aus 661 Tracks: 14,4 s → 2,9 s. | ✅ 28.12.2026 |
 | S5 | **Set als eigene XML** | Überschreibt nicht mehr automatisch die `WAVR.xml`. | ✅ 28.12.2026 |
+| S8 | **Cues setzen als Hauptfunktion** | Pads ziehen, nächster Cue nach N Takten, Hier setzen, Entfernen, C/E ohne Loop. Regeln und Rezepte eingeklappt. | ✅ 28.12.2026 |
+| S9 | **Erst das Set, dann die Cues** | Aktuelles Set als Liste, Track davor und danach, Übergang anhören. Einzelne Tracks vorbereiten geht wie bisher. | ✅ 28.12.2026 |
 | S6 | **Nach Hinzufügedatum** (`DateAdded`) sortieren und filtern | Neue Tracks zuerst. | offen |
 | S7 | **Analysedaten auslagern** (P2-Vorschlag oben) | Weniger Arbeitsspeicher bei großen Libraries. | offen, braucht Jamies Okay |
 

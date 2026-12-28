@@ -41,6 +41,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - **Übergänge anhören:** jeder Übergang im Set-Planer im Takt gemixt, Bass Swap auf B, Ausstieg auf H oder F, Lautheit angeglichen
 - **Klang-Karte:** ähnlich klingende Tracks liegen beieinander (t-SNE auf den Fingerabdrücken der Analyse)
 - **Offline:** als App installierbar (`pwa/`), Analyse auf allen Prozessorkernen
+- **Als Mac-App:** eigenes Fenster und Dock-Symbol über „App installieren“, ohne App Store. Anleitung, auch zum Weitergeben: `docs/INSTALLIEREN.md`
 - **Problemliste (CSV)** mit allem, was nicht automatisch ging, und was zu tun ist
 
 ## Zwei Wege rein

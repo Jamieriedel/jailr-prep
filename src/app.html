@@ -725,6 +725,38 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
   .decks .tb{width:48px;height:48px}
   .decks .dkpads .pad{height:30px}
 }
+
+/* ===== Mac-App: Laptop-Höhen, installiertes Fenster ===== */
+html{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none}input,textarea,.modal .body,.tn,.ta{-webkit-user-select:text;user-select:text}
+.instp{margin:0 0 6px;color:var(--smoke);line-height:1.6}.instp b{color:var(--bone)}
+@media (min-width:761px) and (min-height:501px) and (max-height:1000px) and (hover:hover) and (pointer:fine){
+  body{grid-template-rows:52px auto minmax(min(120px,18vh),1fr) auto 32px}
+  .bar{padding:10px 20px;gap:8px 10px}
+  #rail button{min-height:56px}
+  .hero{margin-bottom:36px}.hero h1{font-size:clamp(34px,3.4vw,48px);margin-bottom:12px}.hero p{margin-bottom:18px;line-height:1.5}
+  /* Cues setzen: Liste und Kopf treten zurück, damit Welle, Lupe und Werkzeuge ohne Scrollen passen */
+  body.cueing{grid-template-rows:52px auto minmax(90px,1fr) auto 32px}
+  body.cueing .bar{flex-wrap:nowrap;padding:7px 20px}body.cueing .curpl{flex:1 1 auto;font-size:var(--fs-l);padding:0;overflow:hidden}body.cueing .bar .search{height:32px;flex:0 1 240px;min-width:120px}
+  body.cueing .tools #filt:not([data-on="1"]),body.cueing .tools #mapSw,body.cueing .tools .wk,body.cueing #btnSet{display:none}
+  .cueing .dh{padding:9px 52px 6px 18px;gap:8px 12px}.cueing #btnPlay{width:36px;height:36px}.cueing #dArt{display:none}.cueing .dh .tn{font-size:var(--fs-l)}.cueing .dh .ta{font-size:var(--fs-s)}
+  .cueing .facts{gap:16px;align-items:center}.cueing .facts>span{flex-direction:row;align-items:center;gap:7px}.cueing .facts b{font-size:15px}.cueing .facts>span>b{min-height:22px}
+  .cueing .jb{width:76px;height:44px;padding:5px 9px;grid-template-rows:none;grid-template-columns:auto auto;align-content:center;justify-content:space-between;align-items:center}
+  .cueing .setctx{padding:2px 18px 4px}.cueing .sctx{display:flex;align-items:center;gap:8px;padding:5px 11px;white-space:nowrap}.cueing .sctx small{flex:none}.cueing .sctx b{flex:0 1 auto;min-width:0}.cueing .sctx span{flex:1 1 auto;min-width:0;color:var(--dim)}
+  .cueing .sctr{max-width:none;flex-wrap:nowrap}.cueing .sctr span:not(.flag){display:none}.cueing .scnow{display:flex;align-items:baseline;align-self:center;gap:4px}
+  .cueing .tl-wrap{padding:4px 18px 6px}.cueing canvas#tl{height:118px}.cueing canvas#tlz{height:68px}.cueing .adj{gap:6px}
+}
+@media (min-width:761px) and (min-height:861px) and (max-height:1000px) and (hover:hover) and (pointer:fine){.cueing canvas#tl{height:140px}.cueing canvas#tlz{height:80px}}
+/* Installiert: Pfeil statt Hand wie in jeder Mac-App, Links behalten die Hand */
+@media (display-mode:standalone) and (pointer:fine),(display-mode:window-controls-overlay) and (pointer:fine){button,summary,label,select,.btn,.pl,.pill,.seg button,tr.r,thead th,.jb{cursor:default!important}}
+/* Titelleiste ausgeblendet: WAVR geht bis an den Rand, die drei Punkte sitzen über der Leiste links */
+@media (display-mode:window-controls-overlay){
+  header,#rail{-webkit-app-region:drag;app-region:drag}
+  header button,header input,header .seg,header .player,header .menu,header .progress,#rail button{-webkit-app-region:no-drag;app-region:no-drag}
+  header{padding-left:max(16px,calc(env(titlebar-area-x,0px) - var(--rail) + 12px));padding-right:max(16px,calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 12px))}
+}
+@media (display-mode:window-controls-overlay) and (min-width:761px){#rail{padding-top:calc(env(titlebar-area-height,0px) + 12px)}}
+@media (display-mode:window-controls-overlay) and (max-width:760px){header{padding-left:calc(env(titlebar-area-x,0px) + 12px)}}
 </style>
 </head>
 <body class="mode-prep">
@@ -745,14 +777,15 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
   <div class="progress" id="progress" role="status"><span id="progTxt"></span><div class="pbar"><i id="progBar"></i></div><button class="btn ghost" id="btnCancel">Stopp</button></div>
   <button class="btn primary" id="btnAnalyze" disabled title="Auswahl oder ganze Playlist analysieren (Enter)"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg><span id="btnAnalyzeTxt">Analysieren</span></button>
   <button class="btn ghost icon" id="btnAcc" hidden title="Konto" aria-label="Konto"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg></button>
-  <button class="btn ghost icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button class="btn sm" id="btnInstTop" hidden title="Eigenes Fenster, eigenes Symbol, startet auch offline">App installieren</button>
+  <button class="btn ghost icon" id="btnSettings" title="Einstellungen (⌘,)" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <div class="menu-wrap no-m"><button class="btn ghost icon" data-menu="helpMenu" title="Hilfe" aria-label="Hilfe" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
     <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button></div></div>
 </header>
 <aside id="side" aria-label="Playlists"></aside>
 <div class="bar" id="bar">
   <button class="curpl" id="curPl" aria-label="Playlist wählen"></button>
-  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Suchen, auch #tag bpm:120-126" title="Suchen (Taste /). Auch: #tag, bpm:120-126, key:8A, energie:3-5, farbe:rot, ist:doppelt, -wort" autocomplete="off" aria-label="Tracks durchsuchen"></label><button class="btn sm ghost" id="qSave" hidden title="Diese Suche als Smart Playlist in der Seitenleiste speichern">Als Smart Playlist</button><span class="qerr" id="qErr" role="status"></span><button class="btn sm ghost" id="qDup" hidden title="Tracks zeigen, deren Titel und Artist mehrfach vorkommen">Duplikate</button>
+  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Suchen, auch #tag bpm:120-126" title="Suchen (⌘F oder Taste /). Auch: #tag, bpm:120-126, key:8A, energie:3-5, farbe:rot, ist:doppelt, -wort" autocomplete="off" aria-label="Tracks durchsuchen"></label><button class="btn sm ghost" id="qSave" hidden title="Diese Suche als Smart Playlist in der Seitenleiste speichern">Als Smart Playlist</button><span class="qerr" id="qErr" role="status"></span><button class="btn sm ghost" id="qDup" hidden title="Tracks zeigen, deren Titel und Artist mehrfach vorkommen">Duplikate</button>
   <div class="selbar" id="selBar" role="toolbar" aria-label="Auswahl bearbeiten" hidden></div>
   <div class="tools"><div class="seg" id="filt" role="group" aria-label="Filter"></div><div class="wk" id="warnK"></div>
   <div class="cuebar" id="cueBar"></div>

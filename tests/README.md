@@ -50,6 +50,7 @@ npm run test:e2e
 | `set-sortieren` | Ganze Playlist ins Set, Mehrfach-Sortierung, Rückgängig, Neuladen, Export in genau dieser Reihenfolge als eigene Datei, Camelot-Anzeige. Mit Jamies echter, anonymisierter Collection |
 | `xml-wechseln` | XML mit nur einer Wiedergabeliste, danach die nächste XML: offenes Set wird abgelegt, nichts geht verloren. m3u8/txt führen zu einer Erklärung |
 | `cue-setzen` | Pads auf die Welle ziehen, nächster Cue nach N Takten, Entfernen, Doppelklick, C ohne Loop im Export, Set-Liste mit Track davor und danach |
+| `mac` | Cue-Werkzeuge passen auf 13" und 14", App installieren, Manifest, ⌘-Tasten, Fenster ohne Titelleiste |
 | `real-data` | Jamies anonymisierte Collection lädt vollständig und genau wie in v4.0 (Golden File `real-collection.json`: Grids, Cues, Playlists). Nur wenn `tests/fixtures/real/collection-anon.xml` da ist |
 
 **Ordnerzugriff im Test:** `fake-fs.js` stellt `showDirectoryPicker`/`showSaveFilePicker` bereit und legt alles in einen Temp-Ordner. Im Test: `const fake = await installFakeFs(page, sandbox({...}))`, `openApp(page, { pickers: true })`, dann vor jedem Dialog `fake.pick('dir' | 'save', 'relativer/pfad')`. Danach prüft der Test die Bytes mit `fake.read(...)`. Nicht im Test: die echte Rückfrage von Chrome nach Schreibrechten.

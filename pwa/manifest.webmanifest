@@ -1,11 +1,19 @@
 {
  "name": "WAVR",
  "short_name": "WAVR",
- "description": "Cues, Energie, Set-Planung und Set Master für DJs. Läuft lokal im Browser.",
+ "description": "Cues, Energie, Set-Planung und Set Master für DJs. Läuft lokal auf deinem Gerät.",
  "lang": "de",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
+ "display_override": [
+  "window-controls-overlay",
+  "standalone"
+ ],
+ "categories": [
+  "music",
+  "productivity"
+ ],
  "background_color": "#0B0C0E",
  "theme_color": "#0B0C0E",
  "icons": [

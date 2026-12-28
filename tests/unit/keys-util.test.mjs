@@ -20,6 +20,10 @@ test('parseKey: Camelot, Open Key, Notennamen, Schreibweisen', () => {
   assert.equal(k('13A'), null);
   assert.equal(k(''), null);
   assert.equal(k('xyz'), null);
+  for (const [w, x] of Object.entries({ '08a': '8A', '01m': '8A', am: '8A', a: '11B', 'A min.': '8A', Amin: '8A', Cmaj: '8B', 'D♭ minor': '12A', 'Am / 8A': '8A', '8A - Am': '8A', '4B (Ab)': '4B',
+    'A-Moll': '8A', Amoll: '8A', 'H-Moll': '10A', 'B-Dur': '6B', 'Es-Dur': '5B', 'Cis-Moll': '12A', 'Fis Dur': '2B', 'As-Moll': '1A', 'Des-Dur': '3B', 'E#m': '4A', 'B#': '8B', Fb: '12B', Cbm: '10A' })) assert.equal(k(w), x, w);
+  for (const w of ['A foo', 'mixed', '0A', 'All', '13m', '-']) assert.equal(k(w), null, w);
+  for (const [c, n] of Object.entries(CAM2KEY)) { assert.equal(k(n), c); assert.equal(k(c.toLowerCase()), c); }
   assert.equal(CAM2KEY['8A'], 'Am');
 });
 

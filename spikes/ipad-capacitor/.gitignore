@@ -1,0 +1,6 @@
+node_modules/
+ios/
+www/spike.js
+package-lock.json
+build/
+ci-out/

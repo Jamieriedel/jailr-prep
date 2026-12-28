@@ -1,5 +1,8 @@
 dist/
 .DS_Store
+tests/fixtures/private/
 node_modules/
-docs/screens/ci/
-docs/screens/aktuell/
+tests/fixtures/generated/
+test-results/
+playwright-report/
+build/

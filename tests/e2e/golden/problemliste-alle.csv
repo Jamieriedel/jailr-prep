@@ -1,0 +1,4 @@
+﻿Titel;Artist;Status;Problem;Was tun
+Klick 124 Grid daneben;JAILR Fixture;Prüfen;Quantize prüfen: Grid liegt 14 ms zu früh;Mit Klick anhören, dann „Grid korrigieren“ oder in rekordbox richten.
+Ohne Grid;JAILR Fixture;Fehler;Fehler: Kein Beatgrid;Track in rekordbox analysieren (Beatgrid), Library neu exportieren.
+Datei fehlt;JAILR Fixture;Fehler;Fehler: Audiodatei nicht gefunden;Musikordner bzw. Stick (neu) verbinden. Liegt die Datei woanders, den passenden Ordner wählen.

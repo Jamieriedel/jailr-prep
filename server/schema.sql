@@ -1,4 +1,4 @@
--- JAILR Prep: Konten und Abgleich. Einmal im SQL-Editor des (EU-)Projekts ausführen.
+-- WAVR: Konten und Abgleich. Einmal im SQL-Editor des (EU-)Projekts ausführen.
 -- Jede Person sieht und ändert ausschließlich ihre eigenen Zeilen (Row Level Security).
 create table if not exists public.jailr_items (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,

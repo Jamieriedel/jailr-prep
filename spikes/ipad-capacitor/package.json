@@ -1,0 +1,11 @@
+{
+  "name": "wavr-ipad-spike",
+  "private": true,
+  "description": "iPad-Hülle (Spike, ADR-001). Nur für den Spike und die CI, nichts davon landet in der Web-App.",
+  "type": "module",
+  "dependencies": {
+    "@capacitor/core": "9.1.1",
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/ios": "9.1.1"
+  }
+}

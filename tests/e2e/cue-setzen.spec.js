@@ -156,7 +156,7 @@ test('Erst das Set, dann die Cues: Liste in Set-Reihenfolge, davor und danach, √
   // Export schl√§gt das Set vor, in der normalen Playlist gibt es keinen Streifen
   await page.locator('#viewSw [data-view="export"]').click();
   await expect(page.locator('#expv [data-scope="set"]')).toHaveClass(/on/);
-  await page.locator('#viewSw [data-view="prep"]').click();
+  await page.locator('#prepSw [data-view="prep"]').click();
   await page.locator('#side .pl', { hasText: 'Warm-up' }).last().click();
   await page.locator(`#main tr.r[data-id="${order[1]}"]`).click();
   await expect(ctx).toBeHidden();

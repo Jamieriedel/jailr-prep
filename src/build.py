@@ -13,6 +13,11 @@ js=open('build/app.js',encoding='utf-8').read()
 s=open('src/app.html',encoding='utf-8').read()
 assert s.count('__APP_JS__')==1
 s=s.replace('__APP_JS__',js.rstrip('\n'))
+# Version: Datum des letzten Commits und Prüfsumme des Bündels, damit man alt und neu unterscheiden kann
+try:day=subprocess.run(['git','log','-1','--format=%cd','--date=format:%d.%m.%Y'],capture_output=True,text=True,check=True).stdout.strip()
+except Exception:day='lokal'
+assert s.count('__BUILD__')==1
+s=s.replace('__BUILD__',day+' · '+hashlib.sha256(s.encode()).hexdigest()[:6])
 s=s.replace('__FONT__',base64.b64encode(open('src/space-grotesk-latin-wght-normal.woff2','rb').read()).decode())
 cfg=json.load(open(os.environ.get('JAILR_CONFIG','src/config.json')))
 s=csp(s.replace('__CONFIG__',json.dumps(cfg)),cfg['api'] or "'none'","blob: 'self'")

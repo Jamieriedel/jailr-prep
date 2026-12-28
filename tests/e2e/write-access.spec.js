@@ -222,7 +222,7 @@ test('Cues direkt auf den Stick: Vorschau, Sicherung, Rücklesen, eigene Cues bl
     return (await page.locator('#modal .sum b').allTextContents()).map(Number); // bekommen, aktuell, übersprungen, unbekannt
   };
   const [n] = await open();
-  expect(n).toBe(3);
+  expect(n, `Vorschau: ${await page.locator('#modal').textContent()}`).toBe(3); // sagt bei einem Fehler, warum Tracks übersprungen werden
   await page.locator('#modal [data-act="stkGo"]').click();
   await toast(page, /3 Tracks haben jetzt ihre Cues auf dem Stick\. Sicherung/);
 

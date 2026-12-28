@@ -38,6 +38,7 @@ test('iPad hochkant: Playlists als Schublade, Liste nutzt die volle Breite', asy
 // Vier Modi (22.12.2026): Prep, Performance, Export, Master stehen für sich, die Kopfzeile passt sich an.
 test('Vier Modi: Kopfzeile wechselt, Export ist eine eigene Seite, Modus bleibt gemerkt', async ({ page }) => {
   const errors = await openApp(page);
+  await page.setViewportSize({ width: 1000, height: 800 }); // Reiter in der Kopfzeile; ab 1101 px siehe mac.spec.js
   await loadCollection(page);
   const modes = page.locator('#viewSw button');
   await expect(modes).toHaveText(['Prep', 'Performance', 'Export', 'Master']);

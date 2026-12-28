@@ -109,9 +109,11 @@ export function unzip(buf) {
 export async function enableAndConfirmCues(page) {
   const ids = await page.evaluate(() => window.APP.view.filter((id) => window.APP.tracks.get(id).analysis));
   for (const id of ids) {
-    await page.locator(`#main tr.r[data-id="${id}"]`).click();
+    await page.locator(`#main tr.r[data-id="${id}"] .ti`).click(); // auf den Titel: in der Zeilenmitte kann die Cue-Anzeige liegen, die schaltet Cues aus
     await page.keyboard.press('c');
   }
+  // sofort prüfen, sonst fällt es erst viel später beim Export auf
+  expect(await page.evaluate((x) => x.filter((id) => !window.APP.tracks.get(id).manual?.cue), ids), 'Cues an und bestätigt').toEqual([]);
   return ids;
 }
 

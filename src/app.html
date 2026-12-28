@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>WAVR</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0B0C0E">
+<meta name="wavr-build" content="__BUILD__"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0B0C0E">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0C0E'/%3E%3Cpath d='M8 22V10M13 22V14M18 22V8M23 22V16' stroke='%23E9E8E4' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(data:font/woff2;base64,__FONT__) format("woff2")}
@@ -736,7 +736,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,.modal .body,.tn,.
   #rail button{min-height:56px}
   .hero{margin-bottom:36px}.hero h1{font-size:clamp(34px,3.4vw,48px);margin-bottom:12px}.hero p{margin-bottom:18px;line-height:1.5}
   /* Cues setzen: Liste und Kopf treten zurück, damit Welle, Lupe und Werkzeuge ohne Scrollen passen */
-  body.cueing{grid-template-rows:52px auto minmax(90px,1fr) auto 32px}
+  body.cueing{grid-template-rows:52px auto minmax(92px,1fr) auto 32px}
   body.cueing .bar{flex-wrap:nowrap;padding:7px 20px}body.cueing .curpl{flex:1 1 auto;font-size:var(--fs-l);padding:0;overflow:hidden}body.cueing .bar .search{height:32px;flex:0 1 240px;min-width:120px}
   body.cueing .tools #filt:not([data-on="1"]),body.cueing .tools #mapSw,body.cueing .tools .wk,body.cueing #btnSet{display:none}
   .cueing .dh{padding:9px 52px 6px 18px;gap:8px 12px}.cueing #btnPlay{width:36px;height:36px}.cueing #dArt{display:none}.cueing .dh .tn{font-size:var(--fs-l)}.cueing .dh .ta{font-size:var(--fs-s)}
@@ -757,19 +757,97 @@ body{-webkit-user-select:none;user-select:none}input,textarea,.modal .body,.tn,.
 }
 @media (display-mode:window-controls-overlay) and (min-width:761px){#rail{padding-top:calc(env(titlebar-area-height,0px) + 12px)}}
 @media (display-mode:window-controls-overlay) and (max-width:760px){header{padding-left:calc(env(titlebar-area-x,0px) + 12px)}}
+
+/* ===== Look 2 (28.12.2026): Tiefe statt Schwarz, Farbe nur aus der Musik (Cover, Key, Energie, Cues), ein weißer Knopf pro Ansicht ===== */
+@property --amb{syntax:"<color>";inherits:true;initial-value:#4a5270}
+:root{--amb0:#4a5270;--amb:#4a5270;--pane:rgba(21,23,28,.66);--edge:rgba(255,255,255,.07);--fill:rgba(255,255,255,.055);--fill2:rgba(255,255,255,.11);transition:--amb .9s ease}
+.ver{padding:8px 12px 6px;color:var(--dim);font-size:var(--fs-xs)}.ver:empty{display:none}
+#btnUpd[hidden]{display:none}
+/* Umschalter wie am Mac: aktiv = heller, nicht weiß */
+.seg{background:var(--fill);border-color:transparent}.seg button.on{background:var(--fill2);color:var(--bone);box-shadow:inset 0 0 0 1px var(--edge),0 1px 2px rgba(0,0,0,.35)}
+.btn{background:var(--fill);border-color:var(--edge)}.btn:hover{background:var(--fill2);border-color:rgba(255,255,255,.14)}.btn.ghost{background:none;border-color:transparent}.btn.primary{background:var(--bone);border-color:var(--bone)}.btn.okb{color:var(--ok);background:rgba(76,208,125,.12);border-color:rgba(76,208,125,.3)}
+.search{background:var(--fill);border-color:transparent}.pill{background:var(--fill);border-color:transparent}
+.pchip.on{background:var(--fill2);border-color:transparent;color:var(--bone)}
+.kc{background:hsl(var(--h) 70% 62%/.17);color:hsl(var(--h) 82% 78%);box-shadow:inset 0 0 0 1px hsl(var(--h) 70% 62%/.22)}
+.art{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 2px 8px rgba(0,0,0,.4)}
+.jb:not(.off){background:linear-gradient(180deg,color-mix(in srgb,var(--c) 90%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 86%,#000));border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px -6px var(--c)}
+.jb.sel{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--bone)}
+@media (min-width:761px){
+  html{background:var(--night)}body{background:none;--rail:78px}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70vw 62vh at 22% -12%,color-mix(in srgb,var(--amb) 62%,transparent),transparent 74%),radial-gradient(50vw 50vh at 100% 0%,color-mix(in srgb,var(--amb) 34%,transparent),transparent 72%),var(--night)}
+  header,#rail,.status{background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #rail button{width:62px;border-radius:12px}#rail button.on{background:var(--fill2)}#rail button.on::before{display:none}
+  .logo .mark{width:28px;height:28px;border-radius:8px}
+  /* Flächen: Seitenleiste, Liste und Track liegen als eigene Karten auf dem Hintergrund */
+  .bar,main,.detail,.plan{background:var(--pane);border:1px solid var(--edge);margin-right:8px}
+  .bar{border-bottom-color:var(--edge);border-radius:14px 14px 0 0}main{border-top:0;border-radius:0 0 14px 14px}body:not(.haslib) main{border-top:1px solid var(--edge);border-radius:14px}.plan{border-radius:14px}
+  .detail{margin-top:8px;border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--amb) 20%,transparent),transparent 210px),var(--pane)}
+  thead th{background:#15171b;backdrop-filter:none;border-bottom-color:var(--edge)}
+  tbody tr.r td{border-bottom-color:rgba(255,255,255,.035)}tbody tr.r:hover td{background:rgba(255,255,255,.035)}tbody tr.r.sel td{background:rgba(255,255,255,.06)}tbody tr.r.focus td{background:color-mix(in srgb,var(--amb) 20%,rgba(255,255,255,.05))}tbody tr.r.focus td:first-child{box-shadow:none}
+  .pl.active{background:var(--fill2)}.pl.active:before{display:none}.pl:hover{background:var(--fill)}
+  .pl .prog{opacity:.75}.ptop{border-bottom-color:var(--edge)}canvas#tl,canvas#tlz{box-shadow:inset 0 0 0 1px var(--edge)}
+  .adjrow .grp{border-color:var(--edge)}.sctx{background:var(--fill);border-color:transparent}button.sctx:hover{background:var(--fill2)}
+  .dfoot{border:0}.status{height:32px}.decks{background:none}main,.plan,.detail{scrollbar-color:rgba(255,255,255,.18) transparent}
+}
+@media (min-width:1101px){aside{background:var(--pane);border:1px solid var(--edge);border-radius:14px;margin-right:8px}}
+@media (min-width:761px) and (max-width:1100px){aside{background:#121418}}
+/* Set-Planer: doppelt so viele Tracks auf einen Blick, Mitte zeigt den Verlauf */
+.pwave{display:none}
+@media (min-width:761px){
+  #plan .ptop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}#plan .ptop>*{flex:1 0 100%;min-width:0}#plan .ptop>.pmore:not([open]),#plan .ptop>.pnote{flex:0 0 auto}
+  .pwrap{padding:12px 16px 40px;gap:8px}.pwrap>.psec:first-child{display:none}canvas#pCv{background:rgba(0,0,0,.22)}
+  .pcurves button.on{background:var(--fill2);border-color:transparent}
+  .pi{min-height:46px;border-radius:9px;grid-template-columns:14px 22px 36px minmax(140px,1fr) auto 94px}.pi:hover{background:var(--fill)}.pi.sel{background:color-mix(in srgb,var(--amb) 22%,var(--fill))}
+  .ptr{min-height:20px;padding:0 12px 0 44px;gap:8px;position:relative}.ptr .hear{width:20px;height:20px}.ptr .hear svg{width:9px;height:9px}
+}
+@media (min-width:761px) and (hover:hover) and (pointer:fine){.ptr .prate,.ptr .ptn{opacity:0;transition:opacity .12s}.ptr:hover .prate,.ptr:hover .ptn,.ptr:focus-within .prate,.ptr:focus-within .ptn,.ptr .prate:has([aria-pressed=true]),.ptr .ptn.has{opacity:1}.prate button{width:24px;height:20px}}
+@media (min-width:1101px){.pi{grid-template-columns:14px 22px 36px minmax(140px,.8fr) minmax(160px,1.3fr) auto 94px;column-gap:12px}.pwave{display:block;height:26px;min-width:0}.pwave svg{width:100%;height:100%;display:block;border-radius:4px}}
+@media (min-width:761px) and (max-height:1000px) and (hover:hover) and (pointer:fine){.cueing #dArt{display:block}.cueing .art.big{width:36px;height:36px;border-radius:8px}canvas#pCv{height:104px}}
+
+/* ===== Navigation 3 (28.12.2026, Jamie: „moderner, größer, besser angeordnet“): eine Leiste statt Rail plus Reiter ===== */
+.only-w{display:none}#prepSw .i{display:none}
+.menu{background:rgba(27,29,35,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-color:rgba(255,255,255,.1);border-radius:14px;padding:7px}.menu button{padding:11px 13px;border-radius:9px;font-size:14px}.menu button:hover{background:var(--fill2)}
+.ptop,.pwrap{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){.pacts{flex-wrap:wrap;margin-left:0}.plvs{min-width:0}}
+@media (min-width:761px) and (max-width:1100px){.prepsw button{height:36px;padding:0 16px;font-size:14px;font-weight:600}}
+@media (min-width:1101px){
+  .only-w{display:block}.only-n{display:none}
+  body{--rail:264px;--side:0px;--tb:0px;--navh:240px}body.noside{--rail:82px}
+  .btn.icon{width:40px;height:40px}header .btn.icon svg.i{width:20px;height:20px}
+  #rail{grid-column:1;grid-row:1/-1;align-self:start;margin:8px 8px 0;padding:calc(var(--tb) + 8px) 8px 8px;height:calc(var(--navh) + var(--tb));display:flex;flex-direction:column;align-items:stretch;gap:2px;background:var(--pane);border:1px solid var(--edge);border-radius:14px}
+  #rail .viewsw,#rail .prepsw{display:flex!important;flex-direction:column;gap:2px;margin:0;padding:0;background:none;border:0;border-radius:0;overflow:visible}
+  #rail .viewsw [data-view="prep"]{display:none}
+  #rail button{position:relative;width:100%;height:43px;min-height:0;flex:none;flex-direction:row;justify-content:flex-start;gap:13px;padding:0 13px;border:0;border-radius:10px;font-size:15px;font-weight:500;color:var(--smoke);background:none;box-shadow:none;display:flex;align-items:center}
+  #rail button .i,#prepSw .i{display:block;width:21px;height:21px;flex:none}
+  #rail button:hover{background:var(--fill);color:var(--bone)}
+  #rail button.on{background:color-mix(in srgb,var(--amb) 30%,var(--fill2));color:var(--bone);font-weight:600;box-shadow:inset 0 0 0 1px var(--edge)}
+  aside{grid-column:1;grid-row:1/-1;margin:calc(var(--navh) + var(--tb) + 16px) 8px 8px;padding:6px 8px 0;display:flex;flex-direction:column}
+  aside>*{flex:none}.side-legal{margin-top:auto;font-size:11.5px;white-space:nowrap;padding:14px 0 14px 11px}.side-legal a,.side-legal .lnk{font-size:inherit}
+  body.noside aside{display:none} /* auch im Set-Planer, dort steht sonst display:block */
+  .expv .ptop{gap:6px}.expv .ptop h2,.expv .ptop .sub{margin:0}.expv .exscope{margin-top:10px}
+  .pl{min-height:38px;padding:0 11px;border-radius:9px;font-size:14px}.pl .i{width:18px;height:18px}.side-h{padding:14px 11px 7px}
+  .srcend{position:sticky;bottom:0;margin:6px -8px 0;padding:4px 8px 6px;background:#15171b;border-top:1px solid var(--edge);border-radius:0 0 13px 13px}.srcend .side-h{display:none}.srcend .srcs{padding:0;margin:0;border:0}.srcend .src-row{padding:4px 8px}.srcend .src-row .t span{-webkit-line-clamp:1;font-size:12.5px}.srcend .btn{height:26px;padding:0 9px;font-size:12px;background:none;border-color:transparent;color:var(--smoke)}.srcend .btn:hover{background:var(--fill2);color:var(--bone)}
+  .status{grid-column:2/4}
+  .player{flex:0 1 460px;max-width:460px;margin:0 auto}body.haslib.mode-prep header .spacer{flex:0 1 0}
+  /* eingeklappt: nur Symbole */
+  body.noside #rail{margin-right:8px;padding-left:6px;padding-right:6px}body.noside #rail button{justify-content:center;padding:0}body.noside #rail button span{display:none}
+}
+@media (min-width:1101px) and (display-mode:window-controls-overlay){body{--tb:env(titlebar-area-height,0px)}#rail{padding-top:calc(var(--tb) + 8px)}body.noside{--rail:92px}}
+/* Installiert: Kürzel stehen dabei */
+@media (min-width:1101px) and (display-mode:standalone),(min-width:1101px) and (display-mode:window-controls-overlay){body:not(.noside) #rail button::after{content:"⌘" attr(data-nav);margin-left:auto;font-size:12px;font-weight:400;color:var(--dim)}}
 </style>
 </head>
 <body class="mode-prep">
 <nav id="rail" aria-label="Modi"><div class="viewsw" id="viewSw" role="group" aria-label="Modus">
   <button data-view="prep" data-mode="prep" class="on" aria-pressed="true" title="Prep: Tracks analysieren, Cues setzen, Set bauen"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Prep</span></button>
-  <button data-view="decks" data-mode="decks" aria-pressed="false" title="Performance: auflegen auf zwei Decks"><svg class="i" viewBox="0 0 24 24"><circle cx="7.5" cy="12" r="4.5"/><circle cx="16.5" cy="12" r="4.5"/><path d="M7.5 12h.01M16.5 12h.01"/></svg><span>Performance</span></button>
-  <button data-view="export" data-mode="export" aria-pressed="false" title="Export: rekordbox, Stick, Serato, Teilen"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Export</span></button>
-  <button data-view="master" data-mode="master" aria-pressed="false" title="Master: Aufnahme zum fertigen Mix"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Master</span></button>
+  <button data-view="decks" data-nav="3" data-mode="decks" aria-pressed="false" title="Performance: auflegen auf zwei Decks"><svg class="i" viewBox="0 0 24 24"><circle cx="7.5" cy="12" r="4.5"/><circle cx="16.5" cy="12" r="4.5"/><path d="M7.5 12h.01M16.5 12h.01"/></svg><span>Performance</span></button>
+  <button data-view="export" data-nav="4" data-mode="export" aria-pressed="false" title="Export: rekordbox, Stick, Serato, Teilen"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Export</span></button>
+  <button data-view="master" data-nav="5" data-mode="master" aria-pressed="false" title="Master: Aufnahme zum fertigen Mix"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Master</span></button>
 </div></nav>
 <header>
-  <button class="btn ghost icon" id="btnSide" title="Playlists ein/aus" aria-label="Playlists ein- oder ausblenden"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <button class="btn ghost icon" id="btnSide" title="Playlists ein/aus" aria-label="Playlists ein- oder ausblenden"><svg class="i only-n" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><svg class="i only-w" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9 4.5v15"/></svg></button>
   <div class="logo"><div class="mark"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M6 17V8M10 17V11M14 17V6M18 17V12" stroke="#0B0C0E" stroke-width="2.6" stroke-linecap="round"/></svg></div>WAVR</div>
-  <div class="seg prepsw" id="prepSw" role="group" aria-label="Prep"><button data-view="prep" class="on" aria-pressed="true">Tracks</button><button data-view="plan" aria-pressed="false">Set-Planer</button></div>
+  <div class="seg prepsw" id="prepSw" role="group" aria-label="Prep"><button data-view="prep" data-nav="1" class="on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Tracks</span></button><button data-view="plan" data-nav="2" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 8-9M3 21h18"/></svg><span>Set-Planer</span></button></div>
   <div class="menu-wrap no-m"><button class="pill" id="btnSrc" data-menu="srcMenu" aria-haspopup="true"><span class="dot"></span><span id="srcTxt">Quellen</span></button>
     <div class="menu left" id="srcMenu" role="menu"><button id="pillLib" role="menuitem"><span class="dot"></span><div><span class="mt">Library laden</span><small>Collection als XML aus rekordbox</small></div></button><button id="pillMusic" role="menuitem"><span class="dot"></span><div><span class="mt">Musik verbinden</span><small>Ordner mit deinen Tracks oder rekordbox-Stick</small></div></button><button id="btnShared" role="menuitem"><span class="dot"></span><div>Geteiltes Set öffnen<small>Link oder Datei von anderen</small></div></button><div id="srcRe"></div></div></div>
   <div class="spacer"></div>
@@ -777,10 +855,11 @@ body{-webkit-user-select:none;user-select:none}input,textarea,.modal .body,.tn,.
   <div class="progress" id="progress" role="status"><span id="progTxt"></span><div class="pbar"><i id="progBar"></i></div><button class="btn ghost" id="btnCancel">Stopp</button></div>
   <button class="btn primary" id="btnAnalyze" disabled title="Auswahl oder ganze Playlist analysieren (Enter)"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg><span id="btnAnalyzeTxt">Analysieren</span></button>
   <button class="btn ghost icon" id="btnAcc" hidden title="Konto" aria-label="Konto"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg></button>
+  <button class="btn sm okb" id="btnUpd" hidden title="Lädt WAVR neu. Cues und Sets sind gespeichert.">Neue Version da · neu laden</button>
   <button class="btn sm" id="btnInstTop" hidden title="Eigenes Fenster, eigenes Symbol, startet auch offline">App installieren</button>
   <button class="btn ghost icon" id="btnSettings" title="Einstellungen (⌘,)" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <div class="menu-wrap no-m"><button class="btn ghost icon" data-menu="helpMenu" title="Hilfe" aria-label="Hilfe" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
-    <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button></div></div>
+    <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button><div class="ver" id="verTxt"></div></div></div>
 </header>
 <aside id="side" aria-label="Playlists"></aside>
 <div class="bar" id="bar">

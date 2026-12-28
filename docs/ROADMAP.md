@@ -62,7 +62,7 @@ Außer der Reihe (Stufe 1 bleibt „Jetzt dran“), weil Jamie es ausdrücklich 
 | S8 | **Cues setzen als Hauptfunktion** | Pads ziehen, nächster Cue nach N Takten, Hier setzen, Entfernen, C/E ohne Loop. Regeln und Rezepte eingeklappt. | ✅ 28.12.2026 |
 | S9 | **Erst das Set, dann die Cues** | Aktuelles Set als Liste, Track davor und danach, Übergang anhören. Einzelne Tracks vorbereiten geht wie bisher. | ✅ 28.12.2026 |
 | S10 | **WAVR als Mac-App** | Layout für MacBook-Höhen, Fenster ohne Titelleiste, Mac-Tasten, „App installieren“ auf der Startseite, Anleitung für andere (`docs/INSTALLIEREN.md`). | ✅ 28.12.2026, Abnahme am echten MacBook offen |
-| S11 | **Neuer Look und eine Navigation** | Schwebende Flächen, Farbstimmung aus dem Cover, Verlauf mit Cues im Set-Planer, eine Leiste mit fünf Zielen, Versionsanzeige und „Neue Version da“. | 🟡 28.12.2026 gebaut, wartet auf Jamies Okay |
+| S11 | **Neuer Look und eine Navigation** | Schwebende Flächen, Farbstimmung aus dem Cover, Verlauf mit Cues im Set-Planer, eine Leiste mit fünf Zielen, Versionsanzeige und „Neue Version da“. | ✅ 28.12.2026, Abnahme am echten MacBook offen |
 | S6 | **Nach Hinzufügedatum** (`DateAdded`) sortieren und filtern | Neue Tracks zuerst. | offen |
 | S7 | **Analysedaten auslagern** (P2-Vorschlag oben) | Weniger Arbeitsspeicher bei großen Libraries. | offen, braucht Jamies Okay |
 

@@ -50,6 +50,18 @@ Außer der Reihe (Stufe 1 bleibt „Jetzt dran“), weil Jamie es ausdrücklich 
 | M2 | **Performance am iPhone** | Bühnenansicht am Handy ohne Kopfzeile und Tabs: hochkant ein Deck groß (Deck 1/2 oder wischen), quer beide Decks nebeneinander. Schalter „Anzeige“ blendet die Touch-Bedienung aus und zeigt beide Decks groß, für das Spielen mit Controller. Modus-Menü (☰) in der Deck-Leiste. Eigenes Design. | ✅ 22.12.2026 |
 | M3 | **Stick und FLX4 am iPhone** | Gleiche native Hülle wie fürs iPad (Ordnerzugriff, CoreMIDI). Hardware: USB-C-Hub, vermutlich mit eigener Stromversorgung. | wartet auf Apple-Konto |
 
+### Jamies Auftrag 28.12.2026: 80 Songs ins Set, sortiert
+
+| # | Paket | Ergebnis | Stand |
+|---|---|---|---|
+| S1 | **Alle Tracks statt Dauer** | „Set aus Playlist“ in der Trackliste, im Planer „Alle N Tracks“ oder „Nach Zeit“. | ✅ 28.12.2026 |
+| S2 | **Mehrfach-Sortierung** | Ebenen Intensität, Genre, Tonart, BPM, Energie: Rangfolge, Richtung, Schrittweite, vier Vorlagen, Kennzahlen, Rückgängig. | ✅ 28.12.2026 |
+| S3 | **Camelot überall** | Anzeige nur noch 1A–12B, mehr Schreibweisen erkannt. | ✅ 28.12.2026 |
+| S4 | **Planer bei großen Pools** | 480 min aus 10.000 Tracks: 23,7 s → 2,7 s. Aus 661 Tracks: 14,4 s → 2,9 s. | ✅ 28.12.2026 |
+| S5 | **Set als eigene XML** | Überschreibt nicht mehr automatisch die `WAVR.xml`. | ✅ 28.12.2026 |
+| S6 | **Nach Hinzufügedatum** (`DateAdded`) sortieren und filtern | Neue Tracks zuerst. | offen |
+| S7 | **Analysedaten auslagern** (P2-Vorschlag oben) | Weniger Arbeitsspeicher bei großen Libraries. | offen, braucht Jamies Okay |
+
 ### Ideen aus dem Vergleich mit SPUN (22.12.2026)
 
 Jamie: „übernimm alles, was Sinn ergibt“. SPUN ist eine Box mit Touchscreen hinter dem Controller, die rekordbox-Sticks ohne Laptop spielt. Eine Vorbereitung hat sie nicht.

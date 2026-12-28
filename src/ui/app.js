@@ -26,6 +26,9 @@ import ANALYSIS_WORKER from 'virtual:analysis-worker';
 import MASTER_WORKER from 'virtual:master-worker';
 import { SMCORE } from '../core/master/setmaster.js';
 import { withHooks } from '../core/library/store.js';
+import { keyRel, bpmRel, scorer, keyIx } from '../core/plan/score.js';
+import { pickSet } from '../core/plan/build.js';
+import { LEVELS, ORDER_PRESETS, okLevels, orderTracks, orderStats } from '../core/plan/order.js';
 import { parseQuery, matchQuery, findDuplicates, cleanTags, COLORS } from '../core/library/query.js';
 import { readRekordboxXml, trackElement } from '../core/adapters/rekordbox-xml.js';
 import { readRekordboxStick } from '../core/adapters/rekordbox-stick.js';
@@ -452,7 +455,7 @@ function renderBar(){
   {const sec=ids.reduce((s,t)=>s+(t.dur||0),0),h=Math.floor(sec/3600),mi=Math.round(sec%3600/60),an=ids.filter(t=>t.analysis).length;
    const meta=[`${ids.length} Tracks`,sec?(h?`${h} h ${mi} min`:`${mi} min`):'',an&&an<ids.length?`${an} analysiert`:an?'alle analysiert':''].filter(Boolean).join(' · ');
    $('#curPl').innerHTML=`<span class="plnm">${esc(state.smart>=0&&S.smart[state.smart]?S.smart[state.smart].n:pl?pl.name:'Collection')}</span><span class="plmeta no-m">${meta}</span><svg class="i only-m" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`}
-  qUi();
+  qUi();$('#btnSet').hidden=ids.length<2||state.cur<0&&state.smart<0;
   for(const t of ids){const s=statusOf(t);if(s==='done')cnt.done++;else if(s==='warn')cnt.warn++;else if(s==='open')cnt.open++;else if(s==='err'||s==='nofile')cnt.err++}
   $('#filt').innerHTML=[['all','Alle'],['done','Fertig'],['warn','Prüfen'],['open','Offen'],['err','Fehler']].filter(([k])=>k==='all'||cnt[k]||state.filter===k).map(([k,l])=>`<button data-f="${k}" class="${state.filter===k?'on':''}" aria-pressed="${state.filter===k}">${l}<span class="n">${cnt[k]}</span></button>`).join('');
   {const kc={};for(const t of ids)if(statusOf(t)==='warn')for(const h of hints(t))kc[h.k]=(kc[h.k]||0)+1;$('#warnK').innerHTML=state.filter==='warn'&&Object.keys(kc).length?['grid','conf','cue','qual','loud'].filter(k=>kc[k]).map(k=>`<button class="pchip ${state.warnK===k?'on':''}" data-wk="${k}">${HL[k]} <small>${kc[k]}</small></button>`).join('')+(state.warnK&&kc[state.warnK]&&BULK_HINT[state.warnK]?`<button class="btn sm primary" data-bulk="${BULK_HINT[state.warnK]}" data-bk="${state.warnK}" title="Für alle Tracks mit diesem Hinweis, mit Vorschau">${BULK_L[BULK_HINT[state.warnK]]()} · alle ${kc[state.warnK]}</button>`:''):''}
@@ -469,7 +472,7 @@ function rowHtml(t,pos){
   const cls=['r',state.sel.has(t.id)?'sel':'',state.focus===t.id?'focus':'',PB.id===t.id&&PB.st!=='stop'?'isplay':''].join(' ');const con=cuesOn(t);
   return`<tr data-id="${esc(t.id)}" class="${cls}"><td class="num">${pos}</td><td class="tt" title="${esc(t.path)}"><div class="ttw">${artTag(t,'',t.file)}<div class="ttx"><div class="ti">${Number.isInteger(t.manual?.col)?`<i class="tcol" style="--c:${COLORS[t.manual.col].css}" title="${COLORS[t.manual.col].name}"></i>`:''}${esc(t.title)}${hasMeta(t)?'<span class="edt" title="Infos bearbeitet">●</span>':''}</div><div class="ar">${esc(t.artist)||'&nbsp;'}${t.manual?.tags?.length?`<span class="ttg">${t.manual.tags.slice(0,3).map(x=>'#'+esc(x)).join(' ')}</span>`:''}</div></div></div></td>
   <td class="r">${t.bpm?t.bpm.toFixed(1):'–'}</td>
-  <td>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span><span class="kn">${esc(t.keyName)}</span>`:`<span class="kn">${esc(t.keyRaw)||'–'}</span>`}</td>
+  <td>${t.key?`<span class="kc" title="${esc(t.keyName)}" style="--h:${(t.key.n-1)*30}">${t.cam}</span>`:`<span class="kn">${esc(t.keyRaw)||'–'}</span>`}</td>
   <td>${a?`<span class="meter" data-s="${s}"><i></i><i></i><i></i><i></i><i></i></span>${t.manual&&t.manual.E?'<span class="man" title="manuell gesetzt">●</span>':''}<span class="esc" title="Energie ${s} von 5 (Messwert ${a.score})">${s}</span>`:'<span class="meter"><i></i><i></i><i></i><i></i><i></i></span>'}</td>
   <td class="r lu">${a?a.lufs.toFixed(1):'–'}</td><td class="r">${gainCell(t)}</td><td class="r lu">${t.kbps?`<span class="kb ${t.kbps<128?'bad':t.kbps<160?'mid':''}">${t.kbps}</span>`:'–'}</td><td class="r du">${fmtT(t.dur)}</td>
   <td>${a&&!con?`<button class="ctog" data-cue="${esc(t.id)}" title="Vorschlag ansehen und Cues für diesen Track aktivieren">+ Cues</button>`:`<span class="cues" ${a?`data-cue="${esc(t.id)}" role="button" style="cursor:pointer" title="Klick: Cues für diesen Track ausschalten"`:''}>${MK.filter(k=>k!=='L'||S.writeLoop).map(cb).join('')}</span>`}</td>
@@ -539,7 +542,7 @@ function renderDetail(){
   const d=$('#detail'),t=state.focus&&state.tracks.get(state.focus);if(!t){d.classList.add('hidden');renderPlayer();return}d.classList.remove('hidden');
   $('#dTitle').textContent=t.title;$('#dArtist').textContent=t.artist;$('#dArt').innerHTML=artTag(t,'big');pumpArt();const a=t.analysis,ct=a?cueTimes(t):null;
   const es=stars(t);
-  $('#dFacts').innerHTML=`<span><small>BPM</small><b>${t.bpm?t.bpm.toFixed(1):'–'}</b></span><span><small>Key</small><b>${t.key?`<span class="kc" style="--h:${(t.key.n-1)*30}">${t.cam}</span>`:'–'} <span class="kname">${esc(t.keyName||'')}</span></b></span>`
+  $('#dFacts').innerHTML=`<span><small>BPM</small><b>${t.bpm?t.bpm.toFixed(1):'–'}</b></span><span><small>Key</small><b>${t.key?`<span class="kc" title="${esc(t.keyName)}" style="--h:${(t.key.n-1)*30}">${t.cam}</span>`:t.keyRaw?`<span class="kname" title="Diese Schreibweise kennt WAVR nicht. Unter „Infos“ kannst du den Key eintragen.">${esc(t.keyRaw)}</span>`:'–'}</b></span>`
     +(a?`<span title="Klick auf die Balken = eigene Bewertung"><small>Energie</small><b><span class="estars">${[1,2,3,4,5].map(i=>`<button data-e="${i}" class="${i<=es?'on':''}" aria-label="Energie ${i}"></button>`).join('')}</span>${es}${t.manual&&t.manual.E?`<button class="lnk" data-e="0">auto ${autoStars(t)}</button>`:''}</b></span><span title="Eigene Gain-Korrektur: wirkt beim Abspielen in WAVR und steht im Kommentar. Die Datei bleibt unverändert."><small>Gain</small><b class="gnb"><button class="gnbt" data-gn="-0.5" aria-label="Gain 0,5 dB leiser">−</button>${gainCell(t)}<button class="gnbt" data-gn="0.5" aria-label="Gain 0,5 dB lauter">+</button>${gainFit(t)!=null&&gainFit(t)!==(gainSet(t)??0)?`<button class="lnk" data-gn="fit" title="So laut wie der Schnitt der Playlist">Vorschlag ${dbTxt(gainFit(t))}</button>`:''}${gainSet(t)!=null?'<button class="lnk" data-gn="reset">zurück</button>':''}</b></span>`:'');
   const con=cuesOn(t);$('#dJumps').innerHTML=ct?MK.filter(k=>k!=='L'||S.writeLoop).map(k=>[k,k==='L'?ct.L0:ct[k],CUE[k].col]).map(([k,tm,col])=>`<button class="jb ${TL.sel===k?'sel':''} ${con&&tm!=null?'':'off'}" style="--c:${col}" data-jump="${k}" title="${k==='L'?'Emergency Loop anspielen (loopt)':CUE[k].name+' anspielen'} – Taste ${LBL[k]}, dann ←/→ verschieben">${LBL[k]}<span class="t">${tm==null?'–':fmtT(tm)}</span></button>`).join(''):'';
   let acts='';
@@ -832,7 +835,10 @@ const m3u8=cx=>'#EXTM3U\n'+cx.ids.map(id=>state.tracks.get(id)).filter(t=>t&&!/^
 const XMLF={handle:null,name:'WAVR.xml',
   async init(){this.handle=await IDB.get('handles','xml')},
   async pick(){const h=await pickSaveFile({id:'jailr-xml',suggestedName:this.name,types:[{description:'rekordbox XML',accept:{'application/xml':['.xml']}}]});this.handle=h;await IDB.put('handles','xml',h);return h},
-  async write(xml){
+  /** own: eigener Dateiname (Set). Dann fragt der Dialog jedes Mal, und die gemerkte WAVR.xml bleibt unberührt. */
+  async write(xml,own){
+    if(own){const h=await pickSaveFile({id:'jailr-xml',suggestedName:own,types:[{description:'rekordbox XML',accept:{'application/xml':['.xml']}}]});if(this.handle&&await h.isSameEntry?.(this.handle))throw new Error('Das ist deine feste WAVR-Datei. Nimm für das Set einen anderen Namen.');
+      await writeFile(h,xml);if(await(await h.getFile()).text()!==xml)throw new Error('Die Datei wurde nicht vollständig geschrieben');return{name:h.name,fresh:true,own:true}}
     let h=this.handle,fresh=false;
     if(h){let ok=false;try{ok=await ensurePermission(h,'readwrite')}catch(e){}if(!ok){h=null;toast('Kein Schreibzugriff auf die gemerkte Datei – bitte neu wählen.')}}
     for(let i=0;i<2;i++){
@@ -841,16 +847,17 @@ const XMLF={handle:null,name:'WAVR.xml',
       catch(e){if(i===0&&(e.name==='NotFoundError'||e.name==='InvalidStateError')){h=null;this.handle=null;toast('Die gemerkte Datei gibt es nicht mehr – bitte neu wählen.');continue}throw e}}
   }};
 const xmlApi=canSaveFile;
-async function exportXml(cxIn){
+const setFile=nm=>safeName('WAVR '+nm)+'.xml';
+async function exportXml(cxIn,own){
   const cx=cxIn||exportCtx();if(!cx.plans.length){toast(cx.excluded&&cx.excluded.length?'Kein Track dieser Auswahl ist in deiner Collection – erst die Collection-XML laden.':'Keine Tracks im Export',1);return false}
   if(!cxIn&&!cx.plans.some(p=>p.changed||hasMeta(p.t))){toast('Nichts zu exportieren. Erst analysieren oder Cues aktivieren.',1);return false}
   const xml=buildXmlDoc(cx);const errs=selfCheckXml(xml,cx);
   if(errs.length){toast(`Export abgebrochen, Selbstprüfung: ${errs.slice(0,2).join('; ')}${errs.length>2?` (+${errs.length-2})`:''}`,1);return false}
   let res=null;
-  if(xmlApi()){try{res=await XMLF.write(xml)}catch(e){if(e.name==='AbortError'){toast('Abgebrochen – nichts gespeichert.');return false}toast('Speichern fehlgeschlagen: '+(e.message||e.name),1);return false}}
-  else download(XMLF.name,xml,'application/xml');
+  if(xmlApi()){try{res=await XMLF.write(xml,own)}catch(e){if(e.name==='AbortError'){toast('Abgebrochen – nichts gespeichert.');return false}toast('Speichern fehlgeschlagen: '+(e.message||e.name),1);return false}}
+  else download(own||XMLF.name,xml,'application/xml');
   closeModal();
-  setTimeout(()=>openModal('guide',{n:cx.plans.filter(p=>p.cues).length,total:cx.plans.length,name:cx.name,mode:cx.mode,file:res,m3u:m3u8(cx)}),250);return true;
+  setTimeout(()=>openModal('guide',{n:cx.plans.filter(p=>p.cues).length,total:cx.plans.length,name:cx.name,mode:cx.mode,file:res,own,m3u:m3u8(cx)}),250);return true;
 }
 
 /* ================= export: Serato ================= */
@@ -901,81 +908,60 @@ async function exportSerato(){
 
 /* ================= set planner ================= */
 const CURVES={warm:{l:'Warm-up',d:'ruhig rein, stetig hoch',p:[1.3,1.5,1.8,2.1,2.5,2.9,3.3,3.6]},peak:{l:'Peak-Time',d:'schnell hoch, oben bleiben',p:[3,3.8,4.4,4.7,4.4,4.9,4.6,4.8]},journey:{l:'Journey',d:'zwei Wellen mit Luft dazwischen',p:[1.8,2.8,3.8,3.1,2.6,3.7,4.8,3.4]},closing:{l:'Closing',d:'von oben sanft raus',p:[4.4,4.5,4,3.5,3,2.5,1.9,1.4]}};
-const PLAN={vers:{},on:false,pls:new Set(),ids:[],lock:new Set(),intro:'',outro:'',min:60,play:'full',curve:'journey',pts:null,tol:4,half:false,boost:true,prio:50,all:false,sel:null,name:'',hist:[],redo:[],seed:1,drag:null,names:[],open:{v:false,p:false},moreSug:false};
+const PLAN={vers:{},on:false,pls:new Set(),ids:[],lock:new Set(),intro:'',outro:'',min:60,play:'full',curve:'journey',pts:null,tol:4,half:false,boost:true,prio:50,all:false,order:'curve',levels:ORDER_PRESETS.hart.p.map(x=>({...x})),sel:null,name:'',hist:[],redo:[],seed:1,drag:null,names:[],open:{v:false,p:false},moreSug:false};
 const CN=48;
 function curveAt(x){const P=PLAN.pts||CURVES[PLAN.curve].p,f=clamp(x)*(P.length-1),i=Math.min(P.length-2,Math.floor(f));return P[i]+(P[i+1]-P[i])*(f-i)}
 function poolIds(){const out=[];const seen=new Set();for(const i of PLAN.pls)for(const id of(i<0?state.order:state.playlists[i]?.ids||[]))if(!seen.has(id)&&state.tracks.has(id)){seen.add(id);out.push(id)}return out}
 function eAbs(t){if(t.manual&&t.manual.E)return t.manual.E;if(t.analysis){const s=t.analysis.score,T=[20,...ENERGY_T,90];for(let i=0;i<5;i++)if(s<T[i+1]||i===4)return clamp(i+1+(s-T[i])/(T[i+1]-T[i])-0.5,1,5)}return t.rating?t.rating/51:null}
 function planCtx(){ // relative energy 1–5 inside the chosen pool, so a curve always uses the whole range you own
   const ids=[...new Set([...poolIds(),...PLAN.ids])],ts=ids.map(id=>state.tracks.get(id)).filter(Boolean),v=ts.map(eAbs).filter(x=>x!=null).sort((a,b)=>a-b),rel=new Map();
-  for(const t of ts){const e=eAbs(t);if(e==null||v.length<3){rel.set(t.id,e==null?3:e);continue}let lo=0,hi=0;for(const x of v){if(x<e)lo++;if(x<=e)hi++}const p=((lo+hi)/2)/v.length;rel.set(t.id,1+4*p)}
+  const below=(e,eq)=>{let a=0,b=v.length;while(a<b){const m=(a+b)>>1;if(v[m]<e||eq&&v[m]===e)a=m+1;else b=m}return a}; // binär: bei 10.000 Tracks sonst 100 Mio. Vergleiche je Ansicht
+  for(const t of ts){const e=eAbs(t);if(e==null||v.length<3){rel.set(t.id,e==null?3:e);continue}rel.set(t.id,1+4*((below(e)+below(e,true))/2)/v.length)}
   return{rel,e:id=>rel.get(id)??3}}
 function playLen(t){const f={full:1,mid:0.75,fast:0.55}[PLAN.play]||1;let l;if(t.analysis){const c=cueTimes(t);l=Math.max(60,c.G-c.A)}else l=Math.max(60,(t.dur||240)-40);return Math.min(Math.max(60,l*f),t.dur||l)}
-function keyRel(a,b){
-  if(!a||!b)return{s:0.6,t:'Key fehlt',k:'?'};const d=((b.n-a.n)%12+12)%12,same=a.l===b.l,nm=`${a.n}${a.l} → ${b.n}${b.l}`;
-  if(same&&d===0)return{s:1,t:nm,k:'gleich'};if(same&&d===1)return{s:0.96,t:nm,k:'+1'};if(same&&d===11)return{s:0.94,t:nm,k:'−1'};if(!same&&d===0)return{s:0.92,t:nm,k:'A↔B'};
-  if(same&&d===2)return{s:PLAN.boost?0.78:0.45,t:nm,k:'+2 Boost',boost:1};if(same&&d===7)return{s:PLAN.boost?0.72:0.3,t:nm,k:'+7 Boost',boost:1};
-  if(!same&&(d===1||d===11))return{s:0.55,t:nm,k:'diagonal'};if(same&&d===10)return{s:0.42,t:nm,k:'−2'};if(same&&(d===9||d===3))return{s:0.28,t:nm,k:'weit',clash:1};return{s:0.12,t:nm,k:'Clash',clash:1}}
-function bpmRel(a,b){
-  if(!a||!b)return{s:0.5,d:0,t:'BPM fehlt'};let best={d:b-a,f:1};if(PLAN.half)for(const f of[2,0.5])if(Math.abs(b*f-a)<Math.abs(best.d))best={d:b*f-a,f};
-  const x=Math.abs(best.d),tol=PLAN.tol,s=x<=tol?1-0.3*Math.pow(x/tol,1.5):Math.max(0,0.6*Math.exp(-(x-tol)/tol*1.2));
-  const r=Math.abs(best.d)<0.05?'gleiches Tempo':`${best.d>0?'+':'−'}${Math.abs(best.d)<9.95?r1(Math.abs(best.d)).toString().replace('.',','):Math.round(Math.abs(best.d))} BPM`;
-  return{s,d:best.d,f:best.f,t:r+(best.f===2?' (Half Time)':best.f===0.5?' (Double Time)':''),jump:x>tol}}
 // Eigene Bewertung und Notiz einer Kombination A→B (S.pairs, gilt in jedem Set). for-in bricht beim ersten Schlüssel ab: ohne Einträge kostet das nichts.
 const pairKey=(a,b)=>mKey(a)+'>'+mKey(b),pairOf=(a,b)=>{for(const _ in S.pairs)return S.pairs[pairKey(a,b)]};
 function setPair(a,b,patch){const k=pairKey(a,b),o={r:0,n:'',...S.pairs[k],...patch};S.pairs={...S.pairs};if(!o.r&&!o.n)delete S.pairs[k];else S.pairs[k]={r:o.r,n:o.n};saveS()}
 function trans(a,b,cx,want){ // a→b: score 0–100, reason, warnings
-  const k=keyRel(a.key,b.key),p=bpmRel(a.bpm,b.bpm),ea=cx.e(a.id),eb=cx.e(b.id),de=eb-ea,w=want==null?de:want;
-  const es=clamp(1-Math.abs(de-w)/2.6),sm=clamp(1.15-Math.abs(de)/3.2),pk=PLAN.prio/100,wk=0.28+0.34*(1-pk),wb=0.18+0.34*pk,we=1-wk-wb;
-  let s=wk*k.s+wb*p.s+we*(0.55*es+0.45*sm);const artist=a.artist&&a.artist===b.artist;if(artist)s-=0.05;
-  if(k.clash)s-=0.1;if(p.jump)s-=0.08;const pr=pairOf(a,b),rt=pr?pr.r:0;if(rt>0)s+=0.15;else if(rt<0)s-=0.35;
+  const k=keyRel(a.key,b.key,PLAN.boost),p=bpmRel(a.bpm,b.bpm,PLAN),ea=cx.e(a.id),eb=cx.e(b.id),artist=!!a.artist&&a.artist===b.artist,pr=pairOf(a,b),rt=pr?pr.r:0;
+  const s=scorer(PLAN)(keyIx(a.key),keyIx(b.key),a.bpm,b.bpm,ea,eb,want??null,artist,rt)%1000;
   const sa=stars0(a),sb=stars0(b),ds=sa!=null&&sb!=null?sb-sa:null,warn=[];if(k.clash)warn.push('Key-Clash');if(p.jump)warn.push('BPM-Sprung');if(k.k==='?')warn.push('Key fehlt');if(rt<0)warn.push('Von dir abgelehnt');
   const why=`${k.t}${k.boost&&PLAN.boost?' (Boost)':''}, ${p.t}${ds==null?'':ds===0?', Energie gleich':`, Energie ${ds>0?'+':'−'}${Math.abs(ds)}`}${artist?', gleicher Artist':''}${rt>0?', von dir gemocht':''}`;
-  return{s:Math.round(100*clamp(s)),why,warn,k,p,de,rt,note:pr?pr.n:''}}
+  return{s,why,warn,k,p,de:eb-ea,rt,note:pr?pr.n:''}}
 const stars0=t=>t.manual&&t.manual.E?t.manual.E:t.analysis?autoStars(t):t.rating?Math.round(t.rating/51):null;
-const rngOf=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-function setCost(ids,cx,total){ // lower is better
-  let c=0,tm=0;for(let i=0;i<ids.length;i++){const t=state.tracks.get(ids[i]),L=playLen(t),mid=(tm+L/2)/total;c+=0.9*Math.pow(Math.abs(cx.e(t.id)-curveAt(mid))/1.6,2);tm+=L;
-    if(i){const a=state.tracks.get(ids[i-1]),w=curveAt(mid)-curveAt(Math.max(0,mid-L/total)),x=trans(a,t,cx,w);c+=Math.pow((100-x.s)/30,2)+(x.k.clash?1.6:0)+(x.p.jump?1.2:0);
-      for(let j=Math.max(0,i-3);j<i-1;j++)if(t.artist&&state.tracks.get(ids[j]).artist===t.artist)c+=0.15}}
-  return c}
-function buildSet(adj,tries=0){adj=typeof adj==='number'?adj:0;
-  const pool=poolIds(),cx=planCtx(),R=rngOf(PLAN.seed);if(pool.length<2&&PLAN.ids.length<2){toast('Wähle oben mindestens eine Playlist mit Tracks.',1);return}
-  const total0=PLAN.min*60,lockAt=new Map();PLAN.ids.forEach((id,i)=>{if(PLAN.lock.has(id))lockAt.set(i,id)});
-  const intro=state.tracks.has(PLAN.intro)?PLAN.intro:null,outro=state.tracks.has(PLAN.outro)&&PLAN.outro!==intro?PLAN.outro:null;if(intro)lockAt.set(0,intro);
-  const avail=[...new Set([...pool,...lockAt.values(),...(outro?[outro]:[])])],avg=avail.reduce((x,id)=>x+playLen(state.tracks.get(id)),0)/avail.length;
-  const total=PLAN.all?avail.reduce((x,id)=>x+playLen(state.tracks.get(id)),0):total0;
-  let K=PLAN.all?avail.length:Math.min(avail.length,Math.max(2,Math.round(total/avg)+(adj||0)));for(const i of lockAt.keys())K=Math.max(K,i+1);if(outro)K=Math.max(K,2);K=Math.min(K,avail.length);
-  if(outro){for(const[i,id]of[...lockAt])if(id===outro)lockAt.delete(i);lockAt.set(K-1,outro)}
-  const fixed=new Set(lockAt.values()),noise=new Map(avail.map(id=>[id,PLAN.seed===1?0:R()*0.55]));
-  const free=avail.filter(id=>!fixed.has(id));
-  let beam=[{ids:[],used:new Set(),tm:0,c:0}];const W=PLAN.all?28:44;
-  for(let i=0;i<K;i++){const next=[];
-    for(const st of beam){const opts=lockAt.has(i)?[lockAt.get(i)]:free.filter(id=>!st.used.has(id));const sc=[];
-      for(const id of opts){const t=state.tracks.get(id),L=playLen(t),mid=(st.tm+L/2)/total;let c=0.9*Math.pow(Math.abs(cx.e(id)-curveAt(mid))/1.6,2)+noise.get(id);
-        if(st.ids.length){const a=state.tracks.get(st.ids[st.ids.length-1]),x=trans(a,t,cx,curveAt(mid)-curveAt(Math.max(0,mid-L/total)));c+=Math.pow((100-x.s)/30,2)+(x.k.clash?1.6:0)+(x.p.jump?1.2:0);for(const pid of st.ids.slice(-4,-1))if(t.artist&&state.tracks.get(pid).artist===t.artist)c+=0.15}
-        if(lockAt.has(i+1)&&!lockAt.has(i)){const x=trans(t,state.tracks.get(lockAt.get(i+1)),cx);c+=0.7*(Math.pow((100-x.s)/30,2)+(x.k.clash?1.6:0)+(x.p.jump?1.2:0))}
-        sc.push([c,id,L])}
-      sc.sort((x,y)=>x[0]-y[0]);for(const[c,id,L]of sc.slice(0,PLAN.all?6:8))next.push({ids:[...st.ids,id],used:new Set(st.used).add(id),tm:st.tm+L,c:st.c+c})}
-    if(!next.length)break;next.sort((x,y)=>x.c-y.c);const seen=new Map();beam=[];for(const n of next){const key=n.ids[n.ids.length-1];const q=seen.get(key)||0;if(q>=6)continue;seen.set(key,q+1);beam.push(n);if(beam.length>=W)break}}
-  let ids=beam[0].ids,cost=setCost(ids,cx,total);const lk=new Set([...lockAt.keys()]);
-  // polish: swap, move and replace while it gets better
-  const t0=performance.now();let better=true;while(better&&performance.now()-t0<1200){better=false;
-    for(let i=0;i<ids.length&&performance.now()-t0<1200;i++){if(lk.has(i))continue;
-      for(let j=i+1;j<ids.length;j++){if(lk.has(j))continue;const n=[...ids];[n[i],n[j]]=[n[j],n[i]];const c=setCost(n,cx,total);if(c<cost-1e-6){ids=n;cost=c;better=true}}
-      if(!PLAN.all){const us=new Set(ids);for(const id of free){if(us.has(id))continue;const n=[...ids];n[i]=id;const c=setCost(n,cx,total)+(noise.get(id)||0)-(noise.get(ids[i])||0);if(c<cost-1e-6){us.delete(ids[i]);us.add(id);ids=n;cost=c;better=true}}}}}
-  {const tot=ids.reduce((x,id)=>x+playLen(state.tracks.get(id)),0);if(!PLAN.all&&tries<3&&K>2){if(tot-total>avg*0.55&&K>lockAt.size+0&&K>2)return buildSet(adj-1,tries+1);if(total-tot>avg*0.55&&K<avail.length)return buildSet(adj+1,tries+1)}}
+/* Vorschlag und Mehrfach-Sortierung rechnen in src/core/plan (ohne DOM, mit Tests). Hier werden nur Tracks und Einstellungen übergeben. */
+const sorting=()=>PLAN.order==='sort';
+const ordItem=t=>({id:t.id,genre:t.genre,key:t.key,bpm:t.bpm||null,energy:eAbs(t),title:t.title});
+const curLevels=()=>okLevels(PLAN.levels)||ORDER_PRESETS.hart.p;
+const presetOf=l=>Object.keys(ORDER_PRESETS).find(k=>JSON.stringify(ORDER_PRESETS[k].p)===JSON.stringify(l));
+/** IDs nach den gewählten Ebenen ordnen. Fixierte Tracks behalten ihren Platz, erster und letzter Track stehen außen. */
+function orderIds(ids,lockAt=new Map()){const has=new Set(ids),lk=new Map([...lockAt].filter(([,id])=>has.has(id)&&id!==PLAN.intro&&id!==PLAN.outro));if(has.has(PLAN.intro))lk.set(0,PLAN.intro);if(has.has(PLAN.outro)&&PLAN.outro!==PLAN.intro)lk.set(ids.length-1,PLAN.outro);
+  return orderTracks(ids.map(id=>ordItem(state.tracks.get(id))),curLevels(),{half:PLAN.half,locked:lk})}
+function buildSet(){
+  const pl0=poolIds(),pool=pl0.length?pl0:PLAN.ids,cx=planCtx();if(pool.length<2){toast('Wähle oben mindestens eine Playlist mit Tracks.',1);return}
+  const lockAt=new Map();PLAN.ids.forEach((id,i)=>{if(PLAN.lock.has(id))lockAt.set(i,id)});const has=id=>state.tracks.has(id)?id:null;
+  const avail=[...new Set([...pool,...lockAt.values(),...[PLAN.intro,PLAN.outro].filter(has)])];let ids=avail,rated=false;for(const _ in S.pairs){rated=true;break}
+  if(!(PLAN.all&&sorting()))ids=pickSet(avail.map(id=>{const t=state.tracks.get(id);return{id,key:t.key,bpm:t.bpm,artist:t.artist,e:cx.e(id),len:playLen(t)}}),{total:PLAN.min*60,all:PLAN.all,locks:lockAt,intro:has(PLAN.intro),outro:has(PLAN.outro),seed:PLAN.seed,curve:curveAt,opt:PLAN,rate:rated?(a,b)=>pairOf(state.tracks.get(a),state.tracks.get(b))?.r||0:null});
+  if(sorting())ids=orderIds(ids,lockAt);
   planDo(()=>{PLAN.ids=ids;PLAN.lock=new Set([...PLAN.lock].filter(id=>ids.includes(id)));PLAN.sel=null});
 }
+/** Reihenfolge des fertigen Sets neu rechnen, wenn sich die Ebenen ändern. Ohne Set nur merken. */
+function setLevels(l,order='sort'){const lv=okLevels(l)||ORDER_PRESETS.hart.p.map(x=>({...x}));planDo(()=>{PLAN.levels=lv;PLAN.order=order;if(order==='sort'&&PLAN.ids.length>1){const lk=new Map();PLAN.ids.forEach((id,i)=>{if(PLAN.lock.has(id))lk.set(i,id)});PLAN.ids=orderIds(PLAN.ids,lk)}})}
+/** Ein Klick aus der Trackliste: alle Tracks der offenen Playlist ins Set, sortiert nach den zuletzt gewählten Ebenen. */
+function setFromList(){const ids=listIds().filter(id=>state.tracks.has(id));if(ids.length<2){toast('Diese Playlist hat zu wenig Tracks.',1);return}
+  const old=PLAN.ids.length,snap=planSnap(true),pl=state.cur>=0&&state.smart<0?state.playlists[state.cur]:null;
+  PLAN.pls=new Set(state.smart>=0?[]:[state.cur]);PLAN.lock.clear();PLAN.intro=PLAN.outro='';PLAN.all=true;PLAN.order='sort';PLAN.sel=null;PLAN.name=pl?pl.name+' Set':state.smart>=0&&S.smart[state.smart]?S.smart[state.smart].n+' Set':'';
+  PLAN.hist.push(snap);PLAN.redo.length=0;PLAN.ids=orderIds([...new Set(ids)]);planSave();setView('plan');if($('#pScroll'))$('#pScroll').scrollTop=0;toast(old?`Alle ${PLAN.ids.length} Tracks sind im Set. Dein voriges Set holst du mit Rückgängig zurück.`:`Alle ${PLAN.ids.length} Tracks sind im Set.`)}
 /* ---- plan state: undo, storage ---- */
-const planSnap=()=>JSON.stringify({ids:PLAN.ids,lock:[...PLAN.lock],pts:PLAN.pts,curve:PLAN.curve,intro:PLAN.intro,outro:PLAN.outro});
+/* full: auch Name, Playlists und „Alle“ merken (nur „Set aus Playlist“). Sonst würde Rückgängig einen später vergebenen Namen zurückdrehen. */
+const planSnap=full=>JSON.stringify({ids:PLAN.ids,lock:[...PLAN.lock],pts:PLAN.pts,curve:PLAN.curve,intro:PLAN.intro,outro:PLAN.outro,order:PLAN.order,levels:PLAN.levels,...(full?{src:{all:PLAN.all,name:PLAN.name,pls:[...PLAN.pls]}}:{})});
 function planDo(fn){PLAN.hist.push(planSnap());PLAN.redo.length=0;if(PLAN.hist.length>100)PLAN.hist.shift();fn();planSave();renderPlan()}
-function planStep(a,b){const s=a.pop();if(!s){toast('Nichts mehr');return}b.push(planSnap());const o=JSON.parse(s);PLAN.ids=o.ids.filter(id=>state.tracks.has(id));PLAN.lock=new Set(o.lock);PLAN.pts=o.pts;PLAN.curve=o.curve;PLAN.intro=o.intro;PLAN.outro=o.outro;planSave();renderPlan()}
-const planData=()=>({v:1,name:PLAN.name,tracks:PLAN.ids.map(id=>mKey(state.tracks.get(id))),lock:[...PLAN.lock].filter(id=>state.tracks.has(id)).map(id=>mKey(state.tracks.get(id))),intro:state.tracks.has(PLAN.intro)?mKey(state.tracks.get(PLAN.intro)):'',outro:state.tracks.has(PLAN.outro)?mKey(state.tracks.get(PLAN.outro)):'',min:PLAN.min,play:PLAN.play,curve:PLAN.curve,pts:PLAN.pts,tol:PLAN.tol,half:PLAN.half,boost:PLAN.boost,prio:PLAN.prio,all:PLAN.all,pls:[...PLAN.pls].map(i=>i<0?'*':[...state.playlists[i].folder,state.playlists[i].name].join('/'))});
+function planStep(a,b){const s=a.pop();if(!s){toast('Nichts mehr');return}const o=JSON.parse(s);b.push(planSnap(!!o.src));PLAN.ids=o.ids.filter(id=>state.tracks.has(id));PLAN.lock=new Set(o.lock);PLAN.pts=o.pts;PLAN.curve=o.curve;PLAN.intro=o.intro;PLAN.outro=o.outro;PLAN.order=o.order;PLAN.levels=o.levels;if(o.src){PLAN.all=o.src.all;PLAN.name=o.src.name;PLAN.pls=new Set(o.src.pls)}planSave();renderPlan()}
+const planData=()=>({v:1,name:PLAN.name,tracks:PLAN.ids.map(id=>mKey(state.tracks.get(id))),lock:[...PLAN.lock].filter(id=>state.tracks.has(id)).map(id=>mKey(state.tracks.get(id))),intro:state.tracks.has(PLAN.intro)?mKey(state.tracks.get(PLAN.intro)):'',outro:state.tracks.has(PLAN.outro)?mKey(state.tracks.get(PLAN.outro)):'',min:PLAN.min,play:PLAN.play,curve:PLAN.curve,pts:PLAN.pts,tol:PLAN.tol,half:PLAN.half,boost:PLAN.boost,prio:PLAN.prio,all:PLAN.all,order:PLAN.order,levels:PLAN.levels,pls:[...PLAN.pls].map(i=>i<0?'*':[...state.playlists[i].folder,state.playlists[i].name].join('/'))});
 let planT=0;function planSave(){clearTimeout(planT);planT=setTimeout(()=>{if(state.source)IDB.put('sets','__cur',planData())},300)}
 function planApply(d){const by=new Map();for(const t of state.tracks.values())if(!by.has(mKey(t)))by.set(mKey(t),t.id);const m=k=>by.get(k);
   PLAN.ids=[...new Set(d.tracks.map(m).filter(Boolean))];PLAN.lock=new Set((d.lock||[]).map(m).filter(Boolean));PLAN.intro=m(d.intro)||'';PLAN.outro=m(d.outro)||'';
-  for(const k of['name','min','play','curve','pts','tol','half','boost','prio','all'])if(d[k]!=null||k==='pts')PLAN[k]=d[k]??null;if(!CURVES[PLAN.curve])PLAN.curve='journey';
+  for(const k of['name','min','play','curve','pts','tol','half','boost','prio','all'])if(d[k]!=null||k==='pts')PLAN[k]=d[k]??null;if(!CURVES[PLAN.curve])PLAN.curve='journey';PLAN.order=d.order==='sort'?'sort':'curve';PLAN.levels=okLevels(d.levels)||ORDER_PRESETS.hart.p.map(x=>({...x}));
   PLAN.pls=new Set((d.pls||[]).map(n=>n==='*'?-1:state.playlists.findIndex(p=>[...p.folder,p.name].join('/')===n)).filter(i=>i>=-1&&(i===-1||state.playlists[i])));PLAN.sel=null;return d.tracks.length-PLAN.ids.length}
 // Set-Versionen: Speichern unter einem vorhandenen Namen legt den alten Stand in d.vers ab (neueste zuerst, höchstens SET_VERS).
 const SET_VERS=5,verAts=d=>(d&&Array.isArray(d.vers)?d.vers:[]).map(v=>v.at||0);
@@ -1010,35 +996,53 @@ const scCls=s=>s>=80?'ok':s>=60?'mid':'bad';
 function planTimes(){let t=0;return PLAN.ids.map(id=>{const L=playLen(state.tracks.get(id)),o={s:t,L};t+=L;return o})}
 function renderPlan(){
   const el=$('#plan');if(!PLAN.on)return;PLAN.ids=PLAN.ids.filter(id=>state.tracks.has(id));if(MIX.i!=null&&(MIX.i>=PLAN.ids.length||MIX.pk&&MIX.pk!==MIX.key(MIX.i))){MIX.stop();MIX.i=null}MIX.pk=MIX.i!=null?MIX.key(MIX.i):null;
-  const pool=poolIds(),cx=planCtx(),T=planTimes(),tot=T.reduce((x,y)=>x+y.L,0),ts=PLAN.ids.map(id=>state.tracks.get(id)),tr=ts.slice(1).map((t,i)=>trans(ts[i],t,cx,planWant(T,i+1,Math.max(tot,PLAN.min*60))));
+  const pool=poolIds(),cx=planCtx(),T=planTimes(),tot=T.reduce((x,y)=>x+y.L,0),ts=PLAN.ids.map(id=>state.tracks.get(id)),tr=ts.slice(1).map((t,i)=>trans(ts[i],t,cx,sorting()?null:planWant(T,i+1,PLAN.all?tot:Math.max(tot,PLAN.min*60))));
   const avg=tr.length?Math.round(tr.reduce((x,y)=>x+y.s,0)/tr.length):0,warns=tr.reduce((n,x)=>n+x.warn.length,0),noA=pool.filter(id=>{const t=state.tracks.get(id);return!t.analysis&&t.file&&t.tempos.length}).length;
   const opt=(id,label)=>`<option value="">${label}</option>`+[...new Set([...pool,...(id?[id]:[])])].map(x=>state.tracks.get(x)).sort((a,b)=>a.title.localeCompare(b.title)).map(t=>`<option value="${esc(t.id)}" ${t.id===id?'selected':''}>${esc(t.title)}${t.cam?` · ${t.cam}`:''}</option>`).join('');
   const names=[...PLAN.pls].map(i=>i<0?'Collection':state.playlists[i]?.name).filter(Boolean),src=!names.length?'Playlist wählen':names.length<=2?names.join(' + '):`${names.length} Playlists`;
-  const extra=[PLAN.intro,PLAN.outro,PLAN.all,PLAN.half,PLAN.play!=='full',PLAN.tol!==4,PLAN.prio!==50,!PLAN.boost].filter(Boolean).length;
+  const extra=[PLAN.intro,PLAN.outro,PLAN.half,PLAN.play!=='full',PLAN.tol!==4,PLAN.prio!==50,!PLAN.boost].filter(Boolean).length;
   const keep=$('#pScroll')?.scrollTop||0;
   el.innerHTML=`<div class="pmain" id="pScroll"><div class="ptop">
    ${ts.length?`<div class="phead"><input class="pname" id="pName" value="${esc(PLAN.name)}" placeholder="Name des Sets" aria-label="Name des Sets"><span class="pstat">${ts.length} Tracks · ${hms(tot)} · <b class="${scCls(avg)}t">Übergänge ${avg}</b>${warns?` · <span class="flag">${warns} Warnung${warns>1?'en':''}</span>`:''}</span>
-     <span class="pacts">${ts.length>1?'<button class="btn sm" id="pAllHear" data-p="hear"><svg class="hi" viewBox="0 0 24 24">'+ICO_PLAY+'</svg><span>'+(MIX.all&&MIX.st!=='stop'?'Stopp':'Übergänge anhören')+'</span></button>':''}<button class="btn sm ghost icon" data-p="undo" ${PLAN.hist.length?'':'disabled'} title="Rückgängig (⌘Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><span class="menu-wrap"><button class="btn sm ghost icon" data-menu="pMenu" aria-label="Mehr" title="Mehr">⋯</button><span class="menu" id="pMenu"><button data-p="shuffle"><div>Andere Variante<small>Fixierte Tracks bleiben</small></div></button><button data-p="redo" ${PLAN.redo.length?'':'disabled'}><div>Wiederholen</div></button><button data-p="save"><div>Set speichern</div></button><button data-p="clear"><div>Set leeren</div></button></span></span>
+     <span class="pacts">${ts.length>1?'<button class="btn sm" id="pAllHear" data-p="hear"><svg class="hi" viewBox="0 0 24 24">'+ICO_PLAY+'</svg><span>'+(MIX.all&&MIX.st!=='stop'?'Stopp':'Übergänge anhören')+'</span></button>':''}<button class="btn sm ghost icon" data-p="undo" ${PLAN.hist.length?'':'disabled'} title="Rückgängig (⌘Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><span class="menu-wrap"><button class="btn sm ghost icon" data-menu="pMenu" aria-label="Mehr" title="Mehr">⋯</button><span class="menu" id="pMenu"><button data-p="shuffle" ${PLAN.all&&sorting()?'disabled':''}><div>Andere Variante<small>${PLAN.all&&sorting()?'Beim Sortieren gibt es nur eine':'Fixierte Tracks bleiben'}</small></div></button><button data-p="redo" ${PLAN.redo.length?'':'disabled'}><div>Wiederholen</div></button><button data-p="save"><div>Set speichern</div></button><button data-p="clear"><div>Set leeren</div></button></span></span>
      <span class="menu-wrap"><button class="btn sm" data-menu="pEx">Exportieren</button><span class="menu" id="pEx"><button data-p="xml"><div>rekordbox-Playlist<small>In genau dieser Reihenfolge</small></div></button><button data-p="serato"><div>Serato-Crate</div></button><button data-p="share"><div>Teilen<small>Als Link, ohne Musik</small></div></button><button data-p="stick"><div>Auf den Stick<small>Beta: als Playlist in die export.pdb</small></div></button></span></span></span></div>`:`<div class="phead"><span class="pname pnone">Set-Planer</span><span class="pstat">noch kein Set</span></div>`}
    <div class="pset">
     <details class="pdrop" data-d="p" ${PLAN.open.p?'open':''}><summary class="btn">${esc(src)}</summary><div class="ppop">${[[-1,'Collection',state.order.length],...state.playlists.map((p,i)=>[i,p.name,p.ids.length])].filter(x=>x[2]).map(([i,n,c])=>`<label class="pchk"><input type="checkbox" data-pl1="${i}" ${PLAN.pls.has(i)?'checked':''}> ${esc(n)} <small>${c}</small></label>`).join('')}</div></details>
-    <span class="pin"><input type="number" class="inp" id="pMin" min="10" max="480" step="5" value="${PLAN.min}" ${PLAN.all?'disabled':''} aria-label="Ziel-Dauer in Minuten"> min</span>
-    <div class="pcurves" role="group" aria-label="Energiekurve">${Object.entries(CURVES).map(([k,c])=>`<button data-cv="${k}" class="${!PLAN.pts&&PLAN.curve===k?'on':''}" title="${c.l}: ${c.d}"><svg viewBox="0 0 70 26" aria-hidden="true"><polyline points="${c.p.map((v,i)=>`${i*10},${24-(v-1)*5.5}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>${c.l}</button>`).join('')}<button class="${PLAN.pts?'on':''}" data-cv="free" title="Selbst zeichnen"><svg viewBox="0 0 70 26" aria-hidden="true"><path d="M2 20c10-16 20 8 30-6s20-14 36-2" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Frei</button></div>
-    <button class="btn primary" data-p="build">${ts.length?'Neu vorschlagen':'Set vorschlagen'}</button>
+    <div class="seg" role="group" aria-label="Wie viele Tracks?"><button data-pm="all" class="${PLAN.all?'on':''}" aria-pressed="${PLAN.all}" title="Jeder Track kommt ins Set, egal wie lang es wird">Alle ${pool.length||ts.length||''} Tracks</button><button data-pm="time" class="${PLAN.all?'':'on'}" aria-pressed="${!PLAN.all}" title="WAVR wählt passende Tracks für eine feste Dauer">Nach Zeit</button></div>
+    ${PLAN.all?'':`<span class="pin"><input type="number" class="inp" id="pMin" min="10" max="480" step="5" value="${PLAN.min}" aria-label="Ziel-Dauer in Minuten"> min</span>`}
+    <div class="seg" role="group" aria-label="Reihenfolge"><button data-po="curve" class="${sorting()?'':'on'}" aria-pressed="${!sorting()}" title="Reihenfolge folgt einer Energiekurve">Kurve</button><button data-po="sort" class="${sorting()?'on':''}" aria-pressed="${sorting()}" title="Reihenfolge nach Genre, Tonart, BPM und Energie, in deiner Rangfolge">Sortieren</button></div>
+    ${sorting()?'':`<div class="pcurves" role="group" aria-label="Energiekurve">${Object.entries(CURVES).map(([k,c])=>`<button data-cv="${k}" class="${!PLAN.pts&&PLAN.curve===k?'on':''}" title="${c.l}: ${c.d}"><svg viewBox="0 0 70 26" aria-hidden="true"><polyline points="${c.p.map((v,i)=>`${i*10},${24-(v-1)*5.5}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>${c.l}</button>`).join('')}<button class="${PLAN.pts?'on':''}" data-cv="free" title="Selbst zeichnen"><svg viewBox="0 0 70 26" aria-hidden="true"><path d="M2 20c10-16 20 8 30-6s20-14 36-2" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Frei</button></div>`}
+    <button class="btn primary" data-p="build"${PLAN.all&&ts.length?' title="Nimmt wieder alle Tracks der gewählten Playlists, auch von Hand entfernte. Fixierte bleiben an ihrem Platz."':''}>${PLAN.all&&sorting()?ts.length?'Neu sortieren':'Set sortieren':ts.length?'Neu vorschlagen':'Set vorschlagen'}</button>
    </div>
+   ${sorting()?levelsHtml():''}
    <details class="pmore" data-d="v" ${PLAN.open.v?'open':''}><summary>Mehr Optionen${extra?` (${extra} geändert)`:''}</summary><div class="pform">
     <div class="pgrid"><label>Erster Track<select class="inp" id="pIntro">${opt(PLAN.intro,'automatisch')}</select></label><label>Letzter Track<select class="inp" id="pOutro">${opt(PLAN.outro,'automatisch')}</select></label><label>Spielweise<select class="inp" id="pPlay"><option value="full" ${PLAN.play==='full'?'selected':''}>Ganze Tracks</option><option value="mid" ${PLAN.play==='mid'?'selected':''}>Kompakt (75 %)</option><option value="fast" ${PLAN.play==='fast'?'selected':''}>Schnell (55 %)</option></select></label></div>
     <div class="pgrid"><label class="prg">BPM-Toleranz <b id="pTolV">±${PLAN.tol}</b><input type="range" id="pTol" min="1" max="12" step="1" value="${PLAN.tol}"></label><label class="prg"><span>Key</span><input type="range" id="pPrio" min="0" max="100" step="10" value="${PLAN.prio}" aria-label="Key oder Tempo wichtiger"><span>Tempo</span></label></div>
-    <div class="pgrid"><label class="pchk"><input type="checkbox" id="pBoost" ${PLAN.boost?'checked':''}> Energy Boost (+2 / +7)</label><label class="pchk"><input type="checkbox" id="pHalf" ${PLAN.half?'checked':''}> Half/Double Time</label><label class="pchk"><input type="checkbox" id="pAll" ${PLAN.all?'checked':''}> Alle Tracks, nur sortieren</label></div>
+    <div class="pgrid"><label class="pchk"><input type="checkbox" id="pBoost" ${PLAN.boost?'checked':''}> Energy Boost (+2 / +7)</label><label class="pchk"><input type="checkbox" id="pHalf" ${PLAN.half?'checked':''}> Half/Double Time</label></div>
     <div class="psets">${PLAN.names.map(n=>`<span class="psaved"><button class="lnk" data-load="${esc(n)}">${esc(n)}</button>${(PLAN.vers[n]||[]).length?`<select class="inp psv" data-ver="${esc(n)}" aria-label="Ältere Version von ${esc(n)} laden"><option value="">${PLAN.vers[n].length} ältere</option>${PLAN.vers[n].map((at,j)=>`<option value="${j}">${at?new Date(at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Version '+(j+1)}</option>`).join('')}</select>`:''}<button class="lnk" data-del="${esc(n)}" aria-label="${esc(n)} löschen">×</button></span>`).join('')}</div></div></details>
    ${noA?`<div class="pnote">${noA} von ${pool.length} Tracks sind nicht analysiert. <button class="lnk" data-p="analyze">Analysieren</button></div>`:''}
    </div><div class="pwrap">
-   ${ts.length?`<div class="psec">Energiekurve</div><canvas id="pCv" class="${PLAN.pts?'draw':''}" aria-label="Energiekurve und Tracks"></canvas>${PLAN.pts?'<div class="pnote">Linie im Diagramm ziehen, um die Kurve zu zeichnen.</div>':''}
+   ${ts.length?`<div class="psec">${sorting()?'Verlauf':'Energiekurve'}</div><canvas id="pCv" class="${PLAN.pts&&!sorting()?'draw':''}" aria-label="${sorting()?'Energie und Tempo über das Set':'Energiekurve und Tracks'}"></canvas>${sorting()?statHtml(ts):''}${PLAN.pts&&!sorting()?'<div class="pnote">Linie im Diagramm ziehen, um die Kurve zu zeichnen.</div>':''}
    <div class="psec">Reihenfolge</div><div class="plist" id="pList" role="list">${ts.map((t,i)=>(i?trHtml(tr[i-1],i):'')+piHtml(t,i,T[i],cx)+(PLAN.sel===t.id?sugHtml(cx,T,tot):'')).join('')}</div>`
-   :`<canvas id="pCv" class="${PLAN.pts?'draw':''}" aria-label="Energiekurve"></canvas><div class="pempty">Playlist und Dauer wählen, Kurve antippen, <b>Set vorschlagen</b>. Danach umsortieren, fixieren, tauschen.</div>`}
+   :sorting()?`<div class="pempty">Oben die Playlist wählen und festlegen, was zuerst zählt. Dann <b>${PLAN.all?'Set sortieren':'Set vorschlagen'}</b>. Danach von Hand umsortieren, fixieren, tauschen.</div>`:`<canvas id="pCv" class="${PLAN.pts?'draw':''}" aria-label="Energiekurve"></canvas><div class="pempty">Playlist und Dauer wählen, Kurve antippen, <b>Set vorschlagen</b>. Danach umsortieren, fixieren, tauschen.</div>`}
   </div></div>`;
   $('#pScroll').scrollTop=keep;drawCurve();bindCurve();pumpArt();renderPlayer();MIX.draw();
 }
+/* Ebenen der Sortierung: oben zählt am meisten. Ziehen geht auch mit den Pfeilen, damit es am Handy und mit der Tastatur klappt. */
+function levelsHtml(){const l=curLevels(),cur=presetOf(l),used=new Set(l.map(x=>x.k)),rest=Object.keys(LEVELS).filter(k=>!used.has(k));
+  const unit=(k,n)=>k==='bpm'?n?`${n}er-Schritte`:'genau':`${n} Stufen`;
+  return`<div class="plev"><div class="vmp" role="group" aria-label="Vorlagen">${Object.entries(ORDER_PRESETS).map(([k,p])=>`<button class="pchip ${cur===k?'on':''}" data-op="${k}" aria-pressed="${cur===k}" title="${esc(p.d)}">${p.l}</button>`).join('')}${cur?'':'<span class="pnote">Eigene Reihenfolge</span>'}</div>
+  <ol class="plvs" aria-label="Rangfolge der Sortierung">${l.map((x,i)=>{const L=LEVELS[x.k];return`<li class="plv"><span class="lv">${i+1}</span><b title="${esc(L.d)}">${L.l}</b>${L.noDir?'':`<button class="dir" data-ld="${i}" aria-label="${L.l}: Richtung umkehren" title="${x.d>0?'steigend':'fallend'}">${x.d>0?'↑':'↓'}</button>`}${L.steps?`<select data-ls="${i}" aria-label="${L.l}: Schrittweite" title="Gröber heißt: die nächste Ebene hat mehr Spielraum">${L.steps.map(n=>`<option value="${n}" ${n===x.step?'selected':''}>${unit(x.k,n)}</option>`).join('')}</select>`:''}<button class="mv" data-lu="${i}" ${i?'':'disabled'} aria-label="${L.l} wichtiger" title="Wichtiger">◂</button><button class="mv" data-ln="${i}" ${i<l.length-1?'':'disabled'} aria-label="${L.l} weniger wichtig" title="Weniger wichtig">▸</button><button class="x" data-lx="${i}" ${l.length>1?'':'disabled'} aria-label="${L.l} entfernen">×</button></li>`}).join('')}${rest.length?`<li><select class="add" id="pLvAdd" aria-label="Ebene hinzufügen"><option value="">+ Ebene</option>${rest.map(k=>`<option value="${k}">${LEVELS[k].l}</option>`).join('')}</select></li>`:''}</ol>
+  <div class="pnote">${esc(cur?ORDER_PRESETS[cur].d:l.length>1?`Erst zählt ${LEVELS[l[0].k].l}, darin ${l.slice(1).map(x=>LEVELS[x.k].l).join(', dann ')}.`:`Nur ${LEVELS[l[0].k].l} zählt.`)}</div></div>`}
+function levelClick(e){const q=k=>{const b=e.target.closest(`[data-${k}]`);return b&&!b.disabled?b.getAttribute('data-'+k):null},l=curLevels().map(x=>({...x}));let v;
+  if((v=q('op'))!=null)setLevels(ORDER_PRESETS[v].p);else if((v=q('ld'))!=null){l[v].d*=-1;setLevels(l)}else if((v=q('lx'))!=null){l.splice(v,1);setLevels(l)}
+  else if((v=q('lu'))!=null){v=+v;[l[v-1],l[v]]=[l[v],l[v-1]];setLevels(l)}else if((v=q('ln'))!=null){v=+v;[l[v],l[v+1]]=[l[v+1],l[v]];setLevels(l)}else return false;return true}
+/** Was die Sortierung wirklich gebracht hat, in Zahlen aus der aktuellen Reihenfolge. */
+function statHtml(ts){const s=orderStats(ts.map(t=>({genre:t.genre,key:t.key,bpm:t.bpm||null,energy:stars0(t)}))),n=x=>String(r1(x)).replace('.',','),o=[];
+  if(s.bpm)o.push(`BPM ${n(s.bpm[0])} → ${n(s.bpm[1])}${s.bpmBack>=0.5?`, zwischendurch höchstens ${n(s.bpmBack)} zurück`:', nie zurück'}`);if(s.energy)o.push(`Energie ${s.energy[0]} → ${s.energy[1]}${s.energyBack?`, höchstens ${s.energyBack} zurück`:''}`);
+  if(s.keyAll)o.push(`Tonart passt bei ${s.keyOk} von ${s.keyAll} Übergängen`);o.push(s.genres?`${s.genres} Genrewechsel`:'ein Genre');
+  const miss=[[s.noEnergy,'ohne Energie'],[s.noGenre,'ohne Genre'],[s.noKey,'ohne Tonart'],[s.noBpm,'ohne BPM']].filter(x=>x[0]).map(x=>`${x[0]} ${x[1]}`);
+  return`<div class="pnote" id="pOrd">${o.join(' · ')}${miss.length?`<br><span class="flag">${miss.join(', ')}</span>${s.noEnergy?' Energie kommt aus der Analyse oder deinen Sternen in rekordbox. Fehlt sie, zählt bei diesen Tracks nur das Tempo.':''}`:''}</div>`}
 const planWant=(T,i,tot)=>{const m=x=>(T[x].s+T[x].L/2)/tot;return curveAt(m(i))-curveAt(m(i-1))};
 function trHtml(x,i){const hot=x.warn.length||x.s<65;return`<div class="ptr ${scCls(x.s)}" data-tr="${i}" title="Übergangs-Score ${x.s} von 100"><button class="hear ${MIX.i===i&&MIX.st!=='stop'?'on':''}" data-hear="${i}" aria-label="Übergang anhören" title="Übergang anhören"><svg viewBox="0 0 24 24">${MIX.i===i&&MIX.st!=='stop'?ICO_STOP:ICO_PLAY}</svg></button><i></i><span class="pwhy">${esc(x.why.replace(/, /g,' · '))}</span>${x.warn.map(w=>`<span class="pw">${w}</span>`).join('')}${hot?`<button class="lnk" data-bridge="${i}" title="Track suchen, der zwischen beide passt">Brücke suchen</button>`:''}<span class="prate" role="group" aria-label="Kombination bewerten"><button data-rate="${i}" data-v="1" aria-pressed="${x.rt>0}" title="Passt gut: in allen Sets bevorzugen" aria-label="Passt gut"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zm2 9V10l4-7c1.4 0 2.3 1 2 2.4L14.3 9H19c1.2 0 2 1 1.8 2.2l-1.3 7c-.2 1-1 1.8-2 1.8z"/></svg></button><button data-rate="${i}" data-v="-1" aria-pressed="${x.rt<0}" title="Passt nicht: in allen Sets meiden" aria-label="Passt nicht"><svg viewBox="0 0 24 24"><path d="M17 13V4h3v9zm-2-9v10l-4 7c-1.4 0-2.3-1-2-2.4l.7-3.6H5c-1.2 0-2-1-1.8-2.2l1.3-7c.2-1 1-1.8 2-1.8z"/></svg></button></span><button class="lnk ptn" data-trn="${i}" title="Notiz zu diesem Übergang (gilt in jedem Set)">${x.note?esc(x.note):'Notiz'}</button><span class="psc">${x.s}</span></div>${MIX.i===i?MIX.html(i):''}`}
 function piHtml(t,i,T,cx){const s=stars0(t),lk=isLk(t.id,i);return`<div class="pi ${PLAN.sel===t.id?'sel':''} ${lk?'lock':''} ${PB.id===t.id&&PB.st!=='stop'?'isplay':''}" role="listitem" data-id="${esc(t.id)}" data-i="${i}" tabindex="0"><span class="pgrip" data-grip="${i}" title="${lk?'Fixiert':'Ziehen zum Umsortieren'}" aria-hidden="true">⠿</span><span class="pnum">${i+1}</span>${artTag(t,'',t.file)}<div class="ptx"><div class="ptitle">${esc(t.title)}</div><div class="part">${esc(t.artist)||'&nbsp;'}</div></div>
@@ -1046,7 +1050,7 @@ function piHtml(t,i,T,cx){const s=stars0(t),lk=isLk(t.id,i);return`<div class="p
   <span class="pbtn"><button data-lock="${esc(t.id)}" class="${PLAN.lock.has(t.id)?'on':''}" aria-pressed="${PLAN.lock.has(t.id)}" aria-label="Fixieren" title="An dieser Stelle fixieren (F)"><svg class="i" viewBox="0 0 24 24"><path d="${PLAN.lock.has(t.id)?'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z':'M7 11V8a5 5 0 0 1 9.6-2M5 11h14v9H5z'}"/></svg></button><button data-rm="${esc(t.id)}" aria-label="Aus dem Set entfernen" title="Entfernen (Entf)">×</button></span></div>`}
 function suggest(afterI,cx,T,tot,mode){ // mode 'next': after track i · 'swap': instead of i · 'bridge': between i-1 and i
   const us=new Set(PLAN.ids),total=Math.max(tot,PLAN.min*60),prev=mode==='next'?PLAN.ids[afterI]:PLAN.ids[afterI-1],next=mode==='swap'||mode==='next'?PLAN.ids[afterI+1]:PLAN.ids[afterI];
-  const pt=prev&&state.tracks.get(prev),nt=next&&state.tracks.get(next),pos=mode==='swap'?(T[afterI].s+T[afterI].L/2)/total:mode==='next'?(T[afterI].s+T[afterI].L*1.5)/total:T[afterI].s/total,want=curveAt(pos);
+  const pt=prev&&state.tracks.get(prev),nt=next&&state.tracks.get(next),so=sorting(),pos=mode==='swap'?(T[afterI].s+T[afterI].L/2)/total:mode==='next'?(T[afterI].s+T[afterI].L*1.5)/total:T[afterI].s/total,want=so?cx.e(prev&&next&&mode!=='next'?PLAN.ids[afterI]:prev||next):curveAt(pos);
   return poolIds().filter(id=>!us.has(id)).map(id=>{const t=state.tracks.get(id),x=pt?trans(pt,t,cx,want-cx.e(prev)):null,y=nt?trans(t,nt,cx):null,ef=clamp(1-Math.abs(cx.e(id)-want)/2.5)*100;
     const s=x&&y?0.45*x.s+0.4*y.s+0.15*ef:x?0.8*x.s+0.2*ef:y?0.8*y.s+0.2*ef:ef;return{t,s:Math.round(s),why:x?x.why:y?y.why:'',warn:[...(x?x.warn:[]),...(y?y.warn.map(w=>w+' danach'):[])],y}}).sort((a,b)=>b.s-a.s).slice(0,8)}
 function sugHtml(cx,T,tot){const i=PLAN.ids.indexOf(PLAN.sel),mode=PLAN.smode||'next',n=PLAN.moreSug?8:4,L=suggest(i,cx,T,tot,mode);
@@ -1055,12 +1059,15 @@ function sugHtml(cx,T,tot){const i=PLAN.ids.indexOf(PLAN.sel),mode=PLAN.smode||'
 function drawCurve(){const cv=$('#pCv');if(!cv)return;const w=cv.clientWidth,h=cv.clientHeight,dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const T=planTimes(),tot=T.reduce((x,y)=>x+y.L,0),full=PLAN.all?Math.max(1,tot):Math.max(tot,PLAN.min*60),cx=planCtx(),y=e=>h-14-(e-1)/4*(h-26),col=['#5B8CFF','#45C2D8','#7BD65A','#FFB224','#F0443A'];
   c.strokeStyle=TH.line;for(let e=1;e<=5;e++){c.beginPath();c.moveTo(0,y(e));c.lineTo(w,y(e));c.stroke()}
-  PLAN.ids.forEach((id,i)=>{const x0=T[i].s/full*w,x1=(T[i].s+T[i].L)/full*w,e=cx.e(id);c.globalAlpha=PLAN.sel===id?1:.62;c.fillStyle=col[clamp(Math.round(e),1,5)-1];c.beginPath();c.roundRect?c.roundRect(x0+1,y(e),Math.max(2,x1-x0-2),h-14-y(e)+3,4):c.rect(x0+1,y(e),Math.max(2,x1-x0-2),h-14-y(e)+3);c.fill();c.globalAlpha=1;if(x1-x0>18){c.fillStyle=TH.night;c.font='700 10px "Space Grotesk",sans-serif';c.fillText(String(i+1),x0+5,h-17)}});
-  c.strokeStyle=TH.bone;c.lineWidth=2.5;c.beginPath();for(let i=0;i<=100;i++){const X=i/100*w,Y=y(curveAt(i/100));i?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke();
-  c.fillStyle=TH.dim;c.font='10.5px "Space Grotesk",sans-serif';for(let m=0;m<=full/60;m+=full>5400?30:15)c.fillText(m+'′',clamp(m*60/full*w+2,2,w-24),h-2)}
+  const so=sorting();PLAN.ids.forEach((id,i)=>{const x0=T[i].s/full*w,x1=(T[i].s+T[i].L)/full*w,no=so&&eAbs(state.tracks.get(id))==null,e=no?1.3:cx.e(id);c.globalAlpha=PLAN.sel===id?1:no?.3:.62;c.fillStyle=no?TH.dim:col[clamp(Math.round(e),1,5)-1];c.beginPath();c.roundRect?c.roundRect(x0+1,y(e),Math.max(2,x1-x0-2),h-14-y(e)+3,4):c.rect(x0+1,y(e),Math.max(2,x1-x0-2),h-14-y(e)+3);c.fill();c.globalAlpha=1;if(x1-x0>18){c.fillStyle=TH.night;c.font='700 10px "Space Grotesk",sans-serif';c.fillText(String(i+1),x0+5,h-17)}});
+  c.strokeStyle=TH.bone;c.lineWidth=2.5;c.beginPath();
+  if(so){const B=PLAN.ids.map(id=>state.tracks.get(id).bpm||0),v=B.filter(Boolean),lo=Math.min(...v),hi=Math.max(...v);let on=false;if(hi>lo){B.forEach((b,i)=>{if(!b)return;const X=(T[i].s+T[i].L/2)/full*w,Y=y(1+4*(b-lo)/(hi-lo));on?c.lineTo(X,Y):c.moveTo(X,Y);on=true});c.stroke()}
+    if(v.length){c.fillStyle=TH.bone;c.font='600 10.5px "Space Grotesk",sans-serif';c.fillText(`Linie: BPM ${Math.round(lo)}–${Math.round(hi)}`,6,12)}}
+  else{for(let i=0;i<=100;i++){const X=i/100*w,Y=y(curveAt(i/100));i?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke()}
+  c.fillStyle=TH.dim;c.font='10.5px "Space Grotesk",sans-serif';for(let m=0;m<=full/60;m+=full>21600?60:full>5400?30:15)c.fillText(m+'′',clamp(m*60/full*w+2,2,w-24),h-2)}
 function bindCurve(){const cv=$('#pCv');if(!cv)return;let d=null,last=null,moved=false;const put=e=>{const r=cv.getBoundingClientRect();let i=Math.round(clamp((e.clientX-r.left)/r.width)*(CN-1));if(i<=1)i=0;if(i>=CN-2)i=CN-1;const v=clamp(1+(r.height-14-(e.clientY-r.top))/(r.height-26)*4,1,5);if(last!=null)for(let k=Math.min(last.i,i);k<=Math.max(last.i,i);k++)d[k]=last.i===i?v:last.v+(v-last.v)*(k-last.i)/(i-last.i);else d[i]=v;last={i,v};PLAN.pts=d;drawCurve()};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);PLAN.preCurve=planSnap();d=Array.from({length:CN},(_,k)=>curveAt(k/(CN-1)));last=null;moved=false;cv._x=e.clientX;cv._y=e.clientY});
-  cv.addEventListener('pointermove',e=>{if(!d||!PLAN.pts)return;if(!moved&&Math.hypot(e.clientX-cv._x,e.clientY-cv._y)<5)return;if(!moved){moved=true;put({clientX:cv._x,clientY:cv._y})}put(e)});
+  cv.addEventListener('pointermove',e=>{if(!d||!PLAN.pts||sorting())return;if(!moved&&Math.hypot(e.clientX-cv._x,e.clientY-cv._y)<5)return;if(!moved){moved=true;put({clientX:cv._x,clientY:cv._y})}put(e)});
   const up=e=>{if(!d)return;d=null;if(moved){PLAN.hist.push(PLAN.preCurve);PLAN.redo.length=0;planSave();renderPlan()}else{const r=cv.getBoundingClientRect(),T=planTimes(),tot=T.reduce((x,y)=>x+y.L,0),full=PLAN.all?Math.max(1,tot):Math.max(tot,PLAN.min*60),s=(e.clientX-r.left)/r.width*full,i=T.findIndex(o=>s>=o.s&&s<o.s+o.L);if(i>=0){PLAN.sel=PLAN.ids[i];PLAN.smode='next';renderPlan();$(`.pi[data-i="${i}"]`)?.scrollIntoView({block:'nearest'})}}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{d=null})}
 /* reorder: locked tracks keep their slot, the others flow around them */
 function moveTo(from,to){const ids=[...PLAN.ids],id=ids[from];const lk=new Map();ids.forEach((x,i)=>{if(isLk(x,i))lk.set(i,x)});if(lk.has(from))return null;const free=ids.filter((x,i)=>!lk.has(i)&&x!==id);let slot=0;for(let i=0;i<to;i++)if(!lk.has(i)&&i!==from)slot++;if(to>from){slot=0;for(let i=0;i<=to;i++)if(!lk.has(i)&&i!==from)slot++}free.splice(slot,0,id);const out=[];let f=0;for(let i=0;i<ids.length;i++)out.push(lk.has(i)?lk.get(i):free[f++]);return out}
@@ -1086,6 +1093,8 @@ function bindPlan(){
     if(b=q('[data-load]')){const d=await IDB.get('sets',b.dataset.load);if(d){PLAN.hist.push(planSnap());const miss=planApply(d);planSave();renderPlan();toast(miss?`${miss} Tracks dieses Sets sind nicht in der geladenen Library`:'Set geladen')}return}
     if(b=q('[data-del]')){const n=b.dataset.del;if(!confirm(`Set „${n}“ löschen?`))return;await IDB.put('sets',n,null);PLAN.names=PLAN.names.filter(x=>x!==n);renderPlan();return}
     if(b=q('summary')){const d=b.parentElement;if(d.dataset.d)PLAN.open[d.dataset.d]=!d.open;return}if(q('label.pchk'))return;
+    if(b=q('[data-pm]')){PLAN.all=b.dataset.pm==='all';planSave();renderPlan();return}
+    if(b=q('[data-po]')){if((b.dataset.po==='sort')!==sorting())setLevels(PLAN.levels,b.dataset.po);return}if(levelClick(e))return;
     if(b=q('[data-cv]')){const k=b.dataset.cv;planDo(()=>{if(k==='free')PLAN.pts=Array.from({length:CN},(_,i)=>curveAt(i/(CN-1)));else{PLAN.curve=k;PLAN.pts=null}});return}
     if(b=q('[data-sm]')){PLAN.smode=b.dataset.sm;renderPlan();return}
     if(b=q('[data-add]')){const i=PLAN.ids.indexOf(PLAN.sel),id=b.dataset.add,m=PLAN.smode||'next';planDo(()=>{if(m==='swap'){PLAN.lock.delete(PLAN.ids[i]);PLAN.ids[i]=id;PLAN.sel=id}else{PLAN.ids.splice(m==='next'?i+1:i,0,id);if(m==='next')PLAN.sel=id}});return}
@@ -1102,7 +1111,8 @@ function bindPlan(){
   el.addEventListener('change',async e=>{const i=e.target.id,v=e.target.value;
     if(e.target.dataset.ver!=null){const n=e.target.dataset.ver,d=await IDB.get('sets',n),x=d&&d.vers&&d.vers[+v];if(v===''||!x)return;PLAN.hist.push(planSnap());const miss=planApply(x);planSave();renderPlan();toast(`Ältere Version von „${n}“ geladen${miss?`, ${miss} Tracks fehlen`:''}. Speichern macht sie zur aktuellen.`);return}
     if(e.target.dataset.pl1!=null){const k=+e.target.dataset.pl1;e.target.checked?PLAN.pls.add(k):PLAN.pls.delete(k);planSave();renderPlan();return}
-    if(i==='pName'){PLAN.name=v.trim();planSave()}else if(i==='pMin'){PLAN.min=clamp(+v||60,10,480);planSave();renderPlan()}else if(i==='pPlay'){PLAN.play=v;planSave();renderPlan()}else if(i==='pAll'){PLAN.all=e.target.checked;planSave();renderPlan()}
+    if(e.target.dataset.ls!=null){const l=curLevels().map(x=>({...x}));l[+e.target.dataset.ls].step=+v;setLevels(l);return}if(i==='pLvAdd'){if(v)setLevels([...curLevels(),{k:v,d:1}]);return}
+    if(i==='pName'){PLAN.name=v.trim();planSave()}else if(i==='pMin'){PLAN.min=clamp(+v||60,10,480);planSave();renderPlan()}else if(i==='pPlay'){PLAN.play=v;planSave();renderPlan()}
     else if(i==='pIntro'||i==='pOutro'){planDo(()=>{const k=i==='pIntro'?'intro':'outro';PLAN[k]=v;if(v&&PLAN.ids.length){const r=PLAN.ids.filter(x=>x!==v);PLAN.ids=k==='intro'?[v,...r]:[...r,v]}})}
     else if(i==='pTol'){PLAN.tol=+v;planSave();renderPlan()}else if(i==='pPrio'){PLAN.prio=+v;planSave();renderPlan()}else if(i==='pBoost'){PLAN.boost=e.target.checked;planSave();renderPlan()}else if(i==='pHalf'){PLAN.half=e.target.checked;planSave();renderPlan()}});
   el.addEventListener('input',e=>{if(e.target.id==='pTol')$('#pTolV').textContent='±'+e.target.value});
@@ -1859,7 +1869,8 @@ function openModal(kind,ctx){
     const needLib=state.source==='usb'&&!state.lib;
     h=`<h2>Set als rekordbox-Playlist</h2><p class="sub">„${esc(cx.name)}“ mit ${cx.ids.length} Tracks in genau dieser Reihenfolge.</p><div class="body">
     ${needLib?`<div class="note err"><b>Erst deine Collection-XML laden</b>, sonst legt rekordbox die Tracks doppelt an. <div style="margin-top:8px"><button class="btn sm primary" data-act="loadLib">Collection-XML laden</button></div></div>`:''}
-    ${fileBox()}${diffHtml(cx)}
+    <h3>Wohin?</h3><div class="opts"><label><input type="radio" name="setfile" value="own" ${S.setFile==='fix'?'':'checked'}> <span>Eigene Datei für dieses Set<small class="osm">„${esc(setFile(cx.name))}“. Überschreibt nichts, was du schon exportiert hast.</small></span></label><label><input type="radio" name="setfile" value="fix" ${S.setFile==='fix'?'checked':''}> <span>Meine feste Datei „${esc(XMLF.handle?XMLF.handle.name:XMLF.name)}“<small class="osm">Wird überschrieben. Dafür musst du in rekordbox nichts umstellen.</small></span></label></div>
+    <div id="setFix" ${S.setFile==='fix'?'':'hidden'}>${fileBox()}</div>${diffHtml(cx)}
     </div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="doPlanXml" ${cx.plans.length&&!needLib?'':'disabled'}>${xmlApi()?'Prüfen & speichern':'Prüfen & herunterladen'}</button></div>`;
   }else if(kind==='activeintro'){
     h=`<h2>Emergency Loops scharf schalten</h2><p class="sub">Ein Active Loop rastet von selbst ein, sobald der Track dort ankommt. Deshalb liegt er hinter H, möglichst spät.</p><div class="body">
@@ -1918,10 +1929,10 @@ function openModal(kind,ctx){
     <div class="foot"><label>Jederzeit oben über „Tutorial“ wieder aufrufbar</label>
     ${i?`<button class="btn ghost" data-tour="${i-1}">Zurück</button>`:'<button class="btn ghost" data-tdemo>Erst die Demo ansehen</button>'}${i<TOUR.length-1?`<button class="btn primary" data-tour="${i+1}">Weiter</button>`:`<button class="btn primary" data-close>Los geht's</button>`}</div></div>`;
   }else if(kind==='guide'){const f=ctx&&ctx.file,rep=f&&!f.fresh;
-    const once=`<ol class="guide"><li><b>Voreinstellungen → Betrachten → Layout</b>: „rekordbox xml“ anhaken.</li><li><b>Voreinstellungen → Erweitert → Datenbank → rekordbox xml</b>: bei „Importierte Bibliothek“ <b>${f?esc(f.name):'WAVR.xml'}</b> wählen.</li></ol>`;
+    const once=`<ol class="guide"><li><b>Voreinstellungen → Betrachten → Layout</b>: „rekordbox xml“ anhaken.</li><li><b>Voreinstellungen → Erweitert → Datenbank → rekordbox xml</b>: bei „Importierte Bibliothek“ <b>${f?esc(f.name):ctx&&ctx.own?esc(ctx.own):'WAVR.xml'}</b> wählen.${ctx&&ctx.own?' Bei einem neuen Set stellst du hier auf dessen Datei um.':''}</li></ol>`;
     const each=`<ol class="guide"><li>Links im Baum auf <b>rekordbox xml</b>, dann <b>↻</b> klicken. Ohne ↻ liest rekordbox die alte Datei.</li><li>${ctx&&ctx.mode==='over'?'Deine Playlist':'Ordner <b>WAVR</b> aufklappen, Playlist'} „${esc(ctx?ctx.name:'…')}“ öffnen, alle Tracks markieren (⌘A), Rechtsklick → <b>In Sammlung importieren</b>.</li><li>Rechtsklick auf die <b>Playlist selbst</b> → <b>Wiedergabeliste importieren</b>.</li></ol>`;
     h=`<h2>${ctx?'Gespeichert':'So kommt es nach rekordbox'}</h2><p class="sub">${ctx?`„${esc(ctx.name)}“, ${ctx.total} Tracks, ${ctx.n} mit Cues.${f?` Datei: ${esc(f.name)}, geprüft.`:''}`:''}</p><div class="body">
-    ${ctx&&!f?`<div class="note warn">Im Download-Ordner liegt „WAVR.xml“ oder „WAVR (1).xml“. Die alte löschen und die neue genau <b>WAVR.xml</b> nennen.</div>`:''}
+    ${ctx&&!f&&!ctx.own?`<div class="note warn">Im Download-Ordner liegt „WAVR.xml“ oder „WAVR (1).xml“. Die alte löschen und die neue genau <b>WAVR.xml</b> nennen.</div>`:''}
     ${rep?`<h3>In rekordbox</h3>${each}<details class="mo"><summary>Noch nicht eingerichtet?</summary>${once}</details>`:`<h3>Einmal einrichten</h3>${once}<h3>Jedes Mal</h3>${each}`}
     <div class="note">Nicht über <b>Datei → Importieren</b> gehen, dort nimmt rekordbox keine XML an.${ctx&&ctx.m3u?' Brauchst du nur die Reihenfolge ohne Cues, nimm dafür die <button class="lnk" data-act="m3u">.m3u8-Datei</button>.':''} Vorher die Library sichern (Datei → Library → Sichern): Der Import ersetzt die Cues dieser Tracks durch die aus der Datei, deine eigenen sind darin enthalten.</div>
     ${ctx?`<details class="mo"><summary>Emergency Loop scharf schalten</summary><div style="color:var(--smoke);line-height:1.6">Playlist auf den Stick exportieren, dann hier <b>Export → Active Loops auf dem Stick</b>. In der Sammlung: Loop-Symbol in der Memory-Liste anklicken, bis es rot ist.</div></details>`:`
@@ -1934,7 +1945,7 @@ function openModal(kind,ctx){
     h=`<h2>${BULK_L[op](n)}: ${ts.length} Tracks</h2><p class="sub">${BULK_W[op]} Rückgängig mit ⌘Z.</p><div class="body"><ol class="bulkl">${ts.slice(0,40).map(t=>`<li translate="no">${esc(t.artist?t.artist+' – ':'')}${esc(t.title)}</li>`).join('')}${ts.length>40?`<li>und ${ts.length-40} weitere</li>`:''}</ol></div><div class="foot"><button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="bulkGo">Für ${ts.length} übernehmen</button></div>`;
   }else if(kind==='edit'){const t=ctx;
     h=`<h2>Infos bearbeiten</h2><p class="sub">Änderungen gehen beim Export nach rekordbox und Serato mit. Deine Audiodatei bleibt unverändert.</p><div class="body">
-    ${META.map(([k,l])=>`<div class="field"><label for="me_${k}">${l}${t.orig&&t.orig[k]!==t[k]?`<small>Original: ${esc(t.orig[k])||'leer'}</small>`:''}</label><input class="inp" id="me_${k}" value="${esc(t[k])}" ${k==='keyRaw'?'placeholder="z.B. 8A oder Am"':''}></div>`).join('')}
+    ${META.map(([k,l])=>`<div class="field"><label for="me_${k}">${l}${t.orig&&t.orig[k]!==t[k]?`<small>Original: ${esc(t.orig[k])||'leer'}</small>`:''}</label><input class="inp" id="me_${k}" value="${esc(k==='keyRaw'&&t.cam||t[k])}" ${k==='keyRaw'?'placeholder="z.B. 8A oder Am"':''}></div>`).join('')}
     </div><div class="foot">${hasMeta(t)?'<button class="btn ghost" data-act="metaReset" style="margin-right:auto">Original wiederherstellen</button>':''}<button class="btn ghost" data-close>Abbrechen</button><button class="btn primary" data-act="metaSave">Speichern</button></div>`;
   }else if(kind==='serato'){
     h=`<h2>Nach Serato exportieren</h2><p class="sub">Wandelt Playlists in Serato-Crates um (ZIP mit _Serato_-Ordner).</p><div class="body">
@@ -1957,6 +1968,7 @@ function openModal(kind,ctx){
   if(kind==='tour'){m.onclick=e=>{if(e.target.closest('[data-tdemo]')){closeModal();loadDemo();return}const b=e.target.closest('[data-tour]');if(b){openModal('tour',{i:+b.dataset.tour});return}const d=e.target.closest('[data-dj]');if(d){tourDj=d.dataset.dj;openModal('tour',{i:TOUR.cur})}};
   }else{m.onclick=null}
   if(kind==='serato')m.onchange=(e=>{if(e.target.name==='scue'){$('#scueWarn').hidden=e.target.value!=='inplace';$('#sGo').textContent=e.target.value==='none'?'ZIP herunterladen':'Stick wählen & schreiben'}});
+  if(kind==='planxml')m.onchange=e=>{if(e.target.name==='setfile'){S.setFile=e.target.value;saveS();$('#setFix').hidden=S.setFile!=='fix'}};
   if(kind==='xml'){renderXmlDiff();m.onchange=e=>{if(e.target.id==='xForce'){state.forceStick=e.target.checked;$('#xForceBox').hidden=!state.forceStick}if(e.target.name==='xmode'){$('#xOverNote').hidden=e.target.value!=='over';$('#xScope').hidden=e.target.value==='over'||state.view.length===listIds().length}if(['xmode','xscope'].includes(e.target.name)||['xRoot','xForce'].includes(e.target.id))renderXmlDiff()};m.oninput=e=>{if(e.target.id==='xName'){$('input[name=xmode][value=new]').checked=true;$('#xOverNote').hidden=true;$('#xScope').hidden=state.view.length===listIds().length}}}
   if(kind==='settings')m.onclick=e=>{if(rdelClick(e))return;if(e.target.closest('[data-ctl]')){openModal('ctrl');return}const b=e.target.closest('[data-bk]');if(!b)return;if(b.dataset.bk==='save')backupSave();else{const f=$('#inBk');f.onchange=()=>{if(f.files[0])backupLoad(f.files[0])};f.click()}};
   if(kind==='share'||kind==='shared'||kind==='shareopen')m.onclick=e=>{const b=e.target.closest('[data-sh]');if(b)shareAct(b.dataset.sh)};
@@ -1995,10 +2007,11 @@ $('#btnAnalyze').onclick=()=>analyzeIds(PLAN.on?poolIds():state.sel.size>1?[...s
 document.addEventListener('click',e=>{if(e.target.closest('[data-legal],#btnLegal')){openModal('legal');document.body.classList.remove('showside')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-menu]'),id=b&&b.dataset.menu;if(b&&!b.disabled){const m=$('#'+id),on=!m.classList.contains('open');$$('.menu.open').forEach(x=>x.classList.remove('open'));m.classList.toggle('open',on);return}if(!e.target.closest('.menu.keep'))$$('.menu.open').forEach(x=>x.classList.remove('open'))});
 $('#expv').addEventListener('click',e=>{const sc=e.target.closest('[data-scope]');if(sc&&!sc.disabled){if(sc.dataset.scope==='pl'&&EXP.scope==='pl'){if(isDrawer())document.body.classList.add('showside');else{document.body.classList.remove('noside');const f=$('#side [data-pl],#side [data-smart]');if(f)f.focus()}return}EXP.scope=sc.dataset.scope;renderExp();return}const b=e.target.closest('[data-x]');if(b)doExport(b.dataset.x)});
+$('#btnSet').onclick=()=>setFromList();
 $('#prepSw').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
-$('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='bulkGo'){const c=modalCtx;closeModal();bulkRun(c.op,c.ids,c.k,c.n);return}if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='stkPick'){closeModal();stickCues()}if(a.dataset.act==='stkRestore'){closeModal();stickCues('restore')}if(a.dataset.act==='stkGo')stickWrite(modalCtx);if(a.dataset.act==='stkSetGo')stickSetWrite(modalCtx);if(a.dataset.act==='stkRestoreGo'){const c=modalCtx;closeModal();scanMsg(true,'Sicherung wird zurückgespielt…');STK.restore(c.root,c.B[0][1]).then(r=>{scanMsg(false);toast(`${r.ok} Dateien zurückgespielt${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}.`,r.err.length>0)})}if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx());if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
+$('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg'||e.target.closest('[data-close]'))closeModal();const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='bulkGo'){const c=modalCtx;closeModal();bulkRun(c.op,c.ids,c.k,c.n);return}if(a.dataset.act==='doXml')exportXml();if(a.dataset.act==='actOn'||a.dataset.act==='actOff'){closeModal();activeLoops(a.dataset.act==='actOn')}if(a.dataset.act==='actGo')activeWrite(modalCtx);if(a.dataset.act==='stkPick'){closeModal();stickCues()}if(a.dataset.act==='stkRestore'){closeModal();stickCues('restore')}if(a.dataset.act==='stkGo')stickWrite(modalCtx);if(a.dataset.act==='stkSetGo')stickSetWrite(modalCtx);if(a.dataset.act==='stkRestoreGo'){const c=modalCtx;closeModal();scanMsg(true,'Sicherung wird zurückgespielt…');STK.restore(c.root,c.B[0][1]).then(r=>{scanMsg(false);toast(`${r.ok} Dateien zurückgespielt${r.err.length?`, ${r.err.length} Fehler: ${r.err[0]}`:''}.`,r.err.length>0)})}if(a.dataset.act==='loadLib'){closeModal();$('#inXml').click()}if(a.dataset.act==='xmlOther'){XMLF.handle=null;IDB.put('handles','xml',null);$('#xFile').outerHTML=fileBox()}if(a.dataset.act==='gotoPlan'){closeModal();setView('plan')}if(a.dataset.act==='m3u'&&modalCtx)download(safeName(modalCtx.name)+'.m3u8',modalCtx.m3u,'audio/x-mpegurl');if(a.dataset.act==='doPlanXml')exportXml(planCx(),S.setFile==='fix'?null:setFile(planName()));if(a.dataset.act==='doSerato')exportSerato();if(a.dataset.act==='metaSave'||a.dataset.act==='metaReset')saveMeta(a.dataset.act==='metaReset')}});
 function saveMeta(reset){const t=state.tracks.get(state.focus);if(!t)return;applyMeta(t);let meta=null;
-  if(!reset){meta={};for(const[k]of META){const v=$('#me_'+k).value.trim();if(v!==String(t.orig[k]??''))meta[k]=v}if(!Object.keys(meta).length)meta=null}
+  if(!reset){meta={};for(const[k]of META){const v=$('#me_'+k).value.trim();if(v===String(t.orig[k]??''))continue;if(k==='keyRaw'&&v&&keyIx(parseKey(v))&&keyIx(parseKey(v))===keyIx(parseKey(t.orig[k])))continue;meta[k]=v}if(!Object.keys(meta).length)meta=null}
   if(meta&&meta.keyRaw&&!parseKey(meta.keyRaw)){toast('Key nicht erkannt – z.B. 8A, Am oder F#m',1);return}
   setManual(t,{meta});applyMeta(t);closeModal();renderAll();toast(reset?'Original wiederhergestellt':'Infos gespeichert – gehen beim nächsten Export mit')}
 

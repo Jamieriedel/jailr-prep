@@ -25,6 +25,9 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - **Emergency Loop** (optional, seit 20.12.2026 standardmäßig aus, Einstellungen → Erweitert) als Memory Loop hinter H: 16, 8 oder 4 Beats, die längste Länge, die nahtlos läuft. Auf dem Stick als **Active Loop** schaltbar
 - **Library pflegen:** Farbe, Tags und Notiz pro Track (auch für mehrere auf einmal). Suche mit `#tag`, `bpm:120-126`, `key:8A`, `energie:3-5`, `farbe:rot`, `ist:doppelt`, `-wort`. Jede Suche lässt sich als **Smart Playlist** speichern, die sich von selbst füllt. Knopf „Duplikate“ zeigt doppelte Tracks
 - **Set-Planer:** Reihenfolge nach Key (Camelot), Tempo und Energiekurve, mit Score und Begründung pro Übergang, Export als rekordbox-Playlist oder Serato-Crate
+- **Ganze Playlist als Set:** „Set aus Playlist“ nimmt alle Tracks, ohne Dauer. Mehrfach-Sortierung nach Intensität, Genre, Tonart, BPM und Energie in frei wählbarer Rangfolge, mit Vorlagen („Immer härter“, „Genre-Blöcke“, „Tempo hoch“, „Harmonisch“) und ehrlichen Kennzahlen. Fixierte Tracks bleiben stehen
+- **Set als eigene XML:** Jedes Set bekommt auf Wunsch seine eigene Datei, die feste `WAVR.xml` bleibt unberührt
+- **Keys immer in Camelot** (8A, 11B), egal wie die Library sie schreibt (Am, A minor, A-Moll, Open Key). In der Datei bleibt die Schreibweise, wie sie war
 - **Energie 1–5** als Rating (Tempo, Dichte, Drive, Bass, Höhen – unabhängig von der Master-Lautstärke), per Klick überschreibbar
 - **Lautstärke (LUFS) & Gain-Empfehlung** relativ zur Playlist, Hinweise zu niedriger Bitrate und Übersteuerung
 - **Mehrfach-Sortierung** nach Key (Camelot), BPM, Energie u. a. gleichzeitig

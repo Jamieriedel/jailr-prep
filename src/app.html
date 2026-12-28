@@ -201,7 +201,8 @@ svg.spark{display:block}
 .jb{--c:var(--bone);display:grid;grid-template-rows:auto auto;place-items:center start;align-content:space-between;width:74px;height:60px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--c);background:var(--c);cursor:pointer;font-size:16px;font-weight:700;color:var(--night);transition:box-shadow .15s,filter .15s}
 .jb:hover{filter:brightness(1.12)}.jb.off{background:color-mix(in srgb,var(--c) 8%,var(--night));color:var(--c);border-color:color-mix(in srgb,var(--c) 50%,transparent)}.jb.off .t{color:var(--smoke)}
 .jb.sel{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--bone)}
-.jb i{display:none}
+.jb i{display:none}.jb{touch-action:none;user-select:none;-webkit-user-select:none}
+.padghost{position:fixed;left:-22px;top:-22px;z-index:200;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:var(--night);font-weight:700;font-size:16px;pointer-events:none;opacity:.6;box-shadow:0 6px 20px rgba(0,0,0,.5)}.padghost.in{opacity:.25}body.padding-cue,body.padding-cue *{cursor:grabbing!important}
 .jb .t{color:color-mix(in srgb,var(--night) 75%,transparent);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 .tl-wrap{padding:6px 18px 8px;position:relative}
 canvas#tl{width:100%;height:140px;display:block;border-radius:12px;background:var(--night);cursor:crosshair;touch-action:pan-y}
@@ -437,10 +438,13 @@ tr.r:hover .art .pb,.pi:hover .art .pb,.art .pb:focus-visible,.isplay .art .pb{o
 .adjrow .grp button svg.i{width:15px;height:15px;vertical-align:-3px}.adjrow .grp button:disabled{opacity:.35;cursor:default}.adjrow .grp button{border:0;border-right:1px solid var(--line2);background:var(--raised);height:34px;padding:0 11px;cursor:pointer;font-size:12.5px;white-space:nowrap}.adjrow .grp button:last-child{border-right:0}
 .adjrow .grp button:hover{background:var(--hover)}.adjrow .grp button.on{background:var(--bone);color:var(--night);font-weight:600}
 .adjrow .grp.lbl:before{content:attr(data-l);align-self:center;padding:0 9px;color:var(--dim);font-size:12px}
-.adj .rrow{margin-top:8px}.adjrow .nm.sub{font-weight:500;color:var(--smoke);font-size:var(--fs-s);gap:6px}.adjrow .grp.wrap{flex-wrap:wrap}
+.adj .rrow,.adj .nxrow{margin-top:8px}.btn[hidden]{display:none!important}.adjmore{margin-top:8px}
+.setctx{display:flex;align-items:stretch;gap:10px;padding:4px 18px 6px}.setctx[hidden]{display:none}.sctx{flex:1 1 0;min-width:0;display:grid;gap:1px;text-align:left;border:1px solid var(--line2);border-radius:10px;background:var(--raised);padding:6px 11px;font:inherit;color:var(--smoke);font-size:var(--fs-s)}button.sctx{cursor:pointer}button.sctx:hover{background:var(--hover)}.sctx b{color:var(--bone);font-weight:600}.sctx b,.sctx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sctx small,.scnow small{color:var(--dim);font-size:var(--fs-xs)}.sctx.none{border-style:dashed;background:none}
+.sctr{flex:0 1 auto;max-width:190px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;align-content:center;color:var(--smoke);font-size:var(--fs-xs)}.sctr span{flex:1;min-width:70px}.sctr .hi{width:14px;height:14px;fill:currentColor;display:block}.scnow{display:grid;place-content:center;text-align:center}.scnow b{font-size:17px}
+@media (max-width:760px){.setctx{padding:4px 12px 6px;gap:6px}.sctr span{display:none}.sctr{gap:4px}.sctx{padding:6px 8px}.scnow{display:none}}.adjmore summary{cursor:pointer;color:var(--smoke);font-size:var(--fs-s);padding:4px 0}.nxpads button{color:var(--c)!important;font-weight:700}.nxpads button.on{background:var(--c)!important;color:var(--night)!important}.nxto{color:var(--smoke);font-size:var(--fs-s)}.nxto b{color:var(--c)}.adjrow .nm.sub{font-weight:500;color:var(--smoke);font-size:var(--fs-s);gap:6px}.adjrow .grp.wrap{flex-wrap:wrap}
 .rst{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--raised);border:1px solid var(--line2);color:var(--smoke);font-size:var(--fs-xs);white-space:nowrap}.rst.rule{color:var(--bone);border-color:var(--smoke)}.rst.fix:before{content:"";display:inline-block;width:7px;height:7px;border:1.5px solid currentColor;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .rsave{display:inline-flex;gap:6px;align-items:center}.rsave input{height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--raised);color:var(--bone);padding:0 10px;min-width:200px}.rlist{display:flex;flex-wrap:wrap;gap:6px}
-.cphint{color:var(--smoke);font-size:var(--fs-s)}.rmany{display:inline-flex;gap:6px;align-items:center;color:var(--smoke);font-size:var(--fs-s)}
+.cphint,.nxhint{color:var(--smoke);font-size:var(--fs-s)}.rmany{display:inline-flex;gap:6px;align-items:center;color:var(--smoke);font-size:var(--fs-s)}
 canvas#tlz{width:100%;height:80px;display:block;border-radius:12px;background:var(--night);cursor:crosshair;touch-action:pan-y}
 .cuesw{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:10px;padding:0 11px;height:34px;cursor:pointer;font-size:12.5px;background:var(--raised)}.cuesw.on{border-color:#2f5a3e;color:var(--ok);background:rgba(76,208,125,.08)}
 .cuesw .kn{width:26px;height:15px;border-radius:99px;background:var(--line2);position:relative;margin:0}.cuesw .kn:after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:var(--bone);transition:.15s}.cuesw.on .kn{background:var(--ok)}.cuesw.on .kn:after{left:13px}
@@ -721,6 +725,38 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
   .decks .tb{width:48px;height:48px}
   .decks .dkpads .pad{height:30px}
 }
+
+/* ===== Mac-App: Laptop-Höhen, installiertes Fenster ===== */
+html{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none}input,textarea,.modal .body,.tn,.ta{-webkit-user-select:text;user-select:text}
+.instp{margin:0 0 6px;color:var(--smoke);line-height:1.6}.instp b{color:var(--bone)}
+@media (min-width:761px) and (min-height:501px) and (max-height:1000px) and (hover:hover) and (pointer:fine){
+  body{grid-template-rows:52px auto minmax(min(120px,18vh),1fr) auto 32px}
+  .bar{padding:10px 20px;gap:8px 10px}
+  #rail button{min-height:56px}
+  .hero{margin-bottom:36px}.hero h1{font-size:clamp(34px,3.4vw,48px);margin-bottom:12px}.hero p{margin-bottom:18px;line-height:1.5}
+  /* Cues setzen: Liste und Kopf treten zurück, damit Welle, Lupe und Werkzeuge ohne Scrollen passen */
+  body.cueing{grid-template-rows:52px auto minmax(90px,1fr) auto 32px}
+  body.cueing .bar{flex-wrap:nowrap;padding:7px 20px}body.cueing .curpl{flex:1 1 auto;font-size:var(--fs-l);padding:0;overflow:hidden}body.cueing .bar .search{height:32px;flex:0 1 240px;min-width:120px}
+  body.cueing .tools #filt:not([data-on="1"]),body.cueing .tools #mapSw,body.cueing .tools .wk,body.cueing #btnSet{display:none}
+  .cueing .dh{padding:9px 52px 6px 18px;gap:8px 12px}.cueing #btnPlay{width:36px;height:36px}.cueing #dArt{display:none}.cueing .dh .tn{font-size:var(--fs-l)}.cueing .dh .ta{font-size:var(--fs-s)}
+  .cueing .facts{gap:16px;align-items:center}.cueing .facts>span{flex-direction:row;align-items:center;gap:7px}.cueing .facts b{font-size:15px}.cueing .facts>span>b{min-height:22px}
+  .cueing .jb{width:76px;height:44px;padding:5px 9px;grid-template-rows:none;grid-template-columns:auto auto;align-content:center;justify-content:space-between;align-items:center}
+  .cueing .setctx{padding:2px 18px 4px}.cueing .sctx{display:flex;align-items:center;gap:8px;padding:5px 11px;white-space:nowrap}.cueing .sctx small{flex:none}.cueing .sctx b{flex:0 1 auto;min-width:0}.cueing .sctx span{flex:1 1 auto;min-width:0;color:var(--dim)}
+  .cueing .sctr{max-width:none;flex-wrap:nowrap}.cueing .sctr span:not(.flag){display:none}.cueing .scnow{display:flex;align-items:baseline;align-self:center;gap:4px}
+  .cueing .tl-wrap{padding:4px 18px 6px}.cueing canvas#tl{height:118px}.cueing canvas#tlz{height:68px}.cueing .adj{gap:6px}
+}
+@media (min-width:761px) and (min-height:861px) and (max-height:1000px) and (hover:hover) and (pointer:fine){.cueing canvas#tl{height:140px}.cueing canvas#tlz{height:80px}}
+/* Installiert: Pfeil statt Hand wie in jeder Mac-App, Links behalten die Hand */
+@media (display-mode:standalone) and (pointer:fine),(display-mode:window-controls-overlay) and (pointer:fine){button,summary,label,select,.btn,.pl,.pill,.seg button,tr.r,thead th,.jb{cursor:default!important}}
+/* Titelleiste ausgeblendet: WAVR geht bis an den Rand, die drei Punkte sitzen über der Leiste links */
+@media (display-mode:window-controls-overlay){
+  header,#rail{-webkit-app-region:drag;app-region:drag}
+  header button,header input,header .seg,header .player,header .menu,header .progress,#rail button{-webkit-app-region:no-drag;app-region:no-drag}
+  header{padding-left:max(16px,calc(env(titlebar-area-x,0px) - var(--rail) + 12px));padding-right:max(16px,calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 12px))}
+}
+@media (display-mode:window-controls-overlay) and (min-width:761px){#rail{padding-top:calc(env(titlebar-area-height,0px) + 12px)}}
+@media (display-mode:window-controls-overlay) and (max-width:760px){header{padding-left:calc(env(titlebar-area-x,0px) + 12px)}}
 </style>
 </head>
 <body class="mode-prep">
@@ -741,14 +777,15 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
   <div class="progress" id="progress" role="status"><span id="progTxt"></span><div class="pbar"><i id="progBar"></i></div><button class="btn ghost" id="btnCancel">Stopp</button></div>
   <button class="btn primary" id="btnAnalyze" disabled title="Auswahl oder ganze Playlist analysieren (Enter)"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg><span id="btnAnalyzeTxt">Analysieren</span></button>
   <button class="btn ghost icon" id="btnAcc" hidden title="Konto" aria-label="Konto"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg></button>
-  <button class="btn ghost icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button class="btn sm" id="btnInstTop" hidden title="Eigenes Fenster, eigenes Symbol, startet auch offline">App installieren</button>
+  <button class="btn ghost icon" id="btnSettings" title="Einstellungen (⌘,)" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <div class="menu-wrap no-m"><button class="btn ghost icon" data-menu="helpMenu" title="Hilfe" aria-label="Hilfe" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
     <div class="menu" id="helpMenu" role="menu"><button id="btnTour" role="menuitem"><div>Tutorial<small>In sechs Schritten durch die App</small></div></button><button id="btnInst" role="menuitem" hidden><div>Als App installieren<small>Eigenes Fenster, funktioniert auch offline</small></div></button><button id="btnLegal" role="menuitem"><div>Impressum und Datenschutz<small>und Hinweise zu Marken und Lizenzen</small></div></button><button id="btnHelp" role="menuitem"><div>Anleitung und Tasten<small>Import in rekordbox, Kürzel</small></div></button></div></div>
 </header>
 <aside id="side" aria-label="Playlists"></aside>
 <div class="bar" id="bar">
   <button class="curpl" id="curPl" aria-label="Playlist wählen"></button>
-  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Suchen, auch #tag bpm:120-126" title="Suchen (Taste /). Auch: #tag, bpm:120-126, key:8A, energie:3-5, farbe:rot, ist:doppelt, -wort" autocomplete="off" aria-label="Tracks durchsuchen"></label><button class="btn sm ghost" id="qSave" hidden title="Diese Suche als Smart Playlist in der Seitenleiste speichern">Als Smart Playlist</button><span class="qerr" id="qErr" role="status"></span><button class="btn sm ghost" id="qDup" hidden title="Tracks zeigen, deren Titel und Artist mehrfach vorkommen">Duplikate</button>
+  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Suchen, auch #tag bpm:120-126" title="Suchen (⌘F oder Taste /). Auch: #tag, bpm:120-126, key:8A, energie:3-5, farbe:rot, ist:doppelt, -wort" autocomplete="off" aria-label="Tracks durchsuchen"></label><button class="btn sm ghost" id="qSave" hidden title="Diese Suche als Smart Playlist in der Seitenleiste speichern">Als Smart Playlist</button><span class="qerr" id="qErr" role="status"></span><button class="btn sm ghost" id="qDup" hidden title="Tracks zeigen, deren Titel und Artist mehrfach vorkommen">Duplikate</button>
   <div class="selbar" id="selBar" role="toolbar" aria-label="Auswahl bearbeiten" hidden></div>
   <div class="tools"><div class="seg" id="filt" role="group" aria-label="Filter"></div><div class="wk" id="warnK"></div>
   <div class="cuebar" id="cueBar"></div>
@@ -771,6 +808,7 @@ select:not(.add) option{background:var(--raised);color:var(--bone)}
     <div class="jumps" id="dJumps"></div>
     <div id="dActs" style="display:flex;gap:6px"></div>
   </div>
+  <div class="setctx" id="dSet" hidden></div>
   <div class="tl-wrap"><canvas id="tl" tabindex="0" aria-label="Energieverlauf mit Cue-Markern. Tasten A, G, H, L wählen einen Marker, Pfeiltasten verschieben ihn"></canvas><div class="tl-tip" id="tlTip"></div></div>
   <div class="adj" id="dAdj"></div>
   <div class="dfoot" id="dFoot"></div>

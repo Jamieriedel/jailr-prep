@@ -17,6 +17,8 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - **Hot Cue D + F**: erste Transition, genau 16 Takte voller Groove bis zu einem Abschnittsende
 - **Hot Cue G + H** (zweite Transition) als 32-Beat-Mix-Out-Fenster: H am echten Energieabfall (Outro, Breakdown oder Trackende), nie mitten in Break oder Fill
 - **Highlight-Loops auf C und E** (frei, nur wenn du sie setzt): Hot Cue mit Loop, 4 bis 32 Beats, z. B. auf den Drops
+- **Cues setzen:** Pads A–H auf die Welle ziehen, auch freie, oder beim Abspielen mit Shift+Buchstabe setzen. „Ab C weiter +16“ setzt den nächsten Cue 8, 16, 32 oder 64 Takte später, Taste `N` wiederholt das. C und E als Loop oder normaler Hot Cue. B, C, D, E, F lassen sich pro Track entfernen
+- **Cues im Set:** im Set-Planer „Cues setzen“ öffnet das Set als Liste in seiner Reihenfolge. Über der Welle stehen der Track davor und danach, der Übergang lässt sich direkt anhören
 - **Cues über Anker und Abstände:** jeder Cue kann an einem Anker hängen (Groove-Start, Drops, Breakdown, Outro-Start, letzter Downbeat, eigener Anker) oder an einem anderen Cue, mit Abstand in Beats. Anker verschieben zieht die Cues mit. Rezepte Lang, Standard, Kurz und Open Format, eigene Rezepte speichern, ein Rezept als Standard für alle Tracks, auch für mehrere Tracks auf einmal anwendbar
 - **Cue-Paare koppeln:** im Anpassen-Bereich „A liegt 8/16/32 Takte vor B“ und „G liegt 8/16/32 Takte vor H“. Du setzt nur B bzw. H, der Partner wandert mit. Auch für alle markierten Tracks auf einmal
 - **Mehrere Tracks auf einmal:** ab zwei markierten Tracks (⌘/Strg-Klick, Shift ↑↓, ⌘A) erscheint eine Leiste: Cues an/aus, Cues bestätigen, Grid korrigieren, Energie 1–5 (auch per Taste) oder zurück auf automatisch. Im Filter „Prüfen“ gibt es je Hinweis „… · alle n“. Bestätigen und Grid zeigen vorher die Liste der Tracks, alles geht mit ⌘Z zurück
@@ -39,6 +41,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - **Übergänge anhören:** jeder Übergang im Set-Planer im Takt gemixt, Bass Swap auf B, Ausstieg auf H oder F, Lautheit angeglichen
 - **Klang-Karte:** ähnlich klingende Tracks liegen beieinander (t-SNE auf den Fingerabdrücken der Analyse)
 - **Offline:** als App installierbar (`pwa/`), Analyse auf allen Prozessorkernen
+- **Als Mac-App:** eigenes Fenster und Dock-Symbol über „App installieren“, ohne App Store. Anleitung, auch zum Weitergeben: `docs/INSTALLIEREN.md`
 - **Problemliste (CSV)** mit allem, was nicht automatisch ging, und was zu tun ist
 
 ## Zwei Wege rein

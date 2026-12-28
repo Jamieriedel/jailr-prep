@@ -164,12 +164,12 @@ export function computeCues(t){
   const m0=t.manual||{},dPh=((m0.ph||0)-(a.phase||0))/4,m=dPh?{...m0,...Object.fromEntries(MK.filter(k=>m0[k]!=null).map(k=>[k,Math.max(0,m0[k]+dPh)])),...(m0.anc?{anc:Object.fromEntries(Object.entries(m0.anc).map(([k,v])=>[k,Math.max(0,v+dPh)]))}:{})}:m0;
   const auto={A:bA,B:bB,H1:null,D:bX!=null?bX-T1:null,H2:null,X:bX,F:bF,G:bG,L:bL},anchors=findAnchors({nb,seg:st.seg,auto,tail:fh.tail,anc:m.anc});
   const er=effectiveRule(m,S.recipe,S.recipes),rs=resolveCues({base:auto,m:{...m,rule:er.rule},anchors,nb,mixBars:S.mixBars}),v=rs.val;
-  for(const k of okSkip(S.skip))v[k]=null; // Mein Cue-Stil: Cues, die du gar nicht willst
+  for(const k of okSkip([...okSkip(S.skip),...okSkip(m.off)]))if(m[k]==null)v[k]=null; // Mein Cue-Stil und pro Track entfernte Cues. Von Hand gesetzt gewinnt
   for(const e of rs.errs)info.push(ruleErrText(e,k=>LBL[k],id=>(anchors.find(x=>x.id===id)||ANCHORS.find(x=>x.id===id)||{name:LBL[id]||id}).name));
   if(rs.src.L!=='auto'){const r=loopAt(a,st,v.L,m.LB);LBt=r.len;lErr=r.err}else if(m.LB){LBt=m.LB;lErr=loopErr(a,st,bL,m.LB).err}
   const c={p0:bA,phase,flags,info,drop,LB:LBt,lErr,conf:['low','mid','high'][conf],auto:{A:bA,F:bF,G:bG,L:bL},A:v.A,F:v.F,G:v.G,L:v.L,
-    B:v.B,D:v.D,X:v.X,H1:v.H1,H2:v.H2,HB:Object.fromEntries(HLC.map(k=>[k,m[k+'B']||HL_LEN])),src:rs.src,ruleErr:rs.errs,anchors,rule:er.rule,ruleFrom:er.from,bCands:cB.slice(0,3),dCands:cD.slice(0,4),
-    manual:[...MK,'LB','H1B','H2B','rule','anc'].some(k=>m[k]!=null),ok:!!m.ok,hType:hT,seg:st.seg,bnd:st.bnd,hCands:fh.cands.slice(0,6).map(x=>({b:x.b,type:x.type,d:r1(x.type==='break'?x.dk:x.d),score:Math.round(x.score*100)/100}))};
+    B:v.B,D:v.D,X:v.X,H1:v.H1,H2:v.H2,HB:Object.fromEntries(HLC.map(k=>[k,m[k+'B']??HL_LEN])),src:rs.src,ruleErr:rs.errs,anchors,rule:er.rule,ruleFrom:er.from,bCands:cB.slice(0,3),dCands:cD.slice(0,4),
+    manual:[...MK,'LB','H1B','H2B','rule','anc','off'].some(k=>m[k]!=null),ok:!!m.ok,hType:hT,seg:st.seg,bnd:st.bnd,hCands:fh.cands.slice(0,6).map(x=>({b:x.b,type:x.type,d:r1(x.type==='break'?x.dk:x.d),score:Math.round(x.score*100)/100}))};
   cueCache.set(t,{sig,a,c});return c;
 }
 export function vocalIn(a,st,b){ // something new and tonal enters in the mid band on this bar that was not there in the 4 bars before

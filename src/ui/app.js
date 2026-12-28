@@ -222,6 +222,7 @@ async function readDropEntries(items){
 }
 async function handleFiles(files,vol){
   if(files.length===1&&/\.json$/i.test(files[0].name)&&files[0].size<3e6){const tx=await files[0].text();if(/^\s*\{\s*"app"\s*:\s*"(WAVR|JAILR) Set"/.test(tx))await SHARE.open(tx);else await backupLoad(files[0]);return}
+  if(files.length===1&&/\.(m3u8?|txt|csv)$/i.test(files[0].name)){await readXmlFile(files[0]);return}
   const xml=files.find(f=>/\.xml$/i.test(f.name)&&!/(^|\/)\._/.test(relOf(f)));
   const pdb=files.some(f=>/(^|\/)PIONEER\/rekordbox\/export\.pdb$/i.test(relOf(f)));
   if(xml&&!pdb){await readXmlFile(xml)}
@@ -503,7 +504,7 @@ function heroDeck(){
 function choices(coarse){
   const one=coarse?`<div class="path"><div class="path-h"><b>Nur ein paar Tracks</b><span>Audiodateien vom Gerät wählen. Ganze Ordner und USB-Sticks gehen nur am Rechner.</span></div><button class="btn" data-act="dir">Audiodateien wählen</button></div>`
     :`<div class="path"><div class="path-h"><b>USB-Stick</b><span>Mit rekordbox exportiert. Playlists, Beatgrids, Cues und Musik kommen in einem Schritt mit.</span></div><button class="btn primary" data-act="dir">Stick auswählen</button></div>`;
-  const rb=`<div class="path"><div class="path-h"><b>rekordbox-Library</b><span>Deine Collection ${coarse?'als XML':'am Rechner'}, in zwei Schritten:</span></div><ol class="rbsteps"><li><i>1</i><div><b>Collection-XML öffnen</b><small>In rekordbox: Datei → Collection im xml-Format exportieren</small></div><button class="btn sm${coarse?' primary':''}" data-act="xml">XML öffnen</button></li><li class="later"><i>2</i><div><b>${coarse?'Audiodateien wählen':'Musikordner verbinden'}</b><small>Kommt direkt danach dran: ${coarse?'die Tracks aus der Library auswählen':'der Ordner, in dem deine Tracks liegen'}.</small></div></li></ol></div>`;
+  const rb=`<div class="path"><div class="path-h"><b>rekordbox-Library</b><span>Deine Collection ${coarse?'als XML':'am Rechner'}, in zwei Schritten:</span></div><ol class="rbsteps"><li><i>1</i><div><b>XML aus rekordbox öffnen</b><small>In rekordbox: Datei → Collection im xml-Format exportieren. Alle Wiedergabelisten sind drin, du wählst hier eine aus. Eine einzelne Wiedergabeliste als XML geht auch.</small></div><button class="btn sm${coarse?' primary':''}" data-act="xml">XML öffnen</button></li><li class="later"><i>2</i><div><b>${coarse?'Audiodateien wählen':'Musikordner verbinden'}</b><small>Kommt direkt danach dran: ${coarse?'die Tracks aus der Library auswählen':'der Ordner, in dem deine Tracks liegen'}.</small></div></li></ol></div>`;
   return`<div class="paths">${coarse?rb+one:one+rb}<button class="pick demo" data-act="demo"><b>Erst mal ausprobieren</b><span>6 Demo-Tracks, keine eigene Musik nötig.</span></button></div>`}
 function renderMain(){
   const m=$('#main');
@@ -966,7 +967,11 @@ function planApply(d){const by=new Map();for(const t of state.tracks.values())if
 // Set-Versionen: Speichern unter einem vorhandenen Namen legt den alten Stand in d.vers ab (neueste zuerst, höchstens SET_VERS).
 const SET_VERS=5,verAts=d=>(d&&Array.isArray(d.vers)?d.vers:[]).map(v=>v.at||0);
 function withVersion(d,old){d.at=Date.now();if(!old||!Array.isArray(old.tracks))return d;const{vers,...prev}=old,same=JSON.stringify(prev.tracks)===JSON.stringify(d.tracks)&&JSON.stringify(prev.lock||[])===JSON.stringify(d.lock);d.vers=same?(vers||[]):[prev,...(vers||[])].slice(0,SET_VERS);return d}
-async function planLoad(){PLAN.ids=[];PLAN.lock.clear();PLAN.pls.clear();PLAN.hist.length=0;PLAN.redo.length=0;PLAN.intro=PLAN.outro='';const d=await IDB.get('sets','__cur');if(d)planApply(d);const all=await IDB.all('sets');PLAN.names=[...all.keys()].filter(k=>k!=='__cur');PLAN.vers={};for(const n of PLAN.names)PLAN.vers[n]=verAts(all.get(n));if(PLAN.on)renderPlan()}
+/* Andere XML geladen (z. B. die nächste Wiedergabeliste): Das offene Set hat Tracks, die hier fehlen. Bevor es überschrieben wird, unter „gespeicherte Sets“ ablegen. */
+async function planKeep(d){if(!d||!Array.isArray(d.tracks)||d.tracks.length<2)return;const all=await IDB.all('sets'),k=JSON.stringify(d.tracks);
+  if(![...all].some(([n,x])=>n!=='__cur'&&x&&JSON.stringify(x.tracks)===k)){const n=(d.name||'').trim()||`Set ${today()}`;await IDB.put('sets',n,withVersion({...d,name:n},all.get(n)));setTimeout(()=>toast(`Dein Set „${n}“ gehört zu einer anderen Library und ist gespeichert (Set-Planer → Mehr Optionen).`),50)}
+  if(!PLAN.ids.length){PLAN.name='';PLAN.lock.clear();PLAN.intro=PLAN.outro=''}}
+async function planLoad(){PLAN.ids=[];PLAN.lock.clear();PLAN.pls.clear();PLAN.hist.length=0;PLAN.redo.length=0;PLAN.intro=PLAN.outro='';const d=await IDB.get('sets','__cur');if(d&&planApply(d))await planKeep(d);const all=await IDB.all('sets');PLAN.names=[...all.keys()].filter(k=>k!=='__cur');PLAN.vers={};for(const n of PLAN.names)PLAN.vers[n]=verAts(all.get(n));if(PLAN.on)renderPlan()}
 let WANT=null; // Ansicht, die nach dem Laden der Tracks geöffnet wird
 /* ---- Modi (22.12.2026): Prep (Tracks + Set-Planer), Performance (Decks), Export, Master. Jeder Modus steht für sich. ---- */
 let PREPV='prep'; // zuletzt offener Reiter in Prep
@@ -1775,9 +1780,9 @@ function renderXmlDiff(){
 }
 let tourDj='rb';
 const TOUR=[
- {t:'Laden',b:()=>`<ol class="guide"><li><b>Collection:</b> rekordbox → <b>Datei → Collection im xml-Format exportieren</b>, hier öffnen.</li><li><b>Musik:</b> Musikordner oder Stick verbinden. ${dirApi()?'Dein Browser fragt nur nach Lesezugriff.':'In Chrome oder Edge geht das ohne die Frage „Dateien hochladen?“.'}</li></ol>
+ {t:'Laden',b:()=>`<ol class="guide"><li><b>Collection:</b> rekordbox → <b>Datei → Collection im xml-Format exportieren</b>, hier öffnen. Eine einzelne Wiedergabeliste als XML geht auch. Kein m3u8 oder txt: Darin fehlen Beatgrid und Cues.</li><li><b>Musik:</b> Musikordner oder Stick verbinden. ${dirApi()?'Dein Browser fragt nur nach Lesezugriff.':'In Chrome oder Edge geht das ohne die Frage „Dateien hochladen?“.'}</li></ol>
   <p>Nur der Stick? Geht auch, egal ob du den Stick, PIONEER oder Contents anklickst. Für den Rückweg nach rekordbox lädst du einmal die Collection dazu, dann entstehen keine Duplikate.</p>
-  <div class="note">Nichts verlässt deinen Rechner. Deine eigenen Cues bleiben.</div>`},
+  <div class="note">Neue Songs? Einfach noch einmal exportieren und laden. Was du hier bearbeitet hast, bleibt erhalten. Nichts verlässt deinen Rechner, deine eigenen Cues bleiben.</div>`},
  {t:'Analysieren und Hinweise',b:`<p>Playlist wählen, <b>Analysieren</b> (oder <kbd>Enter</kbd>). Danach steht bei jedem Track, was zu tun ist:</p>
   <ol class="guide"><li><b>Fertig</b>: nichts mehr.</li><li><b>Quantize prüfen</b>: Das Beatgrid liegt daneben, läuft weg oder Takt 1 stimmt nicht. <b>Klick anhören</b>, dann <b>Grid korrigieren</b>.</li><li><b>Cues bestätigen / prüfen</b>: kurz anhören, dann „Passt so“.</li><li><b>Qualität</b> und <b>Lautheit prüfen</b>: schlechte Datei oder stark abweichender Pegel.</li></ol><p>Der Filter <b>Prüfen</b> zeigt nur diese Tracks.</p>`},
  {t:'Cues',b:`<div class="cuemap"><span class="on" style="background:var(--cA)">A<small>Start</small></span><span class="on" style="background:var(--cB)">B<small>Bass Swap</small></span><span>C</span><span class="on" style="background:var(--cD)">D<small>Trans. 1</small></span><span>E</span><span class="on" style="background:var(--cX)">F<small>Ende 1</small></span><span class="on" style="background:var(--cF)">G<small>Trans. 2</small></span><span class="on" style="background:var(--cG)">H<small>Ende 2</small></span></div>
@@ -1988,7 +1993,8 @@ function rdelClick(e){const d=e.target.closest('[data-rdel]');if(!d)return false
 function closeModal(){WANT=null;if(CT.learn)ctlStart(null);if(modalCtx&&modalCtx.res&&!modalCtx.done){const r=modalCtx.res;modalCtx.done=1;r(null)}$('#modalBg').classList.remove('on');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 
 /* ================= events ================= */
-async function readXmlFile(f){try{loadXml(await f.text(),f.name)}catch(e){toast(e.message,1)}}
+async function readXmlFile(f){if(/\.(m3u8?|txt|csv)$/i.test(f.name)){toast('Diese Datei enthält nur die Titelliste. WAVR braucht die XML aus rekordbox, nur darin stehen Beatgrid und Cues.',1);return}
+  try{loadXml(await f.text(),f.name)}catch(e){toast(e.message,1)}}
 $('#inXml').addEventListener('change',e=>{const f=e.target.files[0];if(f)readXmlFile(f);e.target.value=''});
 $('#inDir').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';await handleFiles(fs)});
 $('#btnShared').onclick=()=>openModal('shareopen');

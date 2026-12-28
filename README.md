@@ -43,7 +43,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 
 ## Zwei Wege rein
 
-1. **rekordbox XML (empfohlen):** rekordbox → *Datei → Collection im xml-Format exportieren*, XML laden, Musikordner verbinden.
+1. **rekordbox XML (empfohlen):** rekordbox → *Datei → Collection im xml-Format exportieren*, XML laden, Musikordner verbinden. Alle Wiedergabelisten sind drin. Eine XML mit nur einer Wiedergabeliste geht auch. m3u8 und txt reichen nicht: Dort fehlen Beatgrid und Cues. Neue Songs: erneut exportieren und laden, Bearbeitetes bleibt (erkannt an Dateiname und Größe).
 2. **USB-Stick:** Stick, `PIONEER` oder `Contents` wählen (Chrome/Edge ohne „Hochladen“-Frage). Für den Rückweg nach rekordbox einmal die Collection-XML dazuladen: Die App ordnet jeden Track deiner Library zu, nur diese Pfade kommen in die Datei. So entstehen keine Duplikate.
 
 ## Sicherheitsnetz

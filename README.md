@@ -56,7 +56,7 @@ Läuft komplett lokal im Browser. Es wird nichts hochgeladen – die Seite ist p
 - Jede Cue wird **geprüft** (im Track, A ≤ F < G, Loop mit Länge), die fertige XML wird noch einmal **selbst eingelesen und kontrolliert**.
 - Tracks mit **unsicherer Erkennung** werden erst nach deiner Bestätigung (`C`) verändert.
 - Tracks mit **Fehlern** (Datei fehlt, nicht lesbar, kein Beatgrid, zu lang) werden nie verändert.
-- Vorhandene Hot Cues bleiben standardmäßig erhalten. Rückgängig mit `⌘Z`, Wiederholen mit `⇧⌘Z`.
+- Vorhandene Hot Cues bleiben standardmäßig erhalten (Einstellungen → „Vorhandene Hot Cues überschreiben“ ersetzt sie auf allen Feldern A–H). WAVR kennt nur die Cues aus der geladenen XML: Cues, die du danach in rekordbox setzt, erst neu als XML exportieren und laden. Rückgängig mit `⌘Z`, Wiederholen mit `⇧⌘Z`.
 
 **Trotzdem: vor jedem Import ein Backup der rekordbox-Library machen** und beim ersten Mal mit 2–3 Tracks testen.
 

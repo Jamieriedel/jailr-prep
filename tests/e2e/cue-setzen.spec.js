@@ -192,3 +192,33 @@ test('Set-Liste folgt dem Planer: umsortiert, dann geleert; am Handy passt der S
   expect(await page.evaluate(() => [window.APP.cur, window.APP.view.length])).toEqual([-1, 6]);
   await expectNoErrors(page, errors);
 });
+
+test('Klick auf die Cue-Felder in der Liste öffnet „Cues setzen“ und ändert nichts', async ({ page }) => {
+  const errors = await prepared(page, 'Warm-up');
+  const id = await page.evaluate(() => [...window.APP.tracks.values()].find((t) => t.analysis && t.title.startsWith('Klick 126')).id);
+  const before = await manualOf(page, id), row = page.locator(`#main tr.r[data-id="${id}"]`);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#detail')).toBeHidden();
+  // gesetzter Cue: Editor offen, G gewählt, Cues bleiben an, nichts spielt
+  await row.locator('[data-ck="F"]').click();
+  await expect(page.locator('body')).toHaveClass(/cueing/);
+  await expect(row).toHaveClass(/focus/);
+  await expect(page.locator('#dAdj .adjrow .nm').first()).toContainText('G –');
+  await expect(page.locator('body')).not.toHaveClass(/playing/);
+  // freies Feld: C ist gewählt und wartet auf seine Stelle
+  await row.locator('[data-ck="H1"]').click();
+  await expect(page.locator('#dAdj')).toContainText('C');
+  expect(await page.evaluate(() => window.APP.focus)).toBe(id);
+  expect(await manualOf(page, id)).toEqual(before);
+  // Ausschalten geht weiter über den Schalter im Detail, wieder an über „+ Cues“ in der Zeile
+  await page.locator('#detail [data-act="cues"]').click();
+  expect((await manualOf(page, id)).cue).toBe(false);
+  await row.locator('[data-cue]').click();
+  expect((await manualOf(page, id)).cue).toBe(true);
+  // mit ⌘/Strg bleibt es eine Mehrfachauswahl
+  await page.locator('#main tr.r').first().locator('.ti').click();
+  const n = await page.evaluate(() => window.APP.sel.size);
+  await page.locator('#main tr.r').last().locator('[data-ck="A"]').click({ modifiers: ['ControlOrMeta'] });
+  expect(await page.evaluate(() => window.APP.sel.size)).toBe(n + 1);
+  await expectNoErrors(page, errors);
+});

@@ -22,6 +22,15 @@ test('Service Worker: auf HTTPS registriert, auf localhost nicht', async ({ page
 
   await page.goto('https://wavr.test/');
   await expect.poll(() => regs(page)).toEqual(['https://wavr.test/']);
+  // Symbole: Manifest, Seite und Offline-Speicher nennen dieselbe Adresse, der alte Speicher ist weg
+  const icons = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const m = await (await caches.match('manifest.webmanifest')).json(), srcs = [...m.icons.map((i) => i.src), document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href')];
+    return { srcs, ok: await Promise.all(srcs.map(async (s) => !!(await caches.match(s)))), caches: await caches.keys() };
+  });
+  expect(icons.srcs.every((s) => /^icon-(192|512)\.png\?v=\d+$/.test(s))).toBe(true);
+  expect(icons.ok.every(Boolean)).toBe(true);
+  expect(icons.caches).toHaveLength(1);
   expect(errors).toEqual([]);
 
   await page.goto('/index.html');

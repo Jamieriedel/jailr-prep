@@ -26,7 +26,7 @@ Eingerichtet über den Cloudflare-Connector in Jamies Konto:
 - Pages-Projekt `wavr` (Direkt-Upload, Produktionszweig `main`).
 - Zero Trust: Team-Domain `wavr-test.cloudflareaccess.com`, Login per Code an die E-Mail (One-time PIN), Sitzung 1 Monat.
 - Access-Application „WAVR Testadresse“ für `wavr-35n.pages.dev` und `*.wavr-35n.pages.dev`, Policy „WAVR: Jamie und Tester“ (Jamie plus freigeschaltete Tester, Adressen stehen nur in Cloudflare). Neue Tester: in Zero Trust → Access → Policies → „WAVR: Jamie und Tester“ die E-Mail-Adresse ergänzen.
-- Ohne Login offen sind nur `manifest.webmanifest`, `icon-192.png` und `icon-512.png` (Browser laden sie ohne Cookie, sonst geht „Installieren“ nicht).
+- Ohne Login offen sind nur `manifest.webmanifest`, `icon-192.png` und `icon-512.png` (Browser laden sie ohne Cookie, sonst geht „Installieren“ nicht). Das `?v=2` hinter den Symbolen gehört nicht zum Pfad, die Freigabe gilt weiter.
 
 ### Neue Version hochladen
 
